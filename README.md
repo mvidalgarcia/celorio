@@ -19,6 +19,11 @@ npm test
 npm run build    # web estática en dist/
 ```
 
+## Publicación
+
+Cada cambio en la rama principal se compila y se sube a GitHub Pages (`.github/workflows/pages.yml`):
+https://mvidalgarcia.github.io/celorio/. Ahí no hay servidor, así que el botón «Amigos» no aparece.
+
 ## Jugar con amigos
 
 El botón «Amigos» crea una sala y da un enlace; entra quien lo tenga (16 como mucho). Se ven los movimientos de los
