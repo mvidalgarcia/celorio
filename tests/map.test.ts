@@ -89,4 +89,18 @@ describe('mapa de Celorio', () => {
       .filter((d) => Math.hypot(d.x - i.x, d.y - i.y) < 42 && cells.has((d.y + 1) * data.width + d.x));
     expect(open.length).toBeGreaterThanOrEqual(8);
   });
+
+  it('hay bicis a las que se llega andando y barcas en la orilla del mismo mar', () => {
+    const land = reachable();
+    const boats = data.vehicles.filter((v) => v.kind === 'boat');
+    const sea = new Set([boats[0].y * data.width + boats[0].x]);
+    for (const cell of sea) {
+      const [x, y] = [cell % data.width, Math.floor(cell / data.width)];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+        if (world.allows(x + dx, y + dy, 'boat')) sea.add((y + dy) * data.width + x + dx);
+    }
+    expect(boats.length).toBe(3);
+    for (const v of data.vehicles) expect((v.kind === 'boat' ? sea : land).has(v.y * data.width + v.x)).toBe(true);
+    for (const p of data.places) expect(land.has(p.y * data.width + p.x)).toBe(true);
+  });
 });

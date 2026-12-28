@@ -65,6 +65,8 @@ export function insideIsland(i: Island, px: number, py: number, inset = 0): bool
   return ahead >= radius * sin && ahead <= tip && aside <= ((tip - ahead) * sin) / Math.sqrt(1 - sin * sin);
 }
 
+export type VehicleKind = 'bike' | 'boat';
+
 export type MapData = {
   width: number;
   height: number;
@@ -75,6 +77,10 @@ export type MapData = {
   terrain: string[];
   buildings: Building[];
   islands: Island[];
+  /** Dónde esperan las bicis y las barcas. */
+  vehicles: { kind: VehicleKind; x: number; y: number }[];
+  /** Sitios conocidos, para el panel de debug. */
+  places: { name: string; x: number; y: number }[];
 };
 
 const STREETS = new Set<string>([
@@ -131,13 +137,21 @@ export class WorldMap {
     return this.inside(x, y) && this.buildingIndex(x, y) < 0 && isWalkableTerrain(this.terrain(x, y));
   }
 
-  nearestWalkable(x: number, y: number): { x: number; y: number } | null {
+  /** ¿Se puede estar ahí a pie, en bici o en barca? */
+  allows(x: number, y: number, travel: 'foot' | VehicleKind): boolean {
+    return travel === 'boat' ? this.inside(x, y) && this.terrain(x, y) === Terrain.Sea : this.isWalkable(x, y);
+  }
+
+  /** Tile válido más cercano, a `reach` tiles como mucho. */
+  nearest(x: number, y: number, travel: 'foot' | VehicleKind, reach = Infinity): { x: number; y: number } | null {
     let best = null;
     let bestDistance = Infinity;
-    for (let cy = 0; cy < this.data.height; cy++)
-      for (let cx = 0; cx < this.data.width; cx++) {
+    const { width, height } = this.data;
+    for (let cy = Math.max(0, y - reach); cy <= Math.min(height - 1, y + reach); cy++)
+      for (let cx = Math.max(0, x - reach); cx <= Math.min(width - 1, x + reach); cx++) {
         const distance = (cx - x) ** 2 + (cy - y) ** 2;
-        if (distance >= bestDistance || !this.isWalkable(cx, cy)) continue;
+        if (distance >= bestDistance || Math.max(Math.abs(cx - x), Math.abs(cy - y)) > reach) continue;
+        if (!this.allows(cx, cy, travel)) continue;
         bestDistance = distance;
         best = { x: cx, y: cy };
       }

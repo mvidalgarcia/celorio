@@ -634,11 +634,21 @@ function regions(): Pt[][] {
 }
 
 const areas = regions();
-const spawn = project(config.spawn.lat, config.spawn.lon);
-const [wantX, wantY] = drag(spawn).map((d, i) => d + spawn[i]);
-const [spawnX, spawnY] = areas[0].reduce((best, p) =>
-  Math.hypot(p[0] - wantX, p[1] - wantY) < Math.hypot(best[0] - wantX, best[1] - wantY) ? p : best,
-);
+/** Tile de la lista más cercano a un punto real. */
+function closest(cells: Pt[], place: { lat: number; lon: number }): { x: number; y: number } {
+  const real = project(place.lat, place.lon);
+  const [wx, wy] = drag(real).map((d, i) => d + real[i]);
+  const away = (p: Pt) => Math.hypot(p[0] - wx, p[1] - wy);
+  const [x, y] = cells.reduce((best, p) => (away(p) < away(best) ? p : best));
+  return { x, y };
+}
+// Orillas: mar tocando arena a la que se llega andando.
+const shore = areas[0]
+  .filter(([x, y]) => isSand(grid[y][x]))
+  .flatMap(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]): Pt => [x + dx, y + dy]))
+  .filter(([x, y]) => inside(x, y) && grid[y][x] === Terrain.Sea);
+const places = config.places.map((p) => ({ name: p.name, ...closest(areas[0], p) }));
+const vehicles = config.vehicles.map((v) => ({ kind: v.kind, ...closest(v.kind === 'boat' ? shore : areas[0], v) }));
 
 const head = {
   attribution: '© OpenStreetMap contributors (ODbL 1.0)',
@@ -646,12 +656,12 @@ const head = {
   height,
   metersPerTile,
   origin: { lat: bounds.north, lon: bounds.west },
-  spawn: { x: spawnX, y: spawnY },
+  spawn: closest(areas[0], config.spawn),
 };
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)}}\n`,
+  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"vehicles":${list(vehicles)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} edificios (de ${buildingShapes.length} en OSM)`);

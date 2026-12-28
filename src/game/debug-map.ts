@@ -1,29 +1,29 @@
 import { drawCell, TILE } from '../art/tiles.ts';
 import type { Actor } from '../core/actor.ts';
+import type { Fleet } from '../core/fleet.ts';
 import type { WorldMap } from '../core/map.ts';
 
 const PIXELS_PER_TILE = 4;
 const BLOCK = 16;
 
-/** Modo debug: mapa entero en pantalla; al pulsar un punto, el personaje aparece en la calle más cercana. */
+/** Modo debug: mapa entero en pantalla; al pulsar un punto, el personaje aparece ahí; si es mar, en barca. */
 export class DebugMap {
   private readonly panel = document.getElementById('debug-map')!;
   private readonly sheet = document.getElementById('debug-sheet')!;
   private readonly marker = document.getElementById('debug-marker')!;
-  private readonly button = document.getElementById('debug-button')!;
+  private readonly close = document.getElementById('debug-close')!;
   private readonly world: WorldMap;
   private readonly player: Actor;
+  private readonly fleet: Fleet;
   private drawn = false;
 
-  constructor(world: WorldMap, player: Actor) {
+  constructor(world: WorldMap, player: Actor, fleet: Fleet) {
     this.world = world;
     this.player = player;
+    this.fleet = fleet;
     this.sheet.style.setProperty('--ratio', String(world.data.width / world.data.height));
 
-    this.button.addEventListener('click', () => {
-      this.button.blur(); // que Espacio o Intro no lo vuelvan a pulsar al jugar
-      this.toggle();
-    });
+    this.close.addEventListener('click', () => this.toggle());
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'KeyM' || (e.code === 'Escape' && this.isOpen)) this.toggle();
@@ -31,11 +31,10 @@ export class DebugMap {
     this.sheet.addEventListener('click', (e) => {
       const box = this.sheet.getBoundingClientRect();
       const { width, height } = this.world.data;
-      const target = this.world.nearestWalkable(
-        Math.floor(((e.clientX - box.left) / box.width) * width),
-        Math.floor(((e.clientY - box.top) / box.height) * height),
-      );
-      if (target) this.player.teleport(target.x, target.y);
+      const x = Math.floor(((e.clientX - box.left) / box.width) * width);
+      const y = Math.floor(((e.clientY - box.top) / box.height) * height);
+      const { travel } = this.player;
+      this.fleet.place(this.player, x, y, this.world.allows(x, y, 'boat') ? 'boat' : travel === 'boat' ? 'foot' : travel);
       this.toggle();
     });
   }
@@ -44,9 +43,8 @@ export class DebugMap {
     return !this.panel.hidden;
   }
 
-  private toggle() {
+  toggle() {
     this.panel.hidden = !this.panel.hidden;
-    this.button.textContent = this.isOpen ? 'Cerrar' : 'Mapa';
     if (!this.isOpen) return;
     const { width, height } = this.world.data;
     this.marker.style.left = `${((this.player.x + 0.5) / width) * 100}%`;

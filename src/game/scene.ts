@@ -3,8 +3,11 @@ import { TILE } from '../art/tiles.ts';
 import { Actor } from '../core/actor.ts';
 import { WorldMap, type MapData } from '../core/map.ts';
 import mapData from '../map.json';
-import { ActorView, createCharacterTexture } from './actor-view.ts';
+import { Fleet } from '../core/fleet.ts';
+import { ActionButton } from './action-button.ts';
+import { ActorView, createActorTextures, FleetView } from './actor-view.ts';
 import { DebugMap } from './debug-map.ts';
+import { DebugPanel } from './debug-panel.ts';
 import { Ground } from './ground.ts';
 import type { Input } from './input.ts';
 
@@ -18,7 +21,10 @@ export class WorldScene extends Phaser.Scene {
   private ground!: Ground;
   private player!: Actor;
   private playerView!: ActorView;
+  private fleetView!: FleetView;
+  private action!: ActionButton;
   private debugMap!: DebugMap;
+  private debugPanel!: DebugPanel;
 
   constructor(controls: Input) {
     super('world');
@@ -28,11 +34,15 @@ export class WorldScene extends Phaser.Scene {
   create() {
     const world = new WorldMap(data);
     const { spawn } = data;
-    createCharacterTexture(this);
+    createActorTextures(this);
     this.ground = new Ground(this, world);
     this.player = new Actor(world, spawn.x, spawn.y);
     this.playerView = new ActorView(this, this.player);
-    this.debugMap = new DebugMap(world, this.player);
+    const fleet = new Fleet(world);
+    this.fleetView = new FleetView(this, fleet.parked);
+    this.action = new ActionButton(fleet, this.player);
+    this.debugMap = new DebugMap(world, this.player, fleet);
+    this.debugPanel = new DebugPanel(this, world, this.player, fleet, this.debugMap);
     this.scale.on('resize', this.fitZoom, this);
     this.fitZoom();
     this.follow();
@@ -43,8 +53,12 @@ export class WorldScene extends Phaser.Scene {
     const direction = this.debugMap.isOpen ? null : this.controls.direction;
     this.player.update(Math.min(delta, 100) / 1000, direction);
     this.playerView.update();
+    this.fleetView.update();
+    this.action.update(!this.debugMap.isOpen);
     this.follow();
-    this.ground.update(this.view(), time);
+    const view = this.view();
+    this.ground.update(view, time);
+    this.debugPanel.update(view);
   }
 
   private fitZoom() {
@@ -60,10 +74,10 @@ export class WorldScene extends Phaser.Scene {
     const height = this.scale.height / zoom;
     const center = (player: number, visible: number, total: number) =>
       visible >= total ? (total - visible) / 2 : Math.min(Math.max(player - visible / 2, 0), total - visible);
-    const { sprite } = this.playerView;
+    const player = this.playerView.center;
     return {
-      x: center(sprite.x + TILE / 2, width, data.width * TILE),
-      y: center(sprite.y + TILE / 2, height, data.height * TILE),
+      x: center(player.x, width, data.width * TILE),
+      y: center(player.y, height, data.height * TILE),
       width,
       height,
     };

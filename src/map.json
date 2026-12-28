@@ -419,4 +419,20 @@
 ],
 "islands":[
   {"x":253.75,"y":250.5,"radius":2,"length":5.5,"toward":{"x":-1,"y":0}}
+],
+"vehicles":[
+  {"kind":"bike","x":90,"y":157},
+  {"kind":"bike","x":170,"y":160},
+  {"kind":"bike","x":245,"y":247},
+  {"kind":"boat","x":94,"y":23},
+  {"kind":"boat","x":147,"y":67},
+  {"kind":"boat","x":216,"y":85}
+],
+"places":[
+  {"name":"Paseo de La Rotonda","x":102,"y":159},
+  {"name":"Iglesia y convento","x":170,"y":160},
+  {"name":"Playa de Palombina","x":57,"y":43},
+  {"name":"Playa de las Cámaras","x":97,"y":101},
+  {"name":"Playa de los Curas","x":202,"y":110},
+  {"name":"El Bosque","x":245,"y":247}
 ]}

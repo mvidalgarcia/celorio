@@ -4,8 +4,9 @@ Minijuego web en 2D, visto desde arriba y con estética retro, ambientado en Cel
 El mapa se genera a partir de datos reales de OpenStreetMap, con las calles enderezadas a horizontal y vertical
 para caminar sin zigzag.
 
-**Versión actual:** un personaje que camina por las calles y la playa, alrededor de la playa de Palombina y el convento
+**Versión actual:** un personaje que va por las calles y la playa, a pie o en bici, y navega en barca, alrededor de la playa de Palombina y el convento
 (unos 480 × 450 m). Flechas o WASD; en móvil, la cruceta de la pantalla.
+Junto a una bici o una barca aparece un botón para cogerla o dejarla (también con E, Espacio o Intro).
 
 ## Uso
 
@@ -18,10 +19,11 @@ npm test
 npm run build    # web estática en dist/
 ```
 
-## Modo debug
+## Panel de debug
 
-El botón «Mapa» (o la tecla M) muestra el mapa entero. Al pulsar un punto, el personaje aparece en la calle
-más cercana. Escape o M lo cierran.
+Botón «Debug» o tecla P: posición, cambiar entre pie, bici y barca, velocidad, atravesar todo, ver por dónde se puede
+pasar y saltar a sitios conocidos. «Ver mapa» (o la tecla M) muestra el mapa entero: al pulsar un punto, el personaje
+aparece ahí; si es mar, en barca. Los sitios y dónde se aparcan las bicis y barcas están en `tools/config.ts`.
 
 ## Ampliar el mapa
 

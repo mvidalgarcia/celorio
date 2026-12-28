@@ -6,7 +6,7 @@ const world = new WorldMap({
   width: 5, height: 3, metersPerTile: 1, origin: { lat: 0, lon: 0 }, spawn: { x: 0, y: 0 },
   terrain: ['AAAA~', 'AgAAA', 'AAAAA'],
   buildings: [{ id: 1, kind: 'house', roof: 'tile', x: 2, y: 1, rows: ['##'] }],
-  islands: [],
+  islands: [], vehicles: [], places: [],
 });
 
 function walk(actor: Actor, dir: Direction | null, seconds: number, fps = 60) {
@@ -59,7 +59,7 @@ describe('Actor', () => {
   it('se teletransporta a la calle más cercana y sigue andando', () => {
     const a = new Actor(world, 0, 0);
     walk(a, 'right', 0.2); // a mitad de un paso
-    const target = world.nearestWalkable(4, 0)!; // mar
+    const target = world.nearest(4, 0, 'foot')!; // mar
     expect(world.isWalkable(target.x, target.y)).toBe(true);
     a.teleport(target.x, target.y);
     expect([a.moving, a.position]).toEqual([false, target]);
