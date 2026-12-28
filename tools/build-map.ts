@@ -418,6 +418,18 @@ blocks
   .forEach(({ b }, i) => place(b, i));
 buildings.sort((a, b) => a.y - b.y || a.x - b.x);
 
+// Si hay una plaza delante de una iglesia, llega hasta su puerta a todo lo ancho.
+for (const b of buildings.filter((o) => o.kind === 'church')) {
+  const columns = [...b.rows.at(-1)!].flatMap((cell, dx) => (cell === '#' ? [b.x + dx] : []));
+  const top = b.y + b.rows.length;
+  let depth = 0;
+  while (depth < 8 && !columns.some((x) => grid[top + depth]?.[x] === Terrain.Square)) depth++;
+  if (depth === 8) continue;
+  for (let y = top; y <= top + depth; y++)
+    for (const x of columns)
+      if (grid[y]?.[x] === Terrain.Grass && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.Square;
+}
+
 // ---------- Punto de partida ----------
 
 const walkable = (x: number, y: number) =>

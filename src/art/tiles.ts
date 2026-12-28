@@ -1,4 +1,5 @@
 /** Dibuja el mapa en pixel art original, celda a celda. */
+import { drawChurch } from './church.ts';
 import { isWalkableTerrain, Terrain, type BuildingKind, type WorldMap } from '../core/map.ts';
 
 export const TILE = 16;
@@ -262,12 +263,20 @@ const HOUSES: Palette[] = [
 const STONE = { wall: '#d8c8a0', shade: '#a89470' };
 const SPECIAL: Partial<Record<BuildingKind, Palette>> = {
   convent: { roof: '#c06040', light: '#d88458', dark: '#8c4030', ...STONE },
-  church: { roof: '#a85040', light: '#c47050', dark: '#783430', ...STONE },
   hotel: { ...TILES_ROOF, wall: '#f8d888', shade: '#d0a858' },
 };
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
+  if (b.kind === 'church') {
+    c.save();
+    c.beginPath();
+    c.rect(px, py, TILE, TILE);
+    c.clip();
+    drawChurch(c, b, px - (x - b.x) * TILE, py - (y - b.y) * TILE, TILE);
+    c.restore();
+    return;
+  }
   const p = SPECIAL[b.kind] ?? HOUSES[b.id % HOUSES.length];
   const same = (dx: number, dy: number) => w.buildingIndex(x + dx, y + dy) === index;
 
@@ -277,7 +286,7 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
   let above = 0;
   while (same(0, -above - 1)) above++;
   const length = above + below + 1;
-  const stories = b.kind === 'convent' || b.kind === 'church' ? 3 : b.kind === 'shed' ? 1 : 2;
+  const stories = b.kind === 'convent' ? 3 : b.kind === 'shed' ? 1 : 2;
   const facade = Math.min(stories, Math.floor(length / 2));
 
   if (below < facade) {
@@ -288,7 +297,7 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
     const bottom = b.rows[b.rows.length - 1];
     const doorX = b.x + Math.floor((bottom.indexOf('#') + bottom.lastIndexOf('#')) / 2);
     if (atGround && y === south && x === doorX && b.kind !== 'shed') {
-      const tall = b.kind === 'church' || b.kind === 'convent';
+      const tall = b.kind === 'convent';
       rect(c, '#583828', px + 2, py + (tall ? 0 : 2), 12, tall ? 16 : 14);
       rect(c, '#986040', px + 4, py + (tall ? 2 : 4), 8, 12);
       rect(c, '#f8d860', px + 10, py + 9, 1, 2);
