@@ -12,6 +12,7 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "map:fetch": "node tools/fetch-osm.ts",
+    "map:scan": "node tools/scan-ortho.ts",
     "map:build": "node tools/build-map.ts"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "jpeg-js": "^0.4.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

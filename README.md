@@ -27,7 +27,8 @@ más cercana. Escape o M lo cierran.
 
 1. Cambia `bounds` en `tools/config.ts`.
 2. `npm run map:fetch` descarga la zona a `data/osm.json`. Detrás de un proxy: `NODE_USE_ENV_PROXY=1`.
-3. `npm run map:build` endereza las calles (`tools/straighten.ts`) y genera `src/map.json`. No se edita a mano: se sobrescribe.
+3. `npm run map:scan` busca árboles, arbustos y tejados en la ortofoto del IGN y los guarda en `data/ortho.json`.
+4. `npm run map:build` endereza las calles (`tools/straighten.ts`) y genera `src/map.json`. No se edita a mano: se sobrescribe.
 
 ## Estructura
 
@@ -39,4 +40,5 @@ más cercana. Escape o M lo cierran.
 ## Créditos
 
 Datos del mapa © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licencia ODbL.
-La atribución debe seguir visible en el juego. Los gráficos son propios; no se usan recursos de Pokémon.
+Árboles y tejados detectados sobre la ortofoto PNOA, [CC BY 4.0 scne.es](https://www.scne.es).
+Las atribuciones deben seguir visibles en el juego. Los gráficos son propios; no se usan recursos de Pokémon.

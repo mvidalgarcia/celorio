@@ -27,6 +27,8 @@ export type Building = {
   /** Id de la vía o relación en OpenStreetMap. */
   id: number;
   kind: BuildingKind;
+  /** Material del tejado según la foto aérea. */
+  roof: 'tile' | 'slate';
   x: number;
   y: number;
   /** Planta del edificio, fila a fila: '#' ocupado, ' ' libre. */

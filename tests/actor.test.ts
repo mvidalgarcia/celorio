@@ -5,7 +5,7 @@ import { WorldMap } from '../src/core/map.ts';
 const world = new WorldMap({
   width: 5, height: 3, metersPerTile: 1, origin: { lat: 0, lon: 0 }, spawn: { x: 0, y: 0 },
   terrain: ['AAAA~', 'AgAAA', 'AAAAA'],
-  buildings: [{ id: 1, kind: 'house', x: 2, y: 1, rows: ['##'] }],
+  buildings: [{ id: 1, kind: 'house', roof: 'tile', x: 2, y: 1, rows: ['##'] }],
 });
 
 function walk(actor: Actor, dir: Direction | null, seconds: number, fps = 60) {

@@ -260,6 +260,10 @@ const HOUSES: Palette[] = [
   { roof: '#e07848', light: '#f8a068', dark: '#b05030', wall: '#f0d0b8', shade: '#c8a088' },
   { roof: '#b85040', light: '#d87458', dark: '#883430', wall: '#d8e4ec', shade: '#a8b8c8' },
 ];
+const SLATES: Palette[] = [
+  { roof: '#707c8c', light: '#8c98a8', dark: '#4c5668', wall: '#f8f4e8', shade: '#d0c8b8' },
+  { roof: '#788088', light: '#949ca4', dark: '#525a64', wall: '#f8e8c8', shade: '#d4bc94' },
+];
 const STONE = { wall: '#d8c8a0', shade: '#a89470' };
 const SPECIAL: Partial<Record<BuildingKind, Palette>> = {
   convent: { roof: '#c06040', light: '#d88458', dark: '#8c4030', ...STONE },
@@ -277,7 +281,7 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
     c.restore();
     return;
   }
-  const p = SPECIAL[b.kind] ?? HOUSES[b.id % HOUSES.length];
+  const p = SPECIAL[b.kind] ?? (b.roof === 'slate' ? SLATES[b.id % SLATES.length] : HOUSES[b.id % HOUSES.length]);
   const same = (dx: number, dy: number) => w.buildingIndex(x + dx, y + dy) === index;
 
   // Tramo vertical de esta columna: abajo la fachada que mira al sur, encima el tejado.

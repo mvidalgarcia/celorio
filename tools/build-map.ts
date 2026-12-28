@@ -27,6 +27,12 @@ const project = (lat: number, lon: number): Pt => [
 const { elements } = JSON.parse(readFileSync(new URL('../data/osm.json', import.meta.url), 'utf8')) as {
   elements: (OsmNode | OsmWay | OsmRelation)[];
 };
+const ortho = JSON.parse(readFileSync(new URL('../data/ortho.json', import.meta.url), 'utf8')) as {
+  bounds: typeof bounds;
+  metersPerCell: number;
+  roofs: Record<string, 'tile' | 'slate'>;
+  vegetation: string[];
+};
 const original = new Map<number, Pt>();
 const ways = new Map<number, OsmWay>();
 for (const e of elements) {
@@ -407,7 +413,7 @@ function place(block: Shape[], blockId: number) {
       rows[c.y - y0][c.x - x0] = '#';
       occupied.set(`${c.x},${c.y}`, blockId);
     }
-    buildings.push({ id: shape.id, kind: kindOf(shape.tags, cells.length), x: x0, y: y0, rows: rows.map((r) => r.join('')) });
+    buildings.push({ id: shape.id, kind: kindOf(shape.tags, cells.length), roof: ortho.roofs[shape.id] ?? 'tile', x: x0, y: y0, rows: rows.map((r) => r.join('')) });
   }
 }
 
@@ -429,6 +435,44 @@ for (const b of buildings.filter((o) => o.kind === 'church')) {
     for (const x of columns)
       if (grid[y]?.[x] === Terrain.Grass && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.Square;
 }
+
+// ---------- Árboles y arbustos ----------
+
+// Lo visto en la foto aérea se desplaza igual que las calles y se planta donde quede sitio.
+const planted = new Map<string, string>();
+const [offX, offY] = project(ortho.bounds.north, ortho.bounds.west);
+ortho.vegetation.forEach((row, j) =>
+  [...row].forEach((plant, i) => {
+    if (plant === '.') return;
+    const p: Pt = [offX + ((i + 0.5) * ortho.metersPerCell) / metersPerTile, offY + ((j + 0.5) * ortho.metersPerCell) / metersPerTile];
+    if (!inside(Math.round(p[0]), Math.round(p[1]))) return;
+    const [dx, dy] = drag(p);
+    const key = `${Math.floor(p[0] + dx)},${Math.floor(p[1] + dy)}`;
+    if (planted.get(key) !== 'T') planted.set(key, plant);
+  }),
+);
+const bare = grid.map((r) => [...r]);
+const plantable = (x: number, y: number) => inside(x, y) && natural.has(bare[y][x]) && !occupied.has(`${x},${y}`);
+/** En los acantilados el viento solo deja matorral. */
+const CLIFF = new Set<string>([Terrain.Sea, Terrain.WetSand, Terrain.Rock]);
+function nearCliff(x: number, y: number): boolean {
+  for (let dy = -14; dy <= 14; dy++)
+    for (let dx = -14; dx <= 14; dx++) if (dx * dx + dy * dy <= 196 && CLIFF.has(bare[y + dy]?.[x + dx])) return true;
+  return false;
+}
+// Un árbol ocupa un bloque de 2×2; si no cabe entero, queda uno pequeño.
+for (let y = 0; y < height; y += 2)
+  for (let x = 0; x < width; x += 2) {
+    const block: Pt[] = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
+    const free = block.filter(([cx, cy]) => plantable(cx, cy));
+    if (!free.length) continue;
+    const trees = block.filter((c) => planted.get(c.join()) === 'T').length;
+    if (trees >= 2 && !nearCliff(x, y)) {
+      for (const [cx, cy] of free.length === 4 ? free : free.slice(0, 1)) grid[cy][cx] = Terrain.Wood;
+    } else
+      for (const [cx, cy] of free)
+        if (planted.has(`${cx},${cy}`) && grid[cy][cx] !== Terrain.Wood) grid[cy][cx] = Terrain.Scrub;
+  }
 
 // ---------- Punto de partida ----------
 
