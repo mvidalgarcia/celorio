@@ -36,13 +36,14 @@ const columns = Math.floor(width / CELL);
 const rows = Math.floor(height / CELL);
 
 /** Las copas son verdes, oscuras y con textura; el césped es claro y liso; las sombras tiran a azul. */
-function look(cx: number, cy: number): { canopy: boolean; dark: boolean } {
+function look(cx: number, cy: number): { canopy: boolean; dark: boolean; rock: boolean } {
   const half = CELL; // mira el doble de la celda, para no depender de un píxel suelto
   const [mx, my] = [(cx + 0.5) * CELL, (cy + 0.5) * CELL];
   let n = 0;
   let green = 0;
   let sum = 0;
   let squares = 0;
+  let gloomy = 0;
   for (let y = Math.max(0, my - half); y < Math.min(height, my + half); y++)
     for (let x = Math.max(0, mx - half); x < Math.min(width, mx + half); x++) {
       const i = (y * width + x) * 4;
@@ -51,12 +52,13 @@ function look(cx: number, cy: number): { canopy: boolean; dark: boolean } {
       n++;
       sum += light;
       squares += light * light;
+      if (light < 95) gloomy++;
       if (g > r + 12 && g > b - 4 && light > 35 && light < 135) green++;
     }
   const mean = sum / n;
   const texture = Math.sqrt(Math.max(0, squares / n - mean * mean));
   const leafy = green / n > 0.33;
-  return { canopy: leafy && ((mean < 112 && texture > 11) || (mean < 130 && texture > 20)), dark: mean < 105 };
+  return { canopy: leafy && ((mean < 112 && texture > 11) || (mean < 130 && texture > 20)), dark: mean < 105, rock: gloomy / n > 0.35 };
 }
 
 const cells = Array.from({ length: rows }, (_, y) => Array.from({ length: columns }, (_, x) => look(x, y)));
@@ -67,9 +69,9 @@ const around = (mask: Mask, x: number, y: number) => DISC.filter(([dx, dy]) => m
 // Los huecos en sombra dentro de una copa también son copa.
 const seen: Mask = cells.map((row) => row.map((c) => c.canopy));
 const canopy: Mask = cells.map((row, y) => row.map((c, x) => c.canopy || (c.dark && around(seen, x, y) >= DISC.length * 0.5)));
-/** T: árbol; b: seto o arbusto suelto. */
+/** T: árbol; b: seto o arbusto suelto; r: algo oscuro, que en la playa es una roca. */
 const vegetation = canopy.map((row, y) =>
-  row.map((on, x) => (!on ? '.' : around(canopy, x, y) >= DISC.length * 0.5 ? 'T' : 'b')).join(''),
+  row.map((on, x) => (!on ? (cells[y][x].rock ? 'r' : '.') : around(canopy, x, y) >= DISC.length * 0.5 ? 'T' : 'b')).join(''),
 );
 
 // ---------- Tejados ----------

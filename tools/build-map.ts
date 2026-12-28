@@ -1,6 +1,6 @@
 /** Convierte data/osm.json en la cuadrícula de tiles del juego (src/map.json). */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { insideIsland, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Island } from '../src/core/map.ts';
+import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
@@ -335,7 +335,7 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
     for (let gap = 1; gap <= 4; gap++) {
       const next = beforeGaps[y + dy * gap]?.[x + dx * gap];
       if (next === Terrain.Grass || next === Terrain.Wall) continue;
-      if (next && isWalkableTerrain(next)) for (let i = 1; i < gap; i++) grid[y + dy * i][x + dx * i] = tile;
+      if (next && isStreet(next)) for (let i = 1; i < gap; i++) grid[y + dy * i][x + dx * i] = tile;
       break;
     }
 });
@@ -350,7 +350,7 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
     if (around.filter((t) => t === Terrain.Square).length >= 5) grid[y][x] = Terrain.Square;
     return;
   }
-  const street = around.filter((t) => isWalkableTerrain(t) && t !== Terrain.Path);
+  const street = around.filter((t) => isStreet(t) && t !== Terrain.Path);
   if (street.length && around.includes(Terrain.Sand)) grid[y][x] = Terrain.Sand;
   else if (street.length >= 6) grid[y][x] = street[0];
 });
@@ -454,7 +454,7 @@ function tidy(cells: Spot[], isFree: (x: number, y: number) => boolean): Spot[] 
 
 function place(block: Shape[], blockId: number) {
   const blocked = (x: number, y: number) =>
-    inside(x, y) && (isWalkableTerrain(grid[y][x]) || grid[y][x] === Terrain.Sea || occupied.has(`${x},${y}`));
+    inside(x, y) && (isStreet(grid[y][x]) || isSand(grid[y][x]) || grid[y][x] === Terrain.Sea || occupied.has(`${x},${y}`));
   let best = { cost: Infinity, cells: [] as Cell[] };
   // Se endereza a la cuadrícula y, si pisa la calle u otra casa, se desplaza un poco.
   for (const angle of [tilt(block), 0]) {
@@ -507,10 +507,64 @@ for (const b of buildings.filter((o) => o.kind === 'church')) {
       if (grid[y]?.[x] === Terrain.Grass && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.Square;
 }
 
+// ---------- Caminitos de entrada ----------
+
+/** Del portal a la calle más cercana, evitando casas y con las menos esquinas posibles. */
+function pathToStreet(start: Spot): Spot[] | null {
+  const TURN = 6;
+  const steps = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  type Node = Spot & { cost: number; dir: number; from: Node | null };
+  const open: Node[] = [{ ...start, cost: 0, dir: 0, from: null }];
+  const done = new Set<string>();
+  while (open.length) {
+    let best = 0;
+    for (let i = 1; i < open.length; i++) if (open[i].cost < open[best].cost) best = i;
+    const node = open.splice(best, 1)[0];
+    const key = `${node.x},${node.y},${node.dir}`;
+    if (done.has(key)) continue;
+    done.add(key);
+    if (isStreet(grid[node.y][node.x])) {
+      const path: Spot[] = [];
+      for (let n: Node | null = node; n; n = n.from) path.push({ x: n.x, y: n.y });
+      return path;
+    }
+    if (node.cost > 90) return null;
+    steps.forEach(([dx, dy], dir) => {
+      const [x, y] = [node.x + dx, node.y + dy];
+      if (!inside(x, y) || occupied.has(`${x},${y}`)) return;
+      if (!isStreet(grid[y][x]) && !natural.has(grid[y][x])) return;
+      open.push({ x, y, dir, from: node, cost: node.cost + 1 + (dir === node.dir ? 0 : TURN) });
+    });
+  }
+  return null;
+}
+// Solo en las casas que dan a un fondo de saco, como se ve en la foto aérea.
+for (const island of islands) {
+  const near = buildings
+    .filter((b) => b.kind === 'house')
+    .map((b) => ({ x: doorOf(b).x, y: doorOf(b).y + 1 }))
+    .filter((d) => inside(d.x, d.y) && natural.has(grid[d.y][d.x]) && !occupied.has(`${d.x},${d.y}`))
+    .map((door) => ({ door, away: Math.hypot(door.x - island.x, door.y - island.y) }))
+    .filter((d) => d.away < 42)
+    .sort((a, b) => a.away - b.away);
+  const own = new Set<string>();
+  for (const { door } of near) {
+    const path = pathToStreet(door);
+    if (!path) continue;
+    const [end, ...rest] = path;
+    if (Math.hypot(end.x - island.x, end.y - island.y) > 14 && !own.has(`${end.x},${end.y}`)) continue;
+    for (const p of rest) {
+      grid[p.y][p.x] = Terrain.Paved;
+      own.add(`${p.x},${p.y}`);
+    }
+  }
+}
+
 // ---------- Árboles y arbustos ----------
 
 // Lo visto en la foto aérea se desplaza igual que las calles y se planta donde quede sitio.
 const planted = new Map<string, string>();
+const rocks = new Set<string>();
 const [offX, offY] = project(ortho.bounds.north, ortho.bounds.west);
 ortho.vegetation.forEach((row, j) =>
   [...row].forEach((plant, i) => {
@@ -519,7 +573,8 @@ ortho.vegetation.forEach((row, j) =>
     if (!inside(Math.round(p[0]), Math.round(p[1]))) return;
     const [dx, dy] = drag(p);
     const key = `${Math.floor(p[0] + dx)},${Math.floor(p[1] + dy)}`;
-    if (planted.get(key) !== 'T') planted.set(key, plant);
+    if (plant === 'r') rocks.add(key);
+    else if (planted.get(key) !== 'T') planted.set(key, plant);
   }),
 );
 const bare = grid.map((r) => [...r]);
@@ -530,6 +585,14 @@ function nearCliff(x: number, y: number): boolean {
   for (let dy = -14; dy <= 14; dy++)
     for (let dx = -14; dx <= 14; dx++) if (dx * dx + dy * dy <= 196 && CLIFF.has(bare[y + dy]?.[x + dx])) return true;
   return false;
+}
+// Rocas sueltas de la playa, sin tapar las bajadas desde la calle.
+for (const key of rocks) {
+  const [x, y] = key.split(',').map(Number);
+  if (!inside(x, y) || !isSand(grid[y][x])) continue;
+  let access = false;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) access ||= isStreet(grid[y + dy]?.[x + dx] ?? '');
+  if (!access) grid[y][x] = Terrain.Boulder;
 }
 // Un árbol ocupa un bloque de 2×2; si no cabe entero, queda uno pequeño.
 for (let y = 0; y < height; y += 2)

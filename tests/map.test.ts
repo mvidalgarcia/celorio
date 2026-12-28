@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insideIsland, isWalkableTerrain, WorldMap, type MapData } from '../src/core/map.ts';
+import { doorOf, insideIsland, isStreet, WorldMap, type MapData } from '../src/core/map.ts';
 import json from '../src/map.json';
 
 const data = json as unknown as MapData;
@@ -42,7 +42,7 @@ describe('mapa de Celorio', () => {
     for (const b of data.buildings)
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
-          if (c === '#') expect(isWalkableTerrain(world.terrain(b.x + dx, b.y + dy))).toBe(false);
+          if (c === '#') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
         }),
       );
   });
@@ -72,5 +72,21 @@ describe('mapa de Celorio', () => {
     const widths = [1, 2, 3, 4, 5].map(widthAt);
     widths.forEach((v, k) => k && expect(v).toBeLessThan(widths[k - 1]));
     expect(widths[4]).toBeLessThan(0.6);
+  });
+
+  it('se puede bajar a la playa, a las dos arenas, pero no al mar ni a las rocas', () => {
+    const cells = [...reachable()].map((c) => world.terrain(c % data.width, Math.floor(c / data.width)));
+    expect(cells.filter((t) => t === '.').length).toBeGreaterThan(2000);
+    expect(cells.filter((t) => t === ',').length).toBeGreaterThan(2000);
+    expect(cells.some((t) => t === '~' || t === 'R')).toBe(false);
+  });
+
+  it('se llega andando a la puerta de varias casas de la rotonda', () => {
+    const [i] = data.islands;
+    const cells = reachable();
+    const open = data.buildings
+      .map(doorOf)
+      .filter((d) => Math.hypot(d.x - i.x, d.y - i.y) < 42 && cells.has((d.y + 1) * data.width + d.x));
+    expect(open.length).toBeGreaterThanOrEqual(8);
   });
 });

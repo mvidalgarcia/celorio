@@ -8,6 +8,8 @@ export const Terrain = {
   Scrub: 'b',
   Wood: 'T',
   Rock: 'r',
+  /** Roca suelta en la arena. */
+  Boulder: 'R',
   Pool: 'o',
   Pitch: 'x',
   Cemetery: '+',
@@ -75,7 +77,7 @@ export type MapData = {
   islands: Island[];
 };
 
-const WALKABLE = new Set<string>([
+const STREETS = new Set<string>([
   Terrain.Asphalt,
   Terrain.Paved,
   Terrain.Path,
@@ -84,7 +86,15 @@ const WALKABLE = new Set<string>([
   Terrain.Parking,
 ]);
 
-export const isWalkableTerrain = (t: string) => WALKABLE.has(t);
+export const isStreet = (t: string) => STREETS.has(t);
+export const isSand = (t: string) => t === Terrain.Sand || t === Terrain.WetSand;
+export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t);
+
+/** Celda de la puerta principal, en la fachada que mira al sur. */
+export function doorOf(b: Building): { x: number; y: number } {
+  const front = b.rows[b.rows.length - 1];
+  return { x: b.x + Math.floor((front.indexOf('#') + front.lastIndexOf('#')) / 2), y: b.y + b.rows.length - 1 };
+}
 
 export class WorldMap {
   readonly data: MapData;

@@ -1,6 +1,6 @@
 /** Dibuja el mapa en pixel art original, celda a celda. */
 import { drawChurch } from './church.ts';
-import { insideIsland, isWalkableTerrain, Terrain, type BuildingKind, type WorldMap } from '../core/map.ts';
+import { doorOf, insideIsland, isStreet, Terrain, type BuildingKind, type WorldMap } from '../core/map.ts';
 
 export const TILE = 16;
 
@@ -20,7 +20,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Qué color base pisa a cuál cuando se redondea una esquina: gana el número mayor. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, r: 3, g: 4, m: 4, b: 4, T: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, r: 3, g: 4, m: 4, b: 4, T: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8,
 };
 
 function base(t: Terrain): string {
@@ -28,6 +28,7 @@ function base(t: Terrain): string {
     case Terrain.Sea: return '#4a90e0';
     case Terrain.WetSand: return '#d8b888';
     case Terrain.Sand: return '#f4e0a4';
+    case Terrain.Boulder: return '#f4e0a4';
     case Terrain.Rock: return '#a49c94';
     case Terrain.Pool: return '#58c8e8';
     case Terrain.Pitch: return '#d08860';
@@ -93,6 +94,8 @@ function tree(c: Ctx, px: number, py: number, size: number) {
   disc('#74c468', n(12), n(8), n(4));
 }
 
+const SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
+
 function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number, py: number, frame: number) {
   const is = (dx: number, dy: number, other: Terrain) => w.terrain(x + dx, y + dy) === other;
   if (LAYER[t] === 4) grass(c, x, y, px, py);
@@ -109,6 +112,20 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       speckles(c, '#c4a070', x, y, px, py, 3);
       if (hash(x, y, 5) > 0.96) rect(c, '#a8c8d8', px + 3, py + 6, 9, 4); // charco
       break;
+    case Terrain.Boulder: {
+      const wet = SIDES.some(([dx, dy]) => is(dx, dy, Terrain.WetSand));
+      rect(c, base(wet ? Terrain.WetSand : Terrain.Sand), px, py, TILE, TILE);
+      speckles(c, wet ? '#c4a070' : '#dcc484', x, y, px, py, 3);
+      const s = Math.floor(hash(x, y, 50) * 3); // cada roca, un poco distinta
+      rect(c, 'rgba(60,48,40,.3)', px + 1, py + 12, 15, 3);
+      rect(c, '#5c5658', px + 1, py + 4 + s, 14, 10 - s);
+      rect(c, '#5c5658', px + 3, py + 2 + s, 9 + s, 12 - s);
+      rect(c, '#8c8484', px + 2, py + 5 + s, 11, 7 - s);
+      rect(c, '#8c8484', px + 4, py + 3 + s, 7, 4);
+      rect(c, '#b8b0a8', px + 4, py + 4 + s, 5, 2);
+      rect(c, '#6c7c50', px + 9, py + 10, 4, 2); // algas
+      break;
+    }
     case Terrain.Rock:
       rect(c, '#c4bcb0', px + 1, py + 1, 9, 6);
       rect(c, '#847c78', px + 10, py + 3, 5, 9);
@@ -179,7 +196,6 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
   }
 }
 
-const SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
 
 /**
  * Las líneas en diagonal salen escalonadas en la cuadrícula. Si dos lados contiguos de una celda
@@ -199,7 +215,7 @@ function corner(w: WorldMap, x: number, y: number): { dx: number; dy: number; fi
 }
 
 /** La isleta lleva su propio bordillo: para los bordes entre terrenos cuenta como calle. */
-const isStreet = (t: Terrain) => isWalkableTerrain(t) || t === Terrain.Island;
+const isPaving = (t: Terrain) => isStreet(t) || t === Terrain.Island;
 
 /** Bordillos, orillas y esquinas entre terrenos distintos. */
 function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number, py: number, frame: number) {
@@ -215,7 +231,7 @@ function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number
     if (t === Terrain.Sea && n !== Terrain.Sea) {
       strip('#a8d8f8', 0, 4 + frame);
       strip('#f8f8f8', 1 + frame, 2);
-    } else if (isStreet(t) && !isStreet(n)) {
+    } else if (isPaving(t) && !isPaving(n)) {
       strip('#8c8478', 0, 1);
       strip('#f4ecdc', 1, 1);
     } else if (LAYER[t] === 4 && LAYER[n] < 4) strip('#60a048', 0, 2);
@@ -226,7 +242,7 @@ function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number
   const border: [string, number][] =
     t === Terrain.Sea
       ? [['#a8d8f8', 4 + frame], ['#f8f8f8', 2 + frame]]
-      : isStreet(fill) && !isStreet(t)
+      : isPaving(fill) && !isPaving(t)
         ? [['#8c8478', 1], ['#f4ecdc', 0]]
         : LAYER[fill] === 4
           ? [['#60a048', 0]]
@@ -328,10 +344,8 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
     rect(c, p.wall, px, py, TILE, TILE);
     if (below === facade - 1) rect(c, p.shade, px, py, TILE, 3); // sombra del alero
     const atGround = below === 0;
-    const south = b.y + b.rows.length - 1;
-    const bottom = b.rows[b.rows.length - 1];
-    const doorX = b.x + Math.floor((bottom.indexOf('#') + bottom.lastIndexOf('#')) / 2);
-    if (atGround && y === south && x === doorX && b.kind !== 'shed') {
+    const door = doorOf(b);
+    if (atGround && y === door.y && x === door.x && b.kind !== 'shed') {
       const tall = b.kind === 'convent';
       rect(c, '#583828', px + 2, py + (tall ? 0 : 2), 12, tall ? 16 : 14);
       rect(c, '#986040', px + 4, py + (tall ? 2 : 4), 8, 12);

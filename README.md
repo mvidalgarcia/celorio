@@ -4,7 +4,7 @@ Minijuego web en 2D, visto desde arriba y con estética retro, ambientado en Cel
 El mapa se genera a partir de datos reales de OpenStreetMap, con las calles enderezadas a horizontal y vertical
 para caminar sin zigzag.
 
-**Versión actual:** un personaje que camina por las calles alrededor de la playa de Palombina y el convento
+**Versión actual:** un personaje que camina por las calles y la playa, alrededor de la playa de Palombina y el convento
 (unos 480 × 450 m). Flechas o WASD; en móvil, la cruceta de la pantalla.
 
 ## Uso
