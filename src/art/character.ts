@@ -7,11 +7,26 @@ export const DIRECTIONS: Direction[] = ['down', 'up', 'left', 'right'];
 export const FRAMES = 3;
 
 const C = {
-  line: '#302838', beret: '#284888', beretLight: '#4870b8', hair: '#603820', skin: '#f8c8a0', skinDark: '#d89878',
-  shirt: '#f8f8f0', stripe: '#d84048', jeans: '#405898', shoe: '#483028',
+  line: '#302838', hair: '#603820', skin: '#f8c8a0', skinDark: '#d89878',
+  shirt: '#f8f8f0', jeans: '#405898', shoe: '#483028',
 };
 
-export function drawCharacter(c: CanvasRenderingContext2D, ox: number, oy: number, dir: Direction, frame: number) {
+export type Look = { beret: string; beretLight: string; stripe: string };
+/** Un color por jugador. El primero es el de siempre. */
+export const LOOKS: Look[] = [
+  { beret: '#284888', beretLight: '#4870b8', stripe: '#d84048' },
+  { beret: '#a02838', beretLight: '#d05060', stripe: '#2868b8' },
+  { beret: '#207048', beretLight: '#40a070', stripe: '#30a060' },
+  { beret: '#c08018', beretLight: '#f0b840', stripe: '#e09020' },
+  { beret: '#683090', beretLight: '#9860c8', stripe: '#8848c0' },
+  { beret: '#c04080', beretLight: '#f078b0', stripe: '#e05898' },
+  { beret: '#207888', beretLight: '#48b0c0', stripe: '#2898a8' },
+  { beret: '#404048', beretLight: '#707080', stripe: '#505058' },
+];
+
+export function drawCharacter(
+  c: CanvasRenderingContext2D, ox: number, oy: number, dir: Direction, frame: number, look: Look = LOOKS[0],
+) {
   const mirror = dir === 'right';
   const r = (color: string, x: number, y: number, w: number, h: number) => {
     c.fillStyle = color;
@@ -44,8 +59,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, ox: number, oy: numbe
   // Cuerpo
   r(C.line, side ? 4 : 3, 10 + y, side ? 8 : 10, 6 - y);
   r(C.shirt, side ? 5 : 4, 10 + y, side ? 6 : 8, 5 - y);
-  r(C.stripe, side ? 5 : 4, 11 + y, side ? 6 : 8, 1);
-  r(C.stripe, side ? 5 : 4, 13 + y, side ? 6 : 8, 1);
+  r(look.stripe, side ? 5 : 4, 11 + y, side ? 6 : 8, 1);
+  r(look.stripe, side ? 5 : 4, 13 + y, side ? 6 : 8, 1);
   if (side) r(C.skin, 7 + (frame === 1 ? 1 : frame === 2 ? -1 : 0), 13, 2, 2);
   else {
     r(C.line, 2, 11 + y, 2, 4);
@@ -74,6 +89,6 @@ export function drawCharacter(c: CanvasRenderingContext2D, ox: number, oy: numbe
   // Boina
   r(C.line, 3, y, 10, 1);
   r(C.line, 1, 1 + y, 14, 4);
-  r(C.beret, 2, 1 + y, 12, 3);
-  r(C.beretLight, side ? 3 : 4, 1 + y, 5, 1);
+  r(look.beret, 2, 1 + y, 12, 3);
+  r(look.beretLight, side ? 3 : 4, 1 + y, 5, 1);
 }

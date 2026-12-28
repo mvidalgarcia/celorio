@@ -3,29 +3,14 @@ import { TILE } from '../art/tiles.ts';
 import type { Actor } from '../core/actor.ts';
 import type { Fleet, Travel } from '../core/fleet.ts';
 import type { WorldMap } from '../core/map.ts';
+import { copy } from './copy.ts';
 import type { DebugMap } from './debug-map.ts';
+import type { Net } from './net.ts';
+import { isTyping } from './typing.ts';
 
 type View = { x: number; y: number; width: number; height: number };
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-
-/** Copia al portapapeles. Dentro de un marco el navegador puede negarse: entonces se prueba a la antigua. */
-async function copy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.readOnly = true;
-    area.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
-    document.body.append(area);
-    area.select();
-    const done = document.execCommand('copy');
-    area.remove();
-    return done;
-  }
-}
 
 /** Panel para probar cosas sin tener que ir a buscarlas. */
 export class DebugPanel {
@@ -41,7 +26,7 @@ export class DebugPanel {
   private readonly world: WorldMap;
   private readonly player: Actor;
 
-  constructor(scene: Phaser.Scene, world: WorldMap, player: Actor, fleet: Fleet, map: DebugMap) {
+  constructor(scene: Phaser.Scene, world: WorldMap, player: Actor, fleet: Fleet, map: DebugMap, net: Net) {
     this.scene = scene;
     this.world = world;
     this.player = player;
@@ -49,13 +34,13 @@ export class DebugPanel {
 
     this.button.addEventListener('click', () => this.toggle());
     window.addEventListener('keydown', (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || map.isOpen) return;
+      if (isTyping(e) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || map.isOpen) return;
       if (e.code === 'KeyP') this.toggle();
       if (e.code === 'KeyC') void this.copyPosition();
     });
     find('debug-open-map').addEventListener('click', () => map.toggle());
     find('debug-copy').addEventListener('click', () => void this.copyPosition());
-    find('debug-reset').addEventListener('click', () => fleet.reset(player));
+    find('debug-reset').addEventListener('click', () => net.resetVehicles());
     for (const input of this.travels)
       input.addEventListener('change', () => fleet.place(player, player.x, player.y, input.value as Travel));
     for (const input of document.querySelectorAll<HTMLInputElement>('input[name=boost]'))

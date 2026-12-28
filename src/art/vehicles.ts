@@ -1,7 +1,7 @@
 /** Bici y barca, solas o con el personaje encima. */
 import type { Direction } from '../core/actor.ts';
 import type { VehicleKind } from '../core/map.ts';
-import { CHARACTER, drawCharacter } from './character.ts';
+import { CHARACTER, drawCharacter, type Look } from './character.ts';
 
 export const VEHICLE_SIZE: Record<VehicleKind, { width: number; height: number }> = {
   bike: { width: 26, height: 28 },
@@ -13,7 +13,7 @@ type Rect = (color: string, x: number, y: number, w: number, h: number) => void;
 
 /** Dibuja en un marco de `VEHICLE_SIZE`. Sin `rider`, el vehículo aparcado. */
 export function drawVehicle(
-  c: Ctx, kind: VehicleKind, ox: number, oy: number, dir: Direction, frame: number, rider: boolean,
+  c: Ctx, kind: VehicleKind, ox: number, oy: number, dir: Direction, frame: number, rider: Look | null,
 ) {
   const { width } = VEHICLE_SIZE[kind];
   const mirror = dir === 'right';
@@ -28,11 +28,11 @@ export function drawVehicle(
     c.beginPath();
     c.rect(ox + x, oy + y, CHARACTER.width, rows);
     c.clip();
-    drawCharacter(c, ox + x, oy + y, dir, 0);
+    drawCharacter(c, ox + x, oy + y, dir, 0, rider);
     c.restore();
   };
   if (kind === 'bike') bike(r, dir, frame, person);
-  else boat(r, dir, frame, rider, person);
+  else boat(r, dir, frame, !!rider, person);
 }
 
 type Person = (x: number, y: number, rows: number) => void;

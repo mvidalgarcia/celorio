@@ -8,8 +8,9 @@
   },
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host",
+    "build": "tsc --noEmit && tsc -p server && vite build",
+    "server": "wrangler dev --ip 0.0.0.0",
+    "deploy": "npm run build && wrangler deploy",
     "test": "vitest run",
     "map:fetch": "node tools/fetch-osm.ts",
     "map:scan": "node tools/scan-ortho.ts",
@@ -19,10 +20,12 @@
     "phaser": "^4.3.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^26.6.12",
     "jpeg-js": "^0.4.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

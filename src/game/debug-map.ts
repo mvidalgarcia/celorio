@@ -1,3 +1,4 @@
+import { isTyping } from './typing.ts';
 import { drawCell, TILE } from '../art/tiles.ts';
 import type { Actor } from '../core/actor.ts';
 import type { Fleet } from '../core/fleet.ts';
@@ -25,7 +26,7 @@ export class DebugMap {
 
     this.close.addEventListener('click', () => this.toggle());
     window.addEventListener('keydown', (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTyping(e) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'KeyM' || (e.code === 'Escape' && this.isOpen)) this.toggle();
     });
     this.sheet.addEventListener('click', (e) => {

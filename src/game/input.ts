@@ -1,4 +1,5 @@
 import type { Direction } from '../core/actor.ts';
+import { isTyping } from './typing.ts';
 
 const KEYS: Record<string, Direction> = {
   ArrowUp: 'up', KeyW: 'up',
@@ -14,7 +15,7 @@ export class Input {
   constructor(pad: HTMLElement) {
     window.addEventListener('keydown', (e) => {
       const direction = KEYS[e.code];
-      if (!direction || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!direction || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       if (!e.repeat) this.press(e.code, direction);
     });

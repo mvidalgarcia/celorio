@@ -1,4 +1,6 @@
 /** Formato del mapa y consultas sobre él. Sin dependencias del motor ni del navegador. */
+import type { Vehicle } from './fleet.ts';
+
 export const Terrain = {
   Sea: '~',
   WetSand: ',',
@@ -115,6 +117,11 @@ export class WorldMap {
           if (row[dx] === '#') this.buildingAtCell[(b.y + dy) * data.width + b.x + dx] = i;
       }),
     );
+  }
+
+  /** Bicis y barcas en su sitio inicial. */
+  vehicles(): Vehicle[] {
+    return this.data.vehicles.map((v, id) => ({ id, ...v, by: null }));
   }
 
   inside(x: number, y: number): boolean {

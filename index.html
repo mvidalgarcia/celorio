@@ -23,6 +23,21 @@
         <path class="arrow right" d="M140 78l-20-14v28z" />
       </svg>
     </div>
+    <div id="names" aria-hidden="true"></div>
+    <button id="friends-button" type="button" aria-expanded="false" aria-controls="friends-panel" hidden>Amigos</button>
+    <section id="friends-panel" aria-label="Jugar con amigos" hidden>
+      <p id="friends-note" role="status" hidden></p>
+      <form id="friends-form">
+        <label for="friends-name">Tu nombre</label>
+        <input id="friends-name" type="text" maxlength="16" autocomplete="nickname" required />
+        <button id="friends-go" type="submit">Crear una sala</button>
+      </form>
+      <div id="friends-room" hidden>
+        <button id="friends-invite" type="button">Invitar con un enlace</button>
+        <ul id="friends-list"></ul>
+        <button id="friends-leave" type="button">Salir de la sala</button>
+      </div>
+    </section>
     <button id="action" type="button" hidden><span id="action-label"></span><kbd>E</kbd></button>
     <button id="debug-button" type="button" title="Panel de debug (P)" aria-expanded="false" aria-controls="debug-panel">Debug</button>
     <section id="debug-panel" aria-label="Panel de debug" hidden>

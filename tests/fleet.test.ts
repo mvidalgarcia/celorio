@@ -33,7 +33,7 @@ describe('bici y barca', () => {
     const x = actor.x;
     act();
     expect(actor.travel).toBe('foot');
-    expect(fleet.parked).toContainEqual({ kind: 'bike', x, y: 3 });
+    expect(fleet.parked).toContainEqual({ id: 0, kind: 'bike', x, y: 3, by: null });
   });
 
   it('en bici no se entra en el mar', () => {
@@ -66,7 +66,7 @@ describe('bici y barca', () => {
     expect(actor.x).toBe(11);
     act();
     expect([actor.travel, actor.x, actor.y]).toEqual(['foot', 11, 2]);
-    expect(fleet.parked).toContainEqual({ kind: 'boat', x: 11, y: 1 });
+    expect(fleet.parked).toContainEqual({ id: 1, kind: 'boat', x: 11, y: 1, by: null });
   });
 
   it('lejos de todo no hay nada que hacer', () => {
@@ -83,6 +83,6 @@ describe('bici y barca', () => {
     fleet.place(actor, 0, 0, 'boat');
     fleet.reset(actor);
     expect(actor.travel).toBe('foot');
-    expect(fleet.parked).toEqual(world.data.vehicles);
+    expect(fleet.parked).toEqual(world.vehicles());
   });
 });

@@ -35,6 +35,8 @@ export class Actor {
   ghost = false;
   /** Pasos dados; sirve para alternar los pies. */
   steps = 0;
+  /** Saltos dados: cambia cada vez que se mueve sin andar. */
+  jumps = 0;
   private turning = 0;
   private from: { x: number; y: number };
   private readonly world: WorldMap;
@@ -62,17 +64,25 @@ export class Actor {
     this.y = y;
     this.travel = travel;
     this.progress = 1;
+    this.jumps++;
   }
 
   /** Salta a un tile cercano para subir a un vehículo o bajar de él. */
   hop(x: number, y: number, travel: 'foot' | VehicleKind): void {
-    this.from = this.position;
-    const [dx, dy] = [x - this.from.x, y - this.from.y];
+    const [dx, dy] = [x - this.position.x, y - this.position.y];
     if (dx || dy) this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+    this.slide(x, y);
+    this.travel = travel;
+  }
+
+  /** Va a otro tile sin girarse, en lo que dura un paso. */
+  slide(x: number, y: number): void {
+    const { position } = this;
+    this.from = position;
     this.x = x;
     this.y = y;
-    this.travel = travel;
-    this.progress = dx || dy ? 0 : 1;
+    this.progress = x === position.x && y === position.y ? 1 : 0;
+    this.jumps++;
   }
 
   private get speed(): number {
