@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isWalkableTerrain, WorldMap, type MapData } from '../src/core/map.ts';
+import { insideIsland, isWalkableTerrain, WorldMap, type MapData } from '../src/core/map.ts';
 import json from '../src/map.json';
 
 const data = json as unknown as MapData;
@@ -58,5 +58,19 @@ describe('mapa de Celorio', () => {
     expect(near(43.43096, -4.80634, kind('convent'))).toBe(true);
     expect(near(43.4331, -4.807, (x, y) => world.terrain(x, y) === '~')).toBe(true); // mar abierto
     expect(near(43.4315, -4.8082, (x, y) => world.terrain(x, y) === '.')).toBe(true); // Palombina
+  });
+
+  it('la isleta es ancha por un lado y acaba en punta por el otro', () => {
+    const [i] = data.islands;
+    const widthAt = (d: number) => {
+      let n = 0;
+      for (let s = -4; s <= 4; s += 0.05)
+        if (insideIsland(i, i.x + i.toward.x * d + i.toward.y * s, i.y + i.toward.y * d + i.toward.x * s)) n += 0.05;
+      return n;
+    };
+    expect(widthAt(0)).toBeCloseTo(2 * i.radius, 0);
+    const widths = [1, 2, 3, 4, 5].map(widthAt);
+    widths.forEach((v, k) => k && expect(v).toBeLessThan(widths[k - 1]));
+    expect(widths[4]).toBeLessThan(0.6);
   });
 });

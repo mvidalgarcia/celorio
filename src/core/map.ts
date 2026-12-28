@@ -18,6 +18,8 @@ export const Terrain = {
   Steps: 'S',
   Square: 'Q',
   Parking: 'K',
+  /** Isleta ajardinada en medio del asfalto. */
+  Island: 'i',
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
@@ -35,6 +37,32 @@ export type Building = {
   rows: string[];
 };
 
+/** Isleta en forma de lágrima: un extremo redondo y el otro en punta. Medidas en tiles. */
+export type Island = {
+  /** Centro del extremo redondo. */
+  x: number;
+  y: number;
+  radius: number;
+  /** De ese centro a la punta. */
+  length: number;
+  /** Hacia dónde mira la punta. */
+  toward: { x: number; y: number };
+};
+
+/** ¿Está el punto dentro de la lágrima, encogida `inset` tiles por todo el borde? */
+export function insideIsland(i: Island, px: number, py: number, inset = 0): boolean {
+  const [dx, dy] = [px - i.x, py - i.y];
+  const radius = i.radius - inset;
+  if (radius <= 0) return false;
+  if (dx * dx + dy * dy <= radius * radius) return true;
+  // Fuera del círculo, las dos rectas tangentes que se juntan en la punta.
+  const sin = i.radius / i.length;
+  const tip = radius / sin;
+  const ahead = dx * i.toward.x + dy * i.toward.y;
+  const aside = Math.abs(dx * i.toward.y - dy * i.toward.x);
+  return ahead >= radius * sin && ahead <= tip && aside <= ((tip - ahead) * sin) / Math.sqrt(1 - sin * sin);
+}
+
 export type MapData = {
   width: number;
   height: number;
@@ -44,6 +72,7 @@ export type MapData = {
   spawn: { x: number; y: number };
   terrain: string[];
   buildings: Building[];
+  islands: Island[];
 };
 
 const WALKABLE = new Set<string>([

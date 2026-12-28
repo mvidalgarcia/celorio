@@ -1,6 +1,6 @@
 /** Dibuja el mapa en pixel art original, celda a celda. */
 import { drawChurch } from './church.ts';
-import { isWalkableTerrain, Terrain, type BuildingKind, type WorldMap } from '../core/map.ts';
+import { insideIsland, isWalkableTerrain, Terrain, type BuildingKind, type WorldMap } from '../core/map.ts';
 
 export const TILE = 16;
 
@@ -20,7 +20,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Qué color base pisa a cuál cuando se redondea una esquina: gana el número mayor. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, r: 3, g: 4, m: 4, b: 4, T: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8,
+  '~': 0, ',': 1, '.': 2, r: 3, g: 4, m: 4, b: 4, T: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8,
 };
 
 function base(t: Terrain): string {
@@ -31,6 +31,7 @@ function base(t: Terrain): string {
     case Terrain.Rock: return '#a49c94';
     case Terrain.Pool: return '#58c8e8';
     case Terrain.Pitch: return '#d08860';
+    case Terrain.Island:
     case Terrain.Asphalt: return '#a8a8b4';
     case Terrain.Paved: return '#dccdb0';
     case Terrain.Path: return '#d8b070';
@@ -197,6 +198,9 @@ function corner(w: WorldMap, x: number, y: number): { dx: number; dy: number; fi
   return found;
 }
 
+/** La isleta lleva su propio bordillo: para los bordes entre terrenos cuenta como calle. */
+const isStreet = (t: Terrain) => isWalkableTerrain(t) || t === Terrain.Island;
+
 /** Bordillos, orillas y esquinas entre terrenos distintos. */
 function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number, py: number, frame: number) {
   for (const [dx, dy] of SIDES) {
@@ -211,7 +215,7 @@ function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number
     if (t === Terrain.Sea && n !== Terrain.Sea) {
       strip('#a8d8f8', 0, 4 + frame);
       strip('#f8f8f8', 1 + frame, 2);
-    } else if (isWalkableTerrain(t) && !isWalkableTerrain(n)) {
+    } else if (isStreet(t) && !isStreet(n)) {
       strip('#8c8478', 0, 1);
       strip('#f4ecdc', 1, 1);
     } else if (LAYER[t] === 4 && LAYER[n] < 4) strip('#60a048', 0, 2);
@@ -222,7 +226,7 @@ function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number
   const border: [string, number][] =
     t === Terrain.Sea
       ? [['#a8d8f8', 4 + frame], ['#f8f8f8', 2 + frame]]
-      : isWalkableTerrain(fill) && !isWalkableTerrain(t)
+      : isStreet(fill) && !isStreet(t)
         ? [['#8c8478', 1], ['#f4ecdc', 0]]
         : LAYER[fill] === 4
           ? [['#60a048', 0]]
@@ -248,6 +252,33 @@ function wall(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number)
   rect(c, '#786c68', px + x0, py + 13, x1 - x0, 1);
   rect(c, '#887c74', px + 5, py + 8, 1, 4);
   rect(c, '#887c74', px + 10, py + 8, 1, 4);
+}
+
+/** Parterre dibujado píxel a píxel, para que la curva salga limpia. */
+function islands(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {
+  for (const i of w.data.islands) {
+    if (Math.hypot(x + 0.5 - i.x, y + 0.5 - i.y) > i.length + 1) continue;
+    const dot = 1 / TILE;
+    c.save();
+    c.beginPath();
+    for (let v = 0; v < TILE; v++)
+      for (let u = 0; u < TILE; u++) {
+        const [mx, my] = [x + (u + 0.5) * dot, y + (v + 0.5) * dot];
+        if (!insideIsland(i, mx, my)) continue;
+        if (insideIsland(i, mx, my, 3 * dot)) c.rect(px + u, py + v, 1, 1);
+        else rect(c, insideIsland(i, mx, my, dot) ? '#f4ecdc' : '#8c8478', px + u, py + v, 1, 1);
+      }
+    c.clip();
+    grass(c, x, y, px, py);
+    c.restore();
+    // El árbol, en la parte ancha
+    c.save();
+    c.beginPath();
+    c.rect(px, py, TILE, TILE);
+    c.clip();
+    tree(c, px + Math.round((i.x - 1 - x) * TILE), py + Math.round((i.y - 1 - y) * TILE), 32);
+    c.restore();
+  }
 }
 
 // ---------- Edificios ----------
@@ -342,6 +373,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   ground(c, w, t, x, y, px, py, frame);
   edges(c, w, t, x, y, px, py, frame);
   if (t === Terrain.Wall) wall(c, w, x, y, px, py);
+  islands(c, w, x, y, px, py);
 
   const index = w.buildingIndex(x, y);
   if (index >= 0) return building(c, w, index, x, y, px, py);

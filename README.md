@@ -5,7 +5,7 @@ El mapa se genera a partir de datos reales de OpenStreetMap, con las calles ende
 para caminar sin zigzag.
 
 **Versión actual:** un personaje que camina por las calles alrededor de la playa de Palombina y el convento
-(unos 420 × 420 m). Flechas o WASD; en móvil, la cruceta de la pantalla.
+(unos 480 × 450 m). Flechas o WASD; en móvil, la cruceta de la pantalla.
 
 ## Uso
 

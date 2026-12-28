@@ -1,6 +1,6 @@
 /** Convierte data/osm.json en la cuadrícula de tiles del juego (src/map.json). */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { isWalkableTerrain, Terrain, type Building, type BuildingKind } from '../src/core/map.ts';
+import { insideIsland, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
@@ -301,24 +301,27 @@ roads
   });
 
 // El lazo al final de una calle es un ensanche asfaltado con un parterre y su árbol en medio.
+const islands: Island[] = [];
 for (const { line, ring } of straight.loops) {
   const tile = roadTile(roads[line].tags!);
   const pts = hull(ring.map(([x, y]): Pt => [x + 0.5, y + 0.5]));
   fill({ id: 0, tags: {}, rings: [pts], nodes: [] }, tile);
   stroke(pts, 3, (x, y) => (grid[y][x] = tile));
-  // El hueco que queda entre los carriles es prado, con la misma forma que el lazo.
+  // En medio, un parterre en forma de lágrima con la punta hacia la entrada.
   const lane = hull(ring.slice(1, -2).map(([x, y]): Pt => [x + 0.5, y + 0.5]));
-  const island: Pt[] = [];
-  eachCell(bbox(lane), (x, y) => {
-    if (!contains([lane], x + 0.5, y + 0.5)) return;
-    if (lane.slice(1).some((p, i) => distToSegment(x + 0.5, y + 0.5, lane[i], p) < 1.3)) return;
-    island.push([x, y]);
-    grid[y][x] = Terrain.Grass;
+  const box = bbox(lane);
+  const [mx, my] = [Math.round(box.x0 + box.x1) / 2, Math.round(box.y0 + box.y1) / 2];
+  const [ex, ey] = [ring[0][0] - mx, ring[0][1] - my];
+  const toward = Math.abs(ex) >= Math.abs(ey) ? { x: Math.sign(ex), y: 0 } : { x: 0, y: Math.sign(ey) };
+  const [radius, length] = [2, 5.5];
+  const back = (length - radius) / 2; // centra el conjunto, no el círculo
+  const island: Island = { x: mx - toward.x * back, y: my - toward.y * back, radius, length, toward };
+  islands.push(island);
+  eachCell({ x0: Math.floor(mx - 8), y0: Math.floor(my - 8), x1: Math.ceil(mx + 8), y1: Math.ceil(my + 8) }, (x, y) => {
+    let covered = 0;
+    for (let i = 0; i < 16; i++) if (insideIsland(island, x + ((i % 4) + 0.5) / 4, y + (Math.floor(i / 4) + 0.5) / 4)) covered++;
+    if (covered >= 5) grid[y][x] = Terrain.Island;
   });
-  if (!island.length) continue;
-  const middle = (k: 0 | 1) => Math.round((island.reduce((n, c) => n + c[k], 0) / island.length - 0.5) / 2) * 2;
-  const [cx, cy] = [middle(0), middle(1)];
-  for (const [x, y] of [[cx, cy], [cx + 1, cy], [cx, cy + 1], [cx + 1, cy + 1]]) if (inside(x, y)) grid[y][x] = Terrain.Wood;
 }
 
 // ---------- Retales ----------
@@ -423,6 +426,32 @@ function rasterize(block: Shape[], angle: number): Cell[] {
   return cells;
 }
 
+type Spot = { x: number; y: number };
+
+/** Quita salientes de menos de 3 tiles; si apenas queda casa, la cambia por un rectángulo de igual superficie. */
+function tidy(cells: Spot[], isFree: (x: number, y: number) => boolean): Spot[] {
+  if (cells.length < 12) return cells;
+  const own = new Set(cells.map((c) => `${c.x},${c.y}`));
+  const keep = new Map<string, Spot>();
+  const three = [0, 1, 2].flatMap((dy) => [0, 1, 2].map((dx) => [dx, dy]));
+  for (const { x, y } of cells) {
+    const patch = three.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
+    if (patch.every((c) => own.has(`${c.x},${c.y}`))) for (const c of patch) keep.set(`${c.x},${c.y}`, c);
+  }
+  if (keep.size >= cells.length * 0.75) return [...keep.values()];
+  if (cells.length > 80) return cells;
+  const xs = cells.map((c) => c.x);
+  const ys = cells.map((c) => c.y);
+  const [w, h] = [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
+  const scale = Math.sqrt(cells.length / (w * h));
+  const [rw, rh] = [Math.max(3, Math.round(w * scale)), Math.max(3, Math.round(h * scale))];
+  const x0 = Math.round(xs.reduce((n, v) => n + v, 0) / xs.length - (rw - 1) / 2);
+  const y0 = Math.round(ys.reduce((n, v) => n + v, 0) / ys.length - (rh - 1) / 2);
+  const box: Spot[] = [];
+  for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) if (isFree(x, y)) box.push({ x, y });
+  return box.length >= rw * rh * 0.8 ? box : cells;
+}
+
 function place(block: Shape[], blockId: number) {
   const blocked = (x: number, y: number) =>
     inside(x, y) && (isWalkableTerrain(grid[y][x]) || grid[y][x] === Terrain.Sea || occupied.has(`${x},${y}`));
@@ -442,8 +471,10 @@ function place(block: Shape[], blockId: number) {
   }
   const free = best.cells.filter((c) => inside(c.x, c.y) && !blocked(c.x, c.y));
   for (const shape of block) {
-    const cells = free.filter((c) => c.shape === shape);
-    if (cells.length < 4) continue;
+    const own = free.filter((c) => c.shape === shape);
+    if (own.length < 4) continue;
+    const others = new Set(free.filter((c) => c.shape !== shape).map((c) => `${c.x},${c.y}`));
+    const cells = tidy(own, (x, y) => inside(x, y) && !blocked(x, y) && !others.has(`${x},${y}`));
     const x0 = Math.min(...cells.map((c) => c.x));
     const y0 = Math.min(...cells.map((c) => c.y));
     const w = Math.max(...cells.map((c) => c.x)) - x0 + 1;
@@ -557,7 +588,7 @@ const head = {
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)}}\n`,
+  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} edificios (de ${buildingShapes.length} en OSM)`);
