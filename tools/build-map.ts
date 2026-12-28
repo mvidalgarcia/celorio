@@ -1,0 +1,413 @@
+/** Convierte data/osm.json en la cuadrícula de tiles del juego (src/map.json). */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { isWalkableTerrain, Terrain, type Building, type BuildingKind } from '../src/core/map.ts';
+import { config } from './config.ts';
+
+type Pt = [number, number];
+type Tags = Record<string, string>;
+type OsmNode = { type: 'node'; id: number; lat: number; lon: number; tags?: Tags };
+type OsmWay = { type: 'way'; id: number; nodes: number[]; tags?: Tags };
+type OsmRelation = { type: 'relation'; id: number; members: { type: string; ref: number; role: string }[]; tags: Tags };
+type Shape = { id: number; tags: Tags; rings: Pt[][]; nodes: number[] };
+
+const { bounds, metersPerTile } = config;
+const M_PER_LAT = 111_132;
+const M_PER_LON = 111_320 * Math.cos((((bounds.south + bounds.north) / 2) * Math.PI) / 180);
+const width = Math.round(((bounds.east - bounds.west) * M_PER_LON) / metersPerTile);
+const height = Math.round(((bounds.north - bounds.south) * M_PER_LAT) / metersPerTile);
+
+/** Coordenadas reales a tiles (con decimales; el centro de la celda x está en x + 0.5). */
+const project = (lat: number, lon: number): Pt => [
+  ((lon - bounds.west) * M_PER_LON) / metersPerTile,
+  ((bounds.north - lat) * M_PER_LAT) / metersPerTile,
+];
+
+// ---------- Lectura ----------
+
+const { elements } = JSON.parse(readFileSync(new URL('../data/osm.json', import.meta.url), 'utf8')) as {
+  elements: (OsmNode | OsmWay | OsmRelation)[];
+};
+const nodes = new Map<number, Pt>();
+const ways = new Map<number, OsmWay>();
+for (const e of elements) {
+  if (e.type === 'node') nodes.set(e.id, project(e.lat, e.lon));
+  if (e.type === 'way') ways.set(e.id, e);
+}
+const points = (ids: number[]) => ids.map((id) => nodes.get(id)).filter((p): p is Pt => !!p);
+const isClosed = (ids: number[]) => ids.length > 3 && ids[0] === ids.at(-1);
+
+/** Une tramos sueltos en anillos cerrados. */
+function joinRings(parts: number[][]): number[][] {
+  const pending = parts.map((p) => [...p]);
+  const rings: number[][] = [];
+  while (pending.length) {
+    const ring = pending.pop()!;
+    while (ring[0] !== ring.at(-1)) {
+      const end = ring.at(-1);
+      const i = pending.findIndex((p) => p[0] === end || p.at(-1) === end);
+      if (i < 0) break;
+      const next = pending.splice(i, 1)[0];
+      if (next[0] !== end) next.reverse();
+      ring.push(...next.slice(1));
+    }
+    if (isClosed(ring)) rings.push(ring);
+  }
+  return rings;
+}
+
+const shapes: Shape[] = [];
+const lines: { tags: Tags; pts: Pt[] }[] = [];
+for (const e of elements) {
+  if (e.type === 'way' && e.tags) {
+    lines.push({ tags: e.tags, pts: points(e.nodes) });
+    if (isClosed(e.nodes)) shapes.push({ id: e.id, tags: e.tags, rings: [points(e.nodes)], nodes: e.nodes });
+  } else if (e.type === 'relation') {
+    const rings = joinRings(e.members.flatMap((m) => (m.type === 'way' && ways.has(m.ref) ? [ways.get(m.ref)!.nodes] : [])));
+    shapes.push({ id: e.id, tags: e.tags, rings: rings.map(points), nodes: rings.flat() });
+  }
+}
+
+// ---------- Geometría ----------
+
+/** Regla par-impar, así los anillos interiores (patios) quedan huecos. */
+function contains(rings: Pt[][], x: number, y: number): boolean {
+  let inside = false;
+  for (const ring of rings)
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i];
+      const [xj, yj] = ring[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+  return inside;
+}
+
+function bbox(pts: Pt[]) {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return {
+    x0: Math.floor(Math.min(...xs)),
+    y0: Math.floor(Math.min(...ys)),
+    x1: Math.ceil(Math.max(...xs)),
+    y1: Math.ceil(Math.max(...ys)),
+  };
+}
+
+function distToSegment(x: number, y: number, [ax, ay]: Pt, [bx, by]: Pt): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = dx * dx + dy * dy;
+  const t = len ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+}
+
+const grid: string[][] = Array.from({ length: height }, () => Array<string>(width).fill(Terrain.Grass));
+const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
+
+function eachCell(b: ReturnType<typeof bbox>, fn: (x: number, y: number) => void) {
+  for (let y = Math.max(0, b.y0); y < Math.min(height, b.y1); y++)
+    for (let x = Math.max(0, b.x0); x < Math.min(width, b.x1); x++) fn(x, y);
+}
+
+function fill(shape: Shape, tile: string | ((x: number, y: number) => string)) {
+  if (!shape.rings.length) return;
+  eachCell(bbox(shape.rings.flat()), (x, y) => {
+    if (contains(shape.rings, x + 0.5, y + 0.5)) grid[y][x] = typeof tile === 'string' ? tile : tile(x, y);
+  });
+}
+
+/** Traza una línea con anchura. Siempre deja un camino continuo sin saltos en diagonal. */
+function stroke(pts: Pt[], tiles: number, paint: (x: number, y: number) => void) {
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]];
+    const box = bbox([a, b]);
+    const r = tiles / 2;
+    const pad = Math.ceil(r);
+    eachCell({ x0: box.x0 - pad, y0: box.y0 - pad, x1: box.x1 + pad, y1: box.y1 + pad }, (x, y) => {
+      if (distToSegment(x + 0.5, y + 0.5, a, b) <= r) paint(x, y);
+    });
+    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 4) || 1;
+    let [px, py] = [Math.floor(a[0]), Math.floor(a[1])];
+    for (let s = 0; s <= steps; s++) {
+      const x = Math.floor(a[0] + ((b[0] - a[0]) * s) / steps);
+      const y = Math.floor(a[1] + ((b[1] - a[1]) * s) / steps);
+      if (x !== px && y !== py && inside(x, py)) paint(x, py);
+      if (inside(x, y)) paint(x, y);
+      [px, py] = [x, y];
+    }
+  }
+}
+
+// ---------- Mar ----------
+
+/** En OSM la costa se dibuja con la tierra a la izquierda y el agua a la derecha. */
+const coast: [Pt, Pt][] = lines
+  .filter((l) => l.tags.natural === 'coastline')
+  .flatMap((l) => l.pts.slice(1).map((p, i): [Pt, Pt] => [l.pts[i], p]));
+
+function isSea(x: number, y: number): boolean {
+  let best = Infinity;
+  let bestOffset = 0;
+  let side = 0;
+  for (const [a, b] of coast) {
+    const d = distToSegment(x, y, a, b);
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const cross = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / len;
+    // En un vértice empatan dos segmentos: manda el que mira al punto más de frente.
+    if (d < best - 1e-6 || (d < best + 1e-6 && Math.abs(cross) > bestOffset)) {
+      best = d;
+      bestOffset = Math.abs(cross);
+      side = cross;
+    }
+  }
+  return side > 0; // con la y hacia abajo, positivo es la derecha
+}
+
+// ---------- Terreno, de abajo arriba ----------
+
+const sea = grid.map((row, y) => row.map((_, x) => coast.length > 0 && isSea(x + 0.5, y + 0.5)));
+eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
+  if (sea[y][x]) grid[y][x] = Terrain.Sea;
+});
+
+const fillWhere = (key: string, value: string, tile: Parameters<typeof fill>[1]) =>
+  shapes.filter((s) => s.tags[key] === value).forEach((s) => fill(s, tile));
+const onLand = (tile: string) => (x: number, y: number) => (sea[y][x] ? Terrain.Sea : tile);
+
+fillWhere('landuse', 'meadow', Terrain.Meadow);
+fillWhere('natural', 'wood', onLand(Terrain.Wood));
+fillWhere('natural', 'scrub', onLand(Terrain.Scrub));
+fillWhere('natural', 'bare_rock', Terrain.Rock);
+fillWhere('landuse', 'cemetery', Terrain.Cemetery);
+
+// Las playas de OSM llegan hasta la bajamar: lo que queda más allá de la costa es arena mojada.
+const beach = (x: number, y: number) => (sea[y][x] ? Terrain.WetSand : Terrain.Sand);
+fillWhere('natural', 'beach', beach);
+fillWhere('natural', 'sand', beach);
+
+// Donde la tierra toca el mar o la bajamar sin playa seca de por medio hay roca.
+const natural = new Set<string>([Terrain.Grass, Terrain.Meadow, Terrain.Scrub, Terrain.Wood]);
+const beforeCliffs = grid.map((r) => [...r]);
+eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
+  if (!natural.has(beforeCliffs[y][x])) return;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
+      const near = beforeCliffs[y + dy]?.[x + dx];
+      const steps = Math.abs(dx) + Math.abs(dy);
+      if ((steps <= 2 && near === Terrain.Sea) || (steps <= 1 && near === Terrain.WetSand)) grid[y][x] = Terrain.Rock;
+    }
+});
+
+fillWhere('leisure', 'swimming_pool', Terrain.Pool);
+fillWhere('leisure', 'pitch', Terrain.Pitch);
+for (const e of elements)
+  if (e.type === 'node' && e.tags?.natural === 'tree') {
+    const [x, y] = nodes.get(e.id)!.map(Math.floor);
+    if (inside(x, y) && natural.has(grid[y][x])) grid[y][x] = Terrain.Wood;
+  }
+for (const l of lines)
+  if (l.tags.natural === 'tree_row')
+    stroke(l.pts, 1, (x, y) => natural.has(grid[y][x]) && (grid[y][x] = Terrain.Wood));
+for (const l of lines)
+  if (l.tags.barrier === 'wall' || l.tags.barrier === 'fence')
+    stroke(l.pts, 0, (x, y) => natural.has(grid[y][x]) && (grid[y][x] = Terrain.Wall));
+
+// ---------- Calles ----------
+
+const METERS: Record<string, number> = {
+  tertiary: 6,
+  unclassified: 4.5,
+  residential: 4.5,
+  service: 3.5,
+  pedestrian: 4,
+  track: 3,
+  footway: 2.5,
+  path: 2.5,
+  steps: 2.5,
+};
+function roadTile(tags: Tags): string {
+  if (tags.highway === 'steps') return Terrain.Steps;
+  if (tags.highway === 'pedestrian') return Terrain.Square;
+  const paved = /pav|concrete|sett|cobble/.test(tags.surface ?? '');
+  if (['track', 'path', 'footway'].includes(tags.highway)) return paved ? Terrain.Paved : Terrain.Path;
+  return paved ? Terrain.Paved : Terrain.Asphalt;
+}
+
+fillWhere('amenity', 'parking', Terrain.Parking);
+for (const s of shapes) if (s.tags.highway && s.tags.area === 'yes') fill(s, Terrain.Square);
+
+// Primero lo estrecho, para que en los cruces mande la calle principal.
+lines
+  .filter((l) => l.tags.highway in METERS && l.tags.area !== 'yes' && l.tags.surface !== 'sand')
+  .sort((a, b) => METERS[a.tags.highway] - METERS[b.tags.highway])
+  .forEach((l) => {
+    const tile = roadTile(l.tags);
+    stroke(l.pts, METERS[l.tags.highway] / metersPerTile, (x, y) => {
+      // Una vía de aparcamiento no borra el propio aparcamiento ni una plaza.
+      const keep = grid[y][x] === Terrain.Square || (grid[y][x] === Terrain.Parking && l.tags.highway === 'service');
+      if (!keep) grid[y][x] = tile;
+    });
+  });
+
+// ---------- Retales ----------
+
+// Al pasar a cuadrícula quedan restos de hierba entre un paseo y la playa, o huecos sueltos en las calles.
+const beforeTrim = grid.map((r) => [...r]);
+eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
+  const tile = beforeTrim[y][x];
+  if (tile !== Terrain.Grass && tile !== Terrain.Path) return;
+  const around = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => beforeTrim[y + dy]?.[x + dx] ?? Terrain.Grass));
+  if (tile === Terrain.Path) {
+    if (around.filter((t) => t === Terrain.Square).length >= 5) grid[y][x] = Terrain.Square;
+    return;
+  }
+  const street = around.filter((t) => isWalkableTerrain(t) && t !== Terrain.Path);
+  if (street.length && around.includes(Terrain.Sand)) grid[y][x] = Terrain.Sand;
+  else if (street.length >= 6) grid[y][x] = street[0];
+});
+
+// ---------- Edificios ----------
+
+function kindOf(tags: Tags, tiles: number): BuildingKind {
+  if (tags.building === 'monastery') return 'convent';
+  if (tags.building === 'church') return 'church';
+  if (tags.tourism === 'hotel') return 'hotel';
+  return tiles * metersPerTile ** 2 < 30 ? 'shed' : 'house';
+}
+
+// Los edificios que comparten nodos están pegados: se tratan como un bloque.
+const buildingShapes = shapes.filter((s) => s.tags.building && s.rings.length);
+const blocks: Shape[][] = [];
+for (const s of buildingShapes) {
+  const ids = new Set(s.nodes);
+  const touching = blocks.filter((b) => b.some((o) => o.nodes.some((n) => ids.has(n))));
+  touching.forEach((b) => blocks.splice(blocks.indexOf(b), 1));
+  blocks.push([s, ...touching.flat()]);
+}
+
+/** Ángulo dominante de las paredes respecto a la cuadrícula, entre -45° y 45°. */
+function tilt(block: Shape[]): number {
+  let sin = 0;
+  let cos = 0;
+  for (const ring of block.flatMap((s) => s.rings))
+    for (let i = 1; i < ring.length; i++) {
+      const dx = ring[i][0] - ring[i - 1][0];
+      const dy = ring[i][1] - ring[i - 1][1];
+      const a = Math.atan2(dy, dx) * 4;
+      sin += Math.sin(a) * Math.hypot(dx, dy);
+      cos += Math.cos(a) * Math.hypot(dx, dy);
+    }
+  return Math.atan2(sin, cos) / 4;
+}
+
+const occupied = new Map<string, number>(); // celda -> bloque
+const buildings: Building[] = [];
+type Cell = { x: number; y: number; shape: Shape };
+
+function rasterize(block: Shape[], angle: number): Cell[] {
+  const all = block.flatMap((s) => s.rings.flat());
+  const box = bbox(all);
+  const cx = (box.x0 + box.x1) / 2;
+  const cy = (box.y0 + box.y1) / 2;
+  const [s, c] = [Math.sin(-angle), Math.cos(-angle)];
+  const turn = ([x, y]: Pt): Pt => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
+  const turned = block.map((shape) => ({ shape, rings: shape.rings.map((r) => r.map(turn)) }));
+  // La iglesia va dentro del convento: los edificios pequeños tienen prioridad.
+  turned.sort((a, b) => a.shape.rings.flat().length - b.shape.rings.flat().length);
+  const b = bbox(all.map(turn));
+  const cells: Cell[] = [];
+  for (let y = b.y0; y < b.y1; y++)
+    for (let x = b.x0; x < b.x1; x++) {
+      const hit = turned.find((t) => contains(t.rings, x + 0.5, y + 0.5));
+      if (hit) cells.push({ x, y, shape: hit.shape });
+    }
+  return cells;
+}
+
+function place(block: Shape[], blockId: number) {
+  const blocked = (x: number, y: number) =>
+    inside(x, y) && (isWalkableTerrain(grid[y][x]) || grid[y][x] === Terrain.Sea || occupied.has(`${x},${y}`));
+  let best = { cost: Infinity, cells: [] as Cell[] };
+  // Se endereza a la cuadrícula y, si pisa la calle u otra casa, se desplaza un poco.
+  for (const angle of [tilt(block), 0]) {
+    const cells = rasterize(block, angle);
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        let cost = (Math.abs(dx) + Math.abs(dy)) * 0.6 + (angle ? 0 : cells.length * 0.15);
+        for (const c of cells) {
+          if (blocked(c.x + dx, c.y + dy)) cost += 3;
+          else if (occupied.has(`${c.x + dx + 1},${c.y + dy}`) || occupied.has(`${c.x + dx - 1},${c.y + dy}`)) cost += 0.3;
+        }
+        if (cost < best.cost) best = { cost, cells: cells.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy })) };
+      }
+  }
+  const free = best.cells.filter((c) => inside(c.x, c.y) && !blocked(c.x, c.y));
+  for (const shape of block) {
+    const cells = free.filter((c) => c.shape === shape);
+    if (cells.length < 4) continue;
+    const x0 = Math.min(...cells.map((c) => c.x));
+    const y0 = Math.min(...cells.map((c) => c.y));
+    const w = Math.max(...cells.map((c) => c.x)) - x0 + 1;
+    const h = Math.max(...cells.map((c) => c.y)) - y0 + 1;
+    const rows = Array.from({ length: h }, () => Array<string>(w).fill(' '));
+    for (const c of cells) {
+      rows[c.y - y0][c.x - x0] = '#';
+      occupied.set(`${c.x},${c.y}`, blockId);
+    }
+    buildings.push({ id: shape.id, kind: kindOf(shape.tags, cells.length), x: x0, y: y0, rows: rows.map((r) => r.join('')) });
+  }
+}
+
+const size = (b: Shape[]) => rasterize(b, 0).length;
+blocks
+  .map((b) => ({ b, n: size(b) }))
+  .sort((a, b) => b.n - a.n)
+  .forEach(({ b }, i) => place(b, i));
+buildings.sort((a, b) => a.y - b.y || a.x - b.x);
+
+// ---------- Punto de partida ----------
+
+const walkable = (x: number, y: number) =>
+  inside(x, y) && isWalkableTerrain(grid[y][x]) && !occupied.has(`${x},${y}`);
+
+/** Zonas caminables conectadas, de mayor a menor. */
+function regions(): Pt[][] {
+  const seen = new Set<number>();
+  const found: Pt[][] = [];
+  eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (sx, sy) => {
+    if (!walkable(sx, sy) || seen.has(sy * width + sx)) return;
+    const region: Pt[] = [[sx, sy]];
+    seen.add(sy * width + sx);
+    for (let i = 0; i < region.length; i++)
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const [x, y] = [region[i][0] + dx, region[i][1] + dy];
+        if (!walkable(x, y) || seen.has(y * width + x)) continue;
+        seen.add(y * width + x);
+        region.push([x, y]);
+      }
+    found.push(region);
+  });
+  return found.sort((a, b) => b.length - a.length);
+}
+
+const areas = regions();
+const [wantX, wantY] = project(config.spawn.lat, config.spawn.lon);
+const [spawnX, spawnY] = areas[0].reduce((best, p) =>
+  Math.hypot(p[0] - wantX, p[1] - wantY) < Math.hypot(best[0] - wantX, best[1] - wantY) ? p : best,
+);
+
+const head = {
+  attribution: '© OpenStreetMap contributors (ODbL 1.0)',
+  width,
+  height,
+  metersPerTile,
+  origin: { lat: bounds.north, lon: bounds.west },
+  spawn: { x: spawnX, y: spawnY },
+};
+const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
+writeFileSync(
+  new URL('../src/map.json', import.meta.url),
+  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)}}\n`,
+);
+const total = areas.reduce((n, r) => n + r.length, 0);
+console.log(`${width}×${height} tiles, ${buildings.length} edificios (de ${buildingShapes.length} en OSM)`);
+console.log(`Caminable y conectado: ${((100 * areas[0].length) / total).toFixed(1)} % de ${total} (${areas.length} zonas: ${areas.slice(0, 8).map((a) => `${a.length}@${a[0]}`).join(' ')})`);

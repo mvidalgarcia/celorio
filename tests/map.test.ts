@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { isWalkableTerrain, WorldMap, type MapData } from '../src/core/map.ts';
+import json from '../src/map.json';
+
+const data = json as unknown as MapData;
+const world = new WorldMap(data);
+
+/** Tile de un punto real. */
+function at(lat: number, lon: number) {
+  const perLon = 111_320 * Math.cos((lat * Math.PI) / 180);
+  return {
+    x: Math.floor(((lon - data.origin.lon) * perLon) / data.metersPerTile),
+    y: Math.floor(((data.origin.lat - lat) * 111_132) / data.metersPerTile),
+  };
+}
+
+function reachable(): Set<number> {
+  const seen = new Set([data.spawn.y * data.width + data.spawn.x]);
+  for (const cell of seen) {
+    const [x, y] = [cell % data.width, Math.floor(cell / data.width)];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+      if (world.isWalkable(x + dx, y + dy)) seen.add((y + dy) * data.width + x + dx);
+  }
+  return seen;
+}
+
+describe('mapa de Celorio', () => {
+  it('tiene la cuadrícula completa', () => {
+    expect(data.terrain).toHaveLength(data.height);
+    expect(new Set(data.terrain.map((r) => r.length))).toEqual(new Set([data.width]));
+  });
+
+  it('se puede recorrer casi entero desde el punto de partida', () => {
+    expect(world.isWalkable(data.spawn.x, data.spawn.y)).toBe(true);
+    let total = 0;
+    for (let y = 0; y < data.height; y++)
+      for (let x = 0; x < data.width; x++) if (world.isWalkable(x, y)) total++;
+    expect(reachable().size / total).toBeGreaterThan(0.9);
+  });
+
+  it('ningún edificio tapa una calle', () => {
+    for (const b of data.buildings)
+      b.rows.forEach((row, dy) =>
+        [...row].forEach((c, dx) => {
+          if (c === '#') expect(isWalkableTerrain(world.terrain(b.x + dx, b.y + dy))).toBe(false);
+        }),
+      );
+  });
+
+  it('pone cada cosa en su sitio real', () => {
+    const near = (lat: number, lon: number, ok: (x: number, y: number) => boolean) => {
+      const c = at(lat, lon);
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (ok(c.x + dx, c.y + dy)) return true;
+      return false;
+    };
+    const kind = (k: string) => (x: number, y: number) => data.buildings[world.buildingIndex(x, y)]?.kind === k;
+    expect(near(43.43096, -4.80634, kind('convent'))).toBe(true);
+    expect(near(43.4331, -4.807, (x, y) => world.terrain(x, y) === '~')).toBe(true); // mar abierto
+    expect(near(43.4315, -4.8082, (x, y) => world.terrain(x, y) === '.')).toBe(true); // Palombina
+  });
+});

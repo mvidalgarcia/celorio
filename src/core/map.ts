@@ -1,0 +1,92 @@
+/** Formato del mapa y consultas sobre él. Sin dependencias del motor ni del navegador. */
+export const Terrain = {
+  Sea: '~',
+  WetSand: ',',
+  Sand: '.',
+  Grass: 'g',
+  Meadow: 'm',
+  Scrub: 'b',
+  Wood: 'T',
+  Rock: 'r',
+  Pool: 'o',
+  Pitch: 'x',
+  Cemetery: '+',
+  Wall: '#',
+  Asphalt: 'A',
+  Paved: 'P',
+  Path: 'd',
+  Steps: 'S',
+  Square: 'Q',
+  Parking: 'K',
+} as const;
+export type Terrain = (typeof Terrain)[keyof typeof Terrain];
+
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church';
+
+export type Building = {
+  /** Id de la vía o relación en OpenStreetMap. */
+  id: number;
+  kind: BuildingKind;
+  x: number;
+  y: number;
+  /** Planta del edificio, fila a fila: '#' ocupado, ' ' libre. */
+  rows: string[];
+};
+
+export type MapData = {
+  width: number;
+  height: number;
+  metersPerTile: number;
+  /** Esquina noroeste en el mundo real. */
+  origin: { lat: number; lon: number };
+  spawn: { x: number; y: number };
+  terrain: string[];
+  buildings: Building[];
+};
+
+const WALKABLE = new Set<string>([
+  Terrain.Asphalt,
+  Terrain.Paved,
+  Terrain.Path,
+  Terrain.Steps,
+  Terrain.Square,
+  Terrain.Parking,
+]);
+
+export const isWalkableTerrain = (t: string) => WALKABLE.has(t);
+
+export class WorldMap {
+  readonly data: MapData;
+  private readonly buildingAtCell: Int16Array;
+
+  constructor(data: MapData) {
+    this.data = data;
+    this.buildingAtCell = new Int16Array(data.width * data.height).fill(-1);
+    data.buildings.forEach((b, i) =>
+      b.rows.forEach((row, dy) => {
+        for (let dx = 0; dx < row.length; dx++)
+          if (row[dx] === '#') this.buildingAtCell[(b.y + dy) * data.width + b.x + dx] = i;
+      }),
+    );
+  }
+
+  inside(x: number, y: number): boolean {
+    return x >= 0 && y >= 0 && x < this.data.width && y < this.data.height;
+  }
+
+  /** Terreno de una celda; fuera del mapa se repite el del borde. */
+  terrain(x: number, y: number): Terrain {
+    const cx = Math.min(Math.max(x, 0), this.data.width - 1);
+    const cy = Math.min(Math.max(y, 0), this.data.height - 1);
+    return this.data.terrain[cy][cx] as Terrain;
+  }
+
+  /** Índice en `data.buildings`, o -1. */
+  buildingIndex(x: number, y: number): number {
+    return this.inside(x, y) ? this.buildingAtCell[y * this.data.width + x] : -1;
+  }
+
+  isWalkable(x: number, y: number): boolean {
+    return this.inside(x, y) && this.buildingIndex(x, y) < 0 && isWalkableTerrain(this.terrain(x, y));
+  }
+}

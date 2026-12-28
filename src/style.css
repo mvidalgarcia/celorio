@@ -1,0 +1,70 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #4a90e0;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+}
+
+#credits {
+  position: fixed;
+  right: 0;
+  top: env(safe-area-inset-top);
+  padding: 3px 8px;
+  font: 11px/1.4 system-ui, sans-serif;
+  color: #222;
+  background: rgb(255 255 255 / 0.75);
+}
+
+#credits a {
+  color: inherit;
+}
+
+/* Cruceta: solo en pantallas táctiles */
+#pad {
+  display: none;
+  position: fixed;
+  left: calc(20px + env(safe-area-inset-left));
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  width: 156px;
+  height: 156px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (any-pointer: coarse) {
+  #pad {
+    display: block;
+  }
+}
+
+#pad svg {
+  display: block;
+  pointer-events: none;
+}
+
+#pad .cross {
+  fill: rgb(40 40 56 / 0.6);
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 2;
+}
+
+#pad .arrow {
+  fill: rgb(255 255 255 / 0.75);
+}
+
+#pad[data-direction='up'] .up,
+#pad[data-direction='down'] .down,
+#pad[data-direction='left'] .left,
+#pad[data-direction='right'] .right {
+  fill: #ffd84a;
+}
