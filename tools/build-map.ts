@@ -135,6 +135,25 @@ function distToSegment(x: number, y: number, [ax, ay]: Pt, [bx, by]: Pt): number
   return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 }
 
+/** Contorno convexo y cerrado: un borde limpio, sin picos. */
+function hull(pts: Pt[]): Pt[] {
+  const sorted = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list: Pt[]) => {
+    const out: Pt[] = [];
+    for (const p of list) {
+      while (out.length > 1) {
+        const [a, b] = out.slice(-2);
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  const ring = [...half(sorted), ...half(sorted.reverse())];
+  return [...ring, ring[0]];
+}
+
 const grid: string[][] = Array.from({ length: height }, () => Array<string>(width).fill(Terrain.Grass));
 const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
 
@@ -280,6 +299,19 @@ roads
         });
       }
   });
+
+// El lazo al final de una calle es un ensanche asfaltado con una isleta y su árbol en medio.
+for (const { line, ring } of straight.loops) {
+  const tile = roadTile(roads[line].tags!);
+  const pts = hull(ring.map(([x, y]): Pt => [x + 0.5, y + 0.5]));
+  fill({ id: 0, tags: {}, rings: [pts], nodes: [] }, tile);
+  stroke(pts, 3, (x, y) => (grid[y][x] = tile));
+  const box = bbox(pts);
+  const even = (n: number) => Math.round((n - 1) / 2) * 2;
+  const [cx, cy] = [even((box.x0 + box.x1) / 2), even((box.y0 + box.y1) / 2)];
+  for (const [x, y] of [[cx, cy], [cx + 1, cy], [cx, cy + 1], [cx + 1, cy + 1]])
+    if (inside(x, y)) grid[y][x] = Terrain.Wood;
+}
 
 // ---------- Retales ----------
 

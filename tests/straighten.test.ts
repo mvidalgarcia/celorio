@@ -32,4 +32,15 @@ describe('straighten', () => {
     expect(allStraight([ring])).toBe(true);
     expect(ring[0]).toHaveLength(5);
   });
+
+  it('conserva la forma del lazo al final de una calle', () => {
+    const points: Pt[] = [[0, 0], [40, 0], [40, 4], [52, 6], [54, 0], [48, -4], [40, 30]];
+    const { lines, loops } = straighten([[0, 1, 2, 6], [2, 3, 4, 5, 1]], (id) => points[id], STREETS);
+    expect(loops).toHaveLength(1);
+    expect(lines[1]).toHaveLength(0);
+    const xs = loops[0].ring.map((p) => p[0]);
+    const ys = loops[0].ring.map((p) => p[1]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(10);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(8);
+  });
 });

@@ -13,14 +13,18 @@ export type Options = {
   spread: number;
   /** Avance lateral máximo de cada escalón al convertir una diagonal. */
   jog: number;
+  /** Longitud máxima de un lazo de fondo de saco, que conserva su forma. 0: ninguno. */
+  loop: number;
 };
-export const STREETS: Options = { simplify: 4, merge: 4, spread: 22, jog: 24 };
+export const STREETS: Options = { simplify: 4, merge: 4, spread: 22, jog: 24, loop: 50 };
 /** Para lo que bordea las calles: sigue su forma más de cerca. */
-export const FENCES: Options = { simplify: 2, merge: 2, spread: 8, jog: 10 };
+export const FENCES: Options = { simplify: 2, merge: 2, spread: 8, jog: 10, loop: 0 };
 
 export type Straightened = {
   /** Una por línea de entrada; cada una con sus tramos ya rectos, en celdas enteras. */
   lines: Pt[][][];
+  /** Lazos para dar la vuelta al final de una calle: contorno sin enderezar, ya en su sitio. */
+  loops: { line: number; ring: Pt[] }[];
   /** Pares origen → destino, para arrastrar lo que hay alrededor. */
   controls: { from: Pt; to: Pt }[];
 };
@@ -134,6 +138,7 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
   type Piece = { line: number; ids: number[] };
   const pieces: Piece[] = [];
   const rings: Piece[] = [];
+  const loops: Piece[] = [];
   input.forEach((ids, line) => {
     let start = 0;
     for (let i = 1; i < ids.length; i++) {
@@ -145,12 +150,17 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
         continue;
       }
       const pts = chain.map(position);
+      const length = lengths(pts).at(-1)!;
+      if (length <= options.loop && length > 15 && dist(pts[0], pts.at(-1)!) < length * 0.3) {
+        loops.push({ line, ids: chain });
+        continue;
+      }
       const keys = keyPoints(pts, 0, pts.length - 1, options.simplify);
       for (let k = 1; k < keys.length; k++) pieces.push({ line, ids: chain.slice(keys[k - 1], keys[k] + 1) });
     }
   });
 
-  const ends = new Set([...pieces, ...rings].flatMap((p) => [p.ids[0], p.ids.at(-1)!]));
+  const ends = new Set([...pieces, ...rings, ...loops].flatMap((p) => [p.ids[0], p.ids.at(-1)!]));
   const xs = new Shared(ends, options.spread, (id) => position(id)[0]);
   const ys = new Shared(ends, options.spread, (id) => position(id)[1]);
   const links = pieces.map(({ ids }) => {
@@ -166,7 +176,7 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
     if (short || dx <= dy * 0.7) xs.join(a, b);
   }
 
-  const result: Straightened = { lines: input.map(() => []), controls: [] };
+  const result: Straightened = { lines: input.map(() => []), loops: [], controls: [] };
   const moved = (id: number): Pt => [xs.get(id), ys.get(id)];
   for (const { line, ids } of pieces) {
     const from = ids.map(position);
@@ -194,6 +204,14 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
     else y1 = ay;
     result.lines[line].push([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]);
     for (const p of pts) result.controls.push({ from: p, to: [p[0] + ox, p[1] + oy] });
+  }
+  for (const { line, ids } of loops) {
+    const pts = ids.map(position);
+    const [a, b] = [moved(ids[0]), moved(ids.at(-1)!)];
+    const [ox, oy] = [0, 1].map((k) => (a[k] - pts[0][k] + b[k] - pts.at(-1)![k]) / 2);
+    const ring = pts.map((p): Pt => [p[0] + ox, p[1] + oy]);
+    result.loops.push({ line, ring: [a, ...ring, b, a] });
+    pts.forEach((from, i) => result.controls.push({ from, to: ring[i] }));
   }
   return result;
 }
