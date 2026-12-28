@@ -47,10 +47,11 @@ describe('mapa de Celorio', () => {
       );
   });
 
-  it('pone cada cosa en su sitio real', () => {
+  it('pone cada cosa cerca de su sitio real', () => {
+    // Las calles se enderezan, así que se admite un desvío de hasta 18 m.
     const near = (lat: number, lon: number, ok: (x: number, y: number) => boolean) => {
       const c = at(lat, lon);
-      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (ok(c.x + dx, c.y + dy)) return true;
+      for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) if (ok(c.x + dx, c.y + dy)) return true;
       return false;
     };
     const kind = (k: string) => (x: number, y: number) => data.buildings[world.buildingIndex(x, y)]?.kind === k;

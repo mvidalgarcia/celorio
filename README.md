@@ -1,7 +1,8 @@
 # Celorio
 
 Minijuego web en 2D, visto desde arriba y con estética retro, ambientado en Celorio (Llanes, Asturias).
-El mapa se genera a partir de datos reales de OpenStreetMap.
+El mapa se genera a partir de datos reales de OpenStreetMap, con las calles enderezadas a horizontal y vertical
+para caminar sin zigzag.
 
 **Versión actual:** un personaje que camina por las calles alrededor de la playa de Palombina y el convento
 (unos 420 × 420 m). Flechas o WASD; en móvil, la cruceta de la pantalla.
@@ -26,7 +27,7 @@ más cercana. Escape o M lo cierran.
 
 1. Cambia `bounds` en `tools/config.ts`.
 2. `npm run map:fetch` descarga la zona a `data/osm.json`. Detrás de un proxy: `NODE_USE_ENV_PROXY=1`.
-3. `npm run map:build` genera `src/map.json`. No se edita a mano: se sobrescribe.
+3. `npm run map:build` endereza las calles (`tools/straighten.ts`) y genera `src/map.json`. No se edita a mano: se sobrescribe.
 
 ## Estructura
 

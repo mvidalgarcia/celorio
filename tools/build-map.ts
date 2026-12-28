@@ -2,8 +2,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isWalkableTerrain, Terrain, type Building, type BuildingKind } from '../src/core/map.ts';
 import { config } from './config.ts';
+import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
-type Pt = [number, number];
 type Tags = Record<string, string>;
 type OsmNode = { type: 'node'; id: number; lat: number; lon: number; tags?: Tags };
 type OsmWay = { type: 'way'; id: number; nodes: number[]; tags?: Tags };
@@ -27,11 +27,40 @@ const project = (lat: number, lon: number): Pt => [
 const { elements } = JSON.parse(readFileSync(new URL('../data/osm.json', import.meta.url), 'utf8')) as {
   elements: (OsmNode | OsmWay | OsmRelation)[];
 };
-const nodes = new Map<number, Pt>();
+const original = new Map<number, Pt>();
 const ways = new Map<number, OsmWay>();
 for (const e of elements) {
-  if (e.type === 'node') nodes.set(e.id, project(e.lat, e.lon));
+  if (e.type === 'node') original.set(e.id, project(e.lat, e.lon));
   if (e.type === 'way') ways.set(e.id, e);
+}
+
+// ---------- Calles rectas ----------
+
+const METERS: Record<string, number> = {
+  tertiary: 6,
+  unclassified: 4.5,
+  residential: 4.5,
+  service: 3.5,
+  pedestrian: 4,
+  track: 3,
+  footway: 3,
+  path: 3,
+  steps: 3,
+};
+const roads = [...ways.values()].filter(
+  (w) => w.tags && w.tags.highway in METERS && w.tags.area !== 'yes' && w.tags.surface !== 'sand',
+);
+const straight = straighten(
+  roads.map((w) => w.nodes.filter((id) => original.has(id))),
+  (id) => original.get(id)!,
+  STREETS,
+);
+// Todo lo demás acompaña a las calles: playa, muros, casas...
+const drag = dragBy(straight.controls);
+const nodes = new Map<number, Pt>();
+for (const [id, p] of original) {
+  const [dx, dy] = drag(p);
+  nodes.set(id, [p[0] + dx, p[1] + dy]);
 }
 const points = (ids: number[]) => ids.map((id) => nodes.get(id)).filter((p): p is Pt => !!p);
 const isClosed = (ids: number[]) => ids.length > 3 && ids[0] === ids.at(-1);
@@ -56,10 +85,10 @@ function joinRings(parts: number[][]): number[][] {
 }
 
 const shapes: Shape[] = [];
-const lines: { tags: Tags; pts: Pt[] }[] = [];
+const lines: { tags: Tags; pts: Pt[]; ids: number[] }[] = [];
 for (const e of elements) {
   if (e.type === 'way' && e.tags) {
-    lines.push({ tags: e.tags, pts: points(e.nodes) });
+    lines.push({ tags: e.tags, pts: points(e.nodes), ids: e.nodes.filter((id) => nodes.has(id)) });
     if (isClosed(e.nodes)) shapes.push({ id: e.id, tags: e.tags, rings: [points(e.nodes)], nodes: e.nodes });
   } else if (e.type === 'relation') {
     const rings = joinRings(e.members.flatMap((m) => (m.type === 'way' && ways.has(m.ref) ? [ways.get(m.ref)!.nodes] : [])));
@@ -204,26 +233,18 @@ for (const e of elements)
     const [x, y] = nodes.get(e.id)!.map(Math.floor);
     if (inside(x, y) && natural.has(grid[y][x])) grid[y][x] = Terrain.Wood;
   }
-for (const l of lines)
-  if (l.tags.natural === 'tree_row')
-    stroke(l.pts, 1, (x, y) => natural.has(grid[y][x]) && (grid[y][x] = Terrain.Wood));
-for (const l of lines)
-  if (l.tags.barrier === 'wall' || l.tags.barrier === 'fence')
-    stroke(l.pts, 0, (x, y) => natural.has(grid[y][x]) && (grid[y][x] = Terrain.Wall));
+
+/** Setos y muros también se enderezan, para que corran paralelos a las calles. */
+function strokeStraight(wanted: (tags: Tags) => boolean, tile: string) {
+  const chosen = lines.filter((l) => wanted(l.tags)).map((l) => l.ids);
+  for (const pts of straighten(chosen, (id) => nodes.get(id)!, FENCES).lines.flat())
+    stroke(pts.map(([x, y]): Pt => [x + 0.5, y + 0.5]), 0, (x, y) => natural.has(grid[y][x]) && (grid[y][x] = tile));
+}
+strokeStraight((t) => t.natural === 'tree_row', Terrain.Wood);
+strokeStraight((t) => t.barrier === 'wall' || t.barrier === 'fence', Terrain.Wall);
 
 // ---------- Calles ----------
 
-const METERS: Record<string, number> = {
-  tertiary: 6,
-  unclassified: 4.5,
-  residential: 4.5,
-  service: 3.5,
-  pedestrian: 4,
-  track: 3,
-  footway: 2.5,
-  path: 2.5,
-  steps: 2.5,
-};
 function roadTile(tags: Tags): string {
   if (tags.highway === 'steps') return Terrain.Steps;
   if (tags.highway === 'pedestrian') return Terrain.Square;
@@ -236,19 +257,39 @@ fillWhere('amenity', 'parking', Terrain.Parking);
 for (const s of shapes) if (s.tags.highway && s.tags.area === 'yes') fill(s, Terrain.Square);
 
 // Primero lo estrecho, para que en los cruces mande la calle principal.
-lines
-  .filter((l) => l.tags.highway in METERS && l.tags.area !== 'yes' && l.tags.surface !== 'sand')
+roads
+  .map((w, i) => ({ tags: w.tags!, parts: straight.lines[i] }))
   .sort((a, b) => METERS[a.tags.highway] - METERS[b.tags.highway])
-  .forEach((l) => {
-    const tile = roadTile(l.tags);
-    stroke(l.pts, METERS[l.tags.highway] / metersPerTile, (x, y) => {
-      // Una vía de aparcamiento no borra el propio aparcamiento ni una plaza.
-      const keep = grid[y][x] === Terrain.Square || (grid[y][x] === Terrain.Parking && l.tags.highway === 'service');
-      if (!keep) grid[y][x] = tile;
-    });
+  .forEach(({ tags, parts }) => {
+    const tile = roadTile(tags);
+    const wide = Math.max(2, Math.round(METERS[tags.highway] / metersPerTile));
+    const before = Math.floor(wide / 2);
+    for (const pts of parts)
+      for (let i = 1; i < pts.length; i++) {
+        const b = bbox([pts[i - 1], pts[i]]);
+        eachCell({ x0: b.x0 - before, y0: b.y0 - before, x1: b.x1 - before + wide, y1: b.y1 - before + wide }, (x, y) => {
+          // Una vía de aparcamiento no borra el propio aparcamiento ni una plaza.
+          const keep = grid[y][x] === Terrain.Square || (grid[y][x] === Terrain.Parking && tags.highway === 'service');
+          if (!keep) grid[y][x] = tile;
+        });
+      }
   });
 
 // ---------- Retales ----------
+
+// Al enderezar puede abrirse una rendija entre una plaza o aparcamiento y su calle: se cierra.
+const beforeGaps = grid.map((r) => [...r]);
+eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
+  const tile = beforeGaps[y][x];
+  if (tile !== Terrain.Square && tile !== Terrain.Parking) return;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+    for (let gap = 1; gap <= 4; gap++) {
+      const next = beforeGaps[y + dy * gap]?.[x + dx * gap];
+      if (next === Terrain.Grass || next === Terrain.Wall) continue;
+      if (next && isWalkableTerrain(next)) for (let i = 1; i < gap; i++) grid[y + dy * i][x + dx * i] = tile;
+      break;
+    }
+});
 
 // Al pasar a cuadrícula quedan restos de hierba entre un paseo y la playa, o huecos sueltos en las calles.
 const beforeTrim = grid.map((r) => [...r]);
@@ -299,6 +340,19 @@ function tilt(block: Shape[]): number {
   return Math.atan2(sin, cos) / 4;
 }
 
+// Un edificio se mueve entero, sin deformarse, con el suelo que tiene debajo.
+for (const block of blocks) {
+  const pts = block.flatMap((s) => s.nodes.map((id) => original.get(id)).filter((p): p is Pt => !!p));
+  const center: Pt = [pts.reduce((n, p) => n + p[0], 0) / pts.length, pts.reduce((n, p) => n + p[1], 0) / pts.length];
+  const [dx, dy] = drag(center);
+  for (const s of block) {
+    const home = new Map(s.nodes.map((id) => [nodes.get(id), original.get(id)]));
+    s.rings = s.rings.map((r) => r.map((p): Pt => [home.get(p)![0] + dx, home.get(p)![1] + dy]));
+  }
+}
+
+/** Tiles que se puede apartar un edificio para no pisar una calle u otra casa. */
+const REACH = 7;
 const occupied = new Map<string, number>(); // celda -> bloque
 const buildings: Building[] = [];
 type Cell = { x: number; y: number; shape: Shape };
@@ -330,8 +384,8 @@ function place(block: Shape[], blockId: number) {
   // Se endereza a la cuadrícula y, si pisa la calle u otra casa, se desplaza un poco.
   for (const angle of [tilt(block), 0]) {
     const cells = rasterize(block, angle);
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) {
+    for (let dy = -REACH; dy <= REACH; dy++)
+      for (let dx = -REACH; dx <= REACH; dx++) {
         let cost = (Math.abs(dx) + Math.abs(dy)) * 0.6 + (angle ? 0 : cells.length * 0.15);
         for (const c of cells) {
           if (blocked(c.x + dx, c.y + dy)) cost += 3;
@@ -390,7 +444,8 @@ function regions(): Pt[][] {
 }
 
 const areas = regions();
-const [wantX, wantY] = project(config.spawn.lat, config.spawn.lon);
+const spawn = project(config.spawn.lat, config.spawn.lon);
+const [wantX, wantY] = drag(spawn).map((d, i) => d + spawn[i]);
 const [spawnX, spawnY] = areas[0].reduce((best, p) =>
   Math.hypot(p[0] - wantX, p[1] - wantY) < Math.hypot(best[0] - wantX, best[1] - wantY) ? p : best,
 );
