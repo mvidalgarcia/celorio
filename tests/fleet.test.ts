@@ -23,8 +23,8 @@ beforeEach(() => {
   fleet = new Fleet(world);
 });
 
-describe('bici y barca', () => {
-  it('coge la bici, corre más y la deja donde está', () => {
+describe('bike and boat', () => {
+  it('takes the bike, goes faster and leaves it where it is', () => {
     act();
     expect([actor.travel, actor.x, fleet.parked.length]).toEqual(['bike', 1, 1]);
     go('right', 0.5);
@@ -36,13 +36,13 @@ describe('bici y barca', () => {
     expect(fleet.parked).toContainEqual({ id: 0, kind: 'bike', x, y: 3, by: null });
   });
 
-  it('en bici no se entra en el mar', () => {
+  it('a bike cannot enter the sea', () => {
     act();
     go('up', 2);
     expect([actor.x, actor.y]).toEqual([1, 2]);
   });
 
-  it('en bici se va siempre más rápido que andando, también por la arena y con cualquier velocidad', () => {
+  it('a bike is always faster than walking, also on sand and at any speed setting', () => {
     const run = (travel: 'foot' | 'bike', y: number, boost: number) => {
       const a = new Actor(world, 0, y);
       [a.travel, a.boost, a.facing] = [travel, boost, 'right'];
@@ -55,7 +55,7 @@ describe('bici y barca', () => {
     }
   });
 
-  it('sube a la barca, navega, no pisa tierra y desembarca en la arena', () => {
+  it('boards the boat, sails, does not run onto land and gets off on the sand', () => {
     actor.teleport(5, 2);
     expect(fleet.action(actor)!.label).toBe('Subir a la barca');
     act();
@@ -69,12 +69,12 @@ describe('bici y barca', () => {
     expect(fleet.parked).toContainEqual({ id: 1, kind: 'boat', x: 11, y: 1, by: null });
   });
 
-  it('lejos de todo no hay nada que hacer', () => {
+  it('far from everything there is nothing to do', () => {
     actor.teleport(9, 3);
     expect(fleet.action(actor)).toBeNull();
   });
 
-  it('el panel de debug sube y baja sin duplicar vehículos, y todo vuelve a su sitio', () => {
+  it('the debug panel gets on and off without duplicating vehicles, and everything goes back to its place', () => {
     for (const travel of ['boat', 'bike', 'foot', 'boat', 'foot'] as const) {
       fleet.place(actor, actor.x, actor.y, travel);
       expect(world.allows(actor.x, actor.y, travel)).toBe(true);

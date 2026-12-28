@@ -2,7 +2,7 @@ import type { Vehicle } from './fleet.ts';
 import type { WorldMap } from './map.ts';
 import { MAX_PLAYERS, type Player, type State } from './protocol.ts';
 
-/** Una sala: quién está y quién lleva cada bici o barca. No sabe nada de conexiones. */
+/** A room: who is in it and who is using each bike or boat. It knows nothing about connections. */
 export class Room {
   readonly players = new Map<string, Player>();
   vehicles: Vehicle[];
@@ -13,7 +13,7 @@ export class Room {
     this.vehicles = vehicles ?? world.vehicles();
   }
 
-  /** Null si está llena. */
+  /** Null if it is full. */
   join(id: string, name: string, state: State): Player | null {
     if (this.players.size >= MAX_PLAYERS) return null;
     const used = new Set([...this.players.values()].map((p) => p.look));
@@ -25,7 +25,7 @@ export class Room {
     return player;
   }
 
-  /** Devuelve si ha cambiado alguna bici o barca de manos. */
+  /** Returns whether any bike or boat has changed hands. */
   update(id: string, state: State, drop?: { x: number; y: number }): boolean {
     const player = this.players.get(id);
     if (!player) return false;
@@ -42,12 +42,12 @@ export class Room {
     return this.settle(player);
   }
 
-  /** Tras un reinicio, suelta lo que figuraba a nombre de quien ya no está. */
+  /** After a restart, releases whatever belonged to someone who is no longer here. */
   releaseAbsent(): void {
     for (const v of this.vehicles) if (v.by && !this.players.has(v.by)) v.by = null;
   }
 
-  /** Devuelve a su sitio lo que nadie esté usando. */
+  /** Puts back whatever nobody is using. */
   reset(): void {
     const home = this.world.vehicles();
     this.vehicles = this.vehicles.map((v) => (v.by ? v : (home.find((h) => h.id === v.id) ?? v)));
@@ -58,7 +58,7 @@ export class Room {
     return { ...state, x: Math.min(state.x, width - 1), y: Math.min(state.y, height - 1) };
   }
 
-  /** Aparca lo que ha soltado y le da lo que ha cogido. Si dos cogen lo mismo, gana quien llegó antes. */
+  /** Parks what the player dropped and hands over what they took. If two want the same one, first come first served. */
   private settle(player: Player, drop: { x: number; y: number } = player.state): boolean {
     let changed = false;
     for (const v of this.vehicles) {
@@ -70,7 +70,7 @@ export class Room {
     const wanted = this.vehicles.find((v) => v.id === player.state.ride && v.kind === player.state.travel);
     if (wanted?.by === player.id) return changed;
     if (!wanted || wanted.by) {
-      // No es suyo: para los demás va a pie. Su navegador lo sabrá con la lista de vehículos.
+      // It is not theirs: to everyone else they are on foot. Their browser finds out from the vehicle list.
       player.state = { ...player.state, travel: 'foot', ride: null };
       return true;
     }

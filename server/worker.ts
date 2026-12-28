@@ -1,4 +1,4 @@
-/** Servidor en Cloudflare: sirve el juego y mantiene una sala por código. */
+/** Cloudflare server: serves the game and keeps one room per code. */
 import { DurableObject } from 'cloudflare:workers';
 import { WorldMap, type MapData } from '../src/core/map.ts';
 import type { Vehicle } from '../src/core/fleet.ts';
@@ -18,19 +18,19 @@ const world = new WorldMap(mapData as unknown as MapData);
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/estado') return Response.json({ celorio: VERSION });
-    const code = url.pathname.match(/^\/api\/sala\/([^/]+)$/)?.[1];
+    if (url.pathname === '/api/status') return Response.json({ celorio: VERSION });
+    const code = url.pathname.match(/^\/api\/room\/([^/]+)$/)?.[1];
     if (!code) return url.pathname.startsWith('/api/') ? new Response(null, { status: 404 }) : env.ASSETS.fetch(request);
-    if (!ROOM_CODE.test(code)) return new Response('Sala no válida', { status: 400 });
+    if (!ROOM_CODE.test(code)) return new Response('Invalid room', { status: 400 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
-    // Solo desde la propia web: otra página no puede usar las salas.
+    // Only from the game's own site: no other page can use the rooms.
     const origin = request.headers.get('Origin');
     if (!origin || !URL.canParse(origin) || new URL(origin).host !== url.host) return new Response(null, { status: 403 });
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
 
-/** Lo que se guarda en cada conexión para recuperar la sala si el objeto se duerme. */
+/** Stored with each connection to restore the room if the object hibernates. */
 type Seat = { token: string; player: Player };
 
 const MESSAGES_PER_SECOND = 40;
@@ -59,7 +59,7 @@ export class RoomServer extends DurableObject<Env> {
   async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
     if (this.flooding(socket)) {
       await this.leave(socket);
-      return socket.close(CLOSE.abuse, 'Demasiados mensajes');
+      return socket.close(CLOSE.abuse, 'Too many messages');
     }
     const message = typeof data === 'string' ? parseClientMessage(data) : null;
     if (!message) return;
@@ -67,15 +67,15 @@ export class RoomServer extends DurableObject<Env> {
 
     if (message.t === 'hello') {
       if (seat) return;
-      if (message.v !== VERSION) return socket.close(CLOSE.version, 'Versión distinta');
-      // La misma pestaña que vuelve tras un corte ocupa el sitio de antes.
+      if (message.v !== VERSION) return socket.close(CLOSE.version, 'Version mismatch');
+      // The same tab coming back after a drop takes over its previous seat.
       for (const old of this.ctx.getWebSockets())
         if (old !== socket && this.seat(old)?.token === message.token) {
           await this.leave(old);
-          old.close(CLOSE.replaced, 'Has entrado desde otro sitio');
+          old.close(CLOSE.replaced, 'Joined from elsewhere');
         }
       const player = this.room.join(crypto.randomUUID().slice(0, 8), message.name, message.state);
-      if (!player) return socket.close(CLOSE.full, 'Sala llena');
+      if (!player) return socket.close(CLOSE.full, 'Room full');
       this.save(socket, { token: message.token, player });
       const others = [...this.room.players.values()].filter((p) => p !== player);
       this.send(socket, { t: 'welcome', id: player.id, look: player.look, players: others, vehicles: this.room.vehicles });
@@ -110,7 +110,7 @@ export class RoomServer extends DurableObject<Env> {
     const changed = this.room.leave(seat.player.id);
     this.broadcast({ t: 'leave', id: seat.player.id }, socket);
     if (this.room.players.size) return changed ? this.vehiclesChanged() : undefined;
-    // Sala vacía: no se guarda nada.
+    // Empty room: nothing is kept.
     this.room = new Room(world);
     await this.ctx.storage.deleteAll();
   }
@@ -144,7 +144,7 @@ export class RoomServer extends DurableObject<Env> {
     try {
       socket.send(JSON.stringify(message));
     } catch {
-      // Ya cerrada: su aviso de cierre la quitará de la sala.
+      // Already closed: its close event will take it out of the room.
     }
   }
 

@@ -1,4 +1,4 @@
-/** Dibuja el mapa en pixel art original, celda a celda. */
+/** Draws the map as original pixel art, cell by cell. */
 import { drawChurch } from './church.ts';
 import { doorOf, insideIsland, isStreet, Terrain, type BuildingKind, type WorldMap } from '../core/map.ts';
 
@@ -6,7 +6,7 @@ export const TILE = 16;
 
 type Ctx = CanvasRenderingContext2D;
 
-/** Pseudoaleatorio estable: la misma celda sale siempre igual. */
+/** Stable pseudo-random: the same cell always looks the same. */
 function hash(x: number, y: number, salt = 0): number {
   let h = Math.imul(x + 7919, 374761393) ^ Math.imul(y + 104729, 668265263) ^ Math.imul(salt + 1, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -18,7 +18,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
   c.fillRect(x, y, w, h);
 }
 
-/** Qué color base pisa a cuál cuando se redondea una esquina: gana el número mayor. */
+/** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
   '~': 0, ',': 1, '.': 2, R: 2, r: 3, g: 4, m: 4, b: 4, T: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8,
 };
@@ -76,7 +76,7 @@ function water(c: Ctx, x: number, y: number, px: number, py: number, frame: numb
   } else if (row < 0.2) rect(c, '#3c7ccc', px + 3 + frame, py + 9, 7, 1);
 }
 
-/** Copa de árbol de `size` píxeles; un árbol grande se reparte entre 2×2 celdas. */
+/** Tree crown `size` pixels wide; a large tree is spread over 2×2 cells. */
 function tree(c: Ctx, px: number, py: number, size: number) {
   const k = size / 32;
   const disc = (color: string, cx: number, cy: number, r: number) => {
@@ -110,20 +110,20 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       break;
     case Terrain.WetSand:
       speckles(c, '#c4a070', x, y, px, py, 3);
-      if (hash(x, y, 5) > 0.96) rect(c, '#a8c8d8', px + 3, py + 6, 9, 4); // charco
+      if (hash(x, y, 5) > 0.96) rect(c, '#a8c8d8', px + 3, py + 6, 9, 4); // puddle
       break;
     case Terrain.Boulder: {
       const wet = SIDES.some(([dx, dy]) => is(dx, dy, Terrain.WetSand));
       rect(c, base(wet ? Terrain.WetSand : Terrain.Sand), px, py, TILE, TILE);
       speckles(c, wet ? '#c4a070' : '#dcc484', x, y, px, py, 3);
-      const s = Math.floor(hash(x, y, 50) * 3); // cada roca, un poco distinta
+      const s = Math.floor(hash(x, y, 50) * 3); // each rock slightly different
       rect(c, 'rgba(60,48,40,.3)', px + 1, py + 12, 15, 3);
       rect(c, '#5c5658', px + 1, py + 4 + s, 14, 10 - s);
       rect(c, '#5c5658', px + 3, py + 2 + s, 9 + s, 12 - s);
       rect(c, '#8c8484', px + 2, py + 5 + s, 11, 7 - s);
       rect(c, '#8c8484', px + 4, py + 3 + s, 7, 4);
       rect(c, '#b8b0a8', px + 4, py + 4 + s, 5, 2);
-      rect(c, '#6c7c50', px + 9, py + 10, 4, 2); // algas
+      rect(c, '#6c7c50', px + 9, py + 10, 4, 2); // seaweed
       break;
     }
     case Terrain.Rock:
@@ -148,7 +148,7 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
         rect(c, '#2c7040', px + 4, py + 3, 8, 12);
         rect(c, '#4c9c50', px + 4, py + 5, 7, 6);
         rect(c, '#80c464', px + 5, py + 5, 3, 2);
-        if (hash(x, y, 7) > 0.7) rect(c, '#f8d040', px + 9, py + 8, 2, 2); // tojo en flor
+        if (hash(x, y, 7) > 0.7) rect(c, '#f8d040', px + 9, py + 8, 2, 2); // gorse in bloom
       }
       break;
     case Terrain.Pool:
@@ -198,8 +198,8 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
 
 
 /**
- * Las líneas en diagonal salen escalonadas en la cuadrícula. Si dos lados contiguos de una celda
- * tocan un terreno de capa superior, esa esquina se rellena con él en triángulo.
+ * Diagonal lines come out stepped on the grid. If two adjacent sides of a cell
+ * touch a higher-layer terrain, that corner is filled with it as a triangle.
  */
 function corner(w: WorldMap, x: number, y: number): { dx: number; dy: number; fill: Terrain } | null {
   const layer = LAYER[w.terrain(x, y)];
@@ -208,16 +208,16 @@ function corner(w: WorldMap, x: number, y: number): { dx: number; dy: number; fi
     for (const dx of [-1, 1]) {
       const v = w.terrain(x, y + dy);
       if (LAYER[v] <= layer || LAYER[v] !== LAYER[w.terrain(x + dx, y)]) continue;
-      if (found) return null; // hueco estrecho: mejor dejarlo recto
+      if (found) return null; // narrow gap: better left straight
       found = { dx, dy, fill: v };
     }
   return found;
 }
 
-/** La isleta lleva su propio bordillo: para los bordes entre terrenos cuenta como calle. */
+/** The island has its own kerb: for edges between terrains it counts as street. */
 const isPaving = (t: Terrain) => isStreet(t) || t === Terrain.Island;
 
-/** Bordillos, orillas y esquinas entre terrenos distintos. */
+/** Kerbs, shores and corners between different terrains. */
 function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number, py: number, frame: number) {
   for (const [dx, dy] of SIDES) {
     const n = w.terrain(x + dx, y + dy);
@@ -225,7 +225,7 @@ function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number
       if (dy) rect(c, color, px, dy < 0 ? py + depth : py + TILE - depth - thick, TILE, thick);
       else rect(c, color, dx < 0 ? px + depth : px + TILE - depth - thick, py, thick, TILE);
     };
-    // Si el vecino continúa este terreno en triángulo, el borde lo dibuja él.
+    // If the neighbour continues this terrain as a triangle, it draws the edge itself.
     const cut = LAYER[n] < LAYER[t] ? corner(w, x + dx, y + dy) : null;
     if (cut && (dx ? cut.dx === -dx : cut.dy === -dy)) continue;
     if (t === Terrain.Sea && n !== Terrain.Sea) {
@@ -270,7 +270,7 @@ function wall(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number)
   rect(c, '#887c74', px + 10, py + 8, 1, 4);
 }
 
-/** Parterre dibujado píxel a píxel, para que la curva salga limpia. */
+/** Island drawn pixel by pixel, for a clean curve. */
 function islands(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {
   for (const i of w.data.islands) {
     if (Math.hypot(x + 0.5 - i.x, y + 0.5 - i.y) > i.length + 1) continue;
@@ -287,7 +287,7 @@ function islands(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: numb
     c.clip();
     grass(c, x, y, px, py);
     c.restore();
-    // El árbol, en la parte ancha
+    // The tree, in the wide part
     c.save();
     c.beginPath();
     c.rect(px, py, TILE, TILE);
@@ -297,7 +297,7 @@ function islands(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: numb
   }
 }
 
-// ---------- Edificios ----------
+// ---------- Buildings ----------
 
 type Palette = { roof: string; light: string; dark: string; wall: string; shade: string };
 const TILES_ROOF = { roof: '#d8683c', light: '#f09058', dark: '#a84428' };
@@ -331,7 +331,7 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
   const p = SPECIAL[b.kind] ?? (b.roof === 'slate' ? SLATES[b.id % SLATES.length] : HOUSES[b.id % HOUSES.length]);
   const same = (dx: number, dy: number) => w.buildingIndex(x + dx, y + dy) === index;
 
-  // Tramo vertical de esta columna: abajo la fachada que mira al sur, encima el tejado.
+  // Vertical run of this column: the south-facing façade at the bottom, the roof above it.
   let below = 0;
   while (same(0, below + 1)) below++;
   let above = 0;
@@ -342,7 +342,7 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
 
   if (below < facade) {
     rect(c, p.wall, px, py, TILE, TILE);
-    if (below === facade - 1) rect(c, p.shade, px, py, TILE, 3); // sombra del alero
+    if (below === facade - 1) rect(c, p.shade, px, py, TILE, 3); // shadow under the eaves
     const atGround = below === 0;
     const door = doorOf(b);
     if (atGround && y === door.y && x === door.x && b.kind !== 'shed') {
@@ -380,7 +380,7 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
   if (!same(1, 0)) rect(c, p.dark, px + 14, py, 2, TILE);
 }
 
-// ---------- Celda completa ----------
+// ---------- Whole cell ----------
 
 export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number, frame: number) {
   const t = w.terrain(x, y);
@@ -407,7 +407,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
       c.restore();
     }
   }
-  // Sombra que proyecta un edificio hacia el este.
+  // Shadow a building casts to the east.
   if (w.buildingIndex(x - 1, y) >= 0) rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
 }
 

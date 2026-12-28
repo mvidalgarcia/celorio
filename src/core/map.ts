@@ -1,4 +1,4 @@
-/** Formato del mapa y consultas sobre él. Sin dependencias del motor ni del navegador. */
+/** Map format and queries on it. No dependency on the engine or the browser. */
 import type { Vehicle } from './fleet.ts';
 
 export const Terrain = {
@@ -10,7 +10,7 @@ export const Terrain = {
   Scrub: 'b',
   Wood: 'T',
   Rock: 'r',
-  /** Roca suelta en la arena. */
+  /** Loose rock on the sand. */
   Boulder: 'R',
   Pool: 'o',
   Pitch: 'x',
@@ -22,7 +22,7 @@ export const Terrain = {
   Steps: 'S',
   Square: 'Q',
   Parking: 'K',
-  /** Isleta ajardinada en medio del asfalto. */
+  /** Planted island in the middle of the road. */
   Island: 'i',
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
@@ -30,36 +30,36 @@ export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church';
 
 export type Building = {
-  /** Id de la vía o relación en OpenStreetMap. */
+  /** Way or relation id in OpenStreetMap. */
   id: number;
   kind: BuildingKind;
-  /** Material del tejado según la foto aérea. */
+  /** Roof material according to the aerial photo. */
   roof: 'tile' | 'slate';
   x: number;
   y: number;
-  /** Planta del edificio, fila a fila: '#' ocupado, ' ' libre. */
+  /** Building footprint, row by row: '#' occupied, ' ' free. */
   rows: string[];
 };
 
-/** Isleta en forma de lágrima: un extremo redondo y el otro en punta. Medidas en tiles. */
+/** Teardrop island: one round end and one pointed end. Measured in tiles. */
 export type Island = {
-  /** Centro del extremo redondo. */
+  /** Centre of the round end. */
   x: number;
   y: number;
   radius: number;
-  /** De ese centro a la punta. */
+  /** From that centre to the tip. */
   length: number;
-  /** Hacia dónde mira la punta. */
+  /** Which way the tip points. */
   toward: { x: number; y: number };
 };
 
-/** ¿Está el punto dentro de la lágrima, encogida `inset` tiles por todo el borde? */
+/** Is the point inside the teardrop, shrunk by `inset` tiles all around? */
 export function insideIsland(i: Island, px: number, py: number, inset = 0): boolean {
   const [dx, dy] = [px - i.x, py - i.y];
   const radius = i.radius - inset;
   if (radius <= 0) return false;
   if (dx * dx + dy * dy <= radius * radius) return true;
-  // Fuera del círculo, las dos rectas tangentes que se juntan en la punta.
+  // Outside the circle, the two tangent lines that meet at the tip.
   const sin = i.radius / i.length;
   const tip = radius / sin;
   const ahead = dx * i.toward.x + dy * i.toward.y;
@@ -73,15 +73,15 @@ export type MapData = {
   width: number;
   height: number;
   metersPerTile: number;
-  /** Esquina noroeste en el mundo real. */
+  /** North-west corner in the real world. */
   origin: { lat: number; lon: number };
   spawn: { x: number; y: number };
   terrain: string[];
   buildings: Building[];
   islands: Island[];
-  /** Dónde esperan las bicis y las barcas. */
+  /** Where bikes and boats are waiting. */
   vehicles: { kind: VehicleKind; x: number; y: number }[];
-  /** Sitios conocidos, para el panel de debug. */
+  /** Known places, for the debug panel. */
   places: { name: string; x: number; y: number }[];
 };
 
@@ -98,7 +98,7 @@ export const isStreet = (t: string) => STREETS.has(t);
 export const isSand = (t: string) => t === Terrain.Sand || t === Terrain.WetSand;
 export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t);
 
-/** Celda de la puerta principal, en la fachada que mira al sur. */
+/** Cell of the front door, on the south-facing façade. */
 export function doorOf(b: Building): { x: number; y: number } {
   const front = b.rows[b.rows.length - 1];
   return { x: b.x + Math.floor((front.indexOf('#') + front.lastIndexOf('#')) / 2), y: b.y + b.rows.length - 1 };
@@ -119,7 +119,7 @@ export class WorldMap {
     );
   }
 
-  /** Bicis y barcas en su sitio inicial. */
+  /** Bikes and boats at their initial place. */
   vehicles(): Vehicle[] {
     return this.data.vehicles.map((v, id) => ({ id, ...v, by: null }));
   }
@@ -128,14 +128,14 @@ export class WorldMap {
     return x >= 0 && y >= 0 && x < this.data.width && y < this.data.height;
   }
 
-  /** Terreno de una celda; fuera del mapa se repite el del borde. */
+  /** Terrain of a cell; outside the map, the edge repeats. */
   terrain(x: number, y: number): Terrain {
     const cx = Math.min(Math.max(x, 0), this.data.width - 1);
     const cy = Math.min(Math.max(y, 0), this.data.height - 1);
     return this.data.terrain[cy][cx] as Terrain;
   }
 
-  /** Índice en `data.buildings`, o -1. */
+  /** Index into `data.buildings`, or -1. */
   buildingIndex(x: number, y: number): number {
     return this.inside(x, y) ? this.buildingAtCell[y * this.data.width + x] : -1;
   }
@@ -144,12 +144,12 @@ export class WorldMap {
     return this.inside(x, y) && this.buildingIndex(x, y) < 0 && isWalkableTerrain(this.terrain(x, y));
   }
 
-  /** ¿Se puede estar ahí a pie, en bici o en barca? */
+  /** Can you be there on foot, by bike or by boat? */
   allows(x: number, y: number, travel: 'foot' | VehicleKind): boolean {
     return travel === 'boat' ? this.inside(x, y) && this.terrain(x, y) === Terrain.Sea : this.isWalkable(x, y);
   }
 
-  /** Tile válido más cercano, a `reach` tiles como mucho. */
+  /** Nearest valid tile, at most `reach` tiles away. */
   nearest(x: number, y: number, travel: 'foot' | VehicleKind, reach = Infinity): { x: number; y: number } | null {
     let best = null;
     let bestDistance = Infinity;

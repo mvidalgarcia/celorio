@@ -7,7 +7,7 @@ import type { WorldMap } from '../core/map.ts';
 const PIXELS_PER_TILE = 4;
 const BLOCK = 16;
 
-/** Modo debug: mapa entero en pantalla; al pulsar un punto, el personaje aparece ahí; si es mar, en barca. */
+/** Debug mode: the whole map on screen; tap a point to appear there; if it is sea, in a boat. */
 export class DebugMap {
   private readonly panel = document.getElementById('debug-map')!;
   private readonly sheet = document.getElementById('debug-sheet')!;
@@ -53,7 +53,7 @@ export class DebugMap {
     if (!this.drawn) void this.draw();
   }
 
-  /** Se dibuja una sola vez, por bloques reducidos: a tamaño real no cabría en la memoria de un móvil. */
+  /** Drawn only once, in reduced blocks: at full size it would not fit in a phone's memory. */
   private async draw() {
     this.drawn = true;
     const { width, height } = this.world.data;
@@ -76,7 +76,7 @@ export class DebugMap {
             if (this.world.inside(bx + x, by + y)) drawCell(c, this.world, bx + x, by + y, x * TILE, y * TILE, 0);
         target.drawImage(block, bx * PIXELS_PER_TILE, by * PIXELS_PER_TILE, size, size);
       }
-      await new Promise((next) => setTimeout(next)); // deja respirar al navegador entre filas
+      await new Promise((next) => setTimeout(next)); // let the browser breathe between rows
     }
   }
 }

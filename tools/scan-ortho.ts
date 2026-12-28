@@ -1,12 +1,12 @@
 /**
- * Lee la ortofoto aérea del PNOA (IGN) y guarda en data/ortho.json dónde hay árboles y arbustos,
- * y de qué color es cada tejado. La imagen no se guarda.
+ * Reads the PNOA aerial orthophoto (IGN) and records in data/ortho.json where trees and bushes are,
+ * and the colour of each roof. The image itself is not stored.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import jpeg from 'jpeg-js';
 import { config } from './config.ts';
 
-const MARGIN = 0.0004; // grados extra: al enderezar las calles, el borde del mapa se desplaza
+const MARGIN = 0.0004; // extra degrees: straightening the streets shifts the edge of the map
 const METERS_PER_PIXEL = 0.25;
 const bounds = {
   south: config.bounds.south - MARGIN,
@@ -17,7 +17,7 @@ const bounds = {
 const perLon = 111_320 * Math.cos((((bounds.south + bounds.north) / 2) * Math.PI) / 180);
 const width = Math.round(((bounds.east - bounds.west) * perLon) / METERS_PER_PIXEL);
 const height = Math.round(((bounds.north - bounds.south) * 111_132) / METERS_PER_PIXEL);
-if (Math.max(width, height) > 4000) throw new Error('Zona demasiado grande para una sola imagen: hay que pedirla por partes');
+if (Math.max(width, height) > 4000) throw new Error('Area too large for a single image: it has to be requested in parts');
 
 const query = new URLSearchParams({
   SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: 'OI.OrthoimageCoverage', STYLES: '', CRS: 'CRS:84',
@@ -28,16 +28,16 @@ const res = await fetch(`https://www.ign.es/wms-inspire/pnoa-ma?${query}`, { sig
 if (!res.ok || !res.headers.get('content-type')?.includes('jpeg')) throw new Error(`IGN: HTTP ${res.status} ${await res.text()}`);
 const { data } = jpeg.decode(Buffer.from(await res.arrayBuffer()), { useTArray: true, maxMemoryUsageInMB: 1024 });
 
-// ---------- Vegetación ----------
+// ---------- Vegetation ----------
 
-/** Celdas del tamaño de un tile. */
+/** Cells the size of one tile. */
 const CELL = Math.round(config.metersPerTile / METERS_PER_PIXEL);
 const columns = Math.floor(width / CELL);
 const rows = Math.floor(height / CELL);
 
-/** Las copas son verdes, oscuras y con textura; el césped es claro y liso; las sombras tiran a azul. */
+/** Tree crowns are green, dark and textured; lawns are light and smooth; shadows lean towards blue. */
 function look(cx: number, cy: number): { canopy: boolean; dark: boolean; rock: boolean } {
-  const half = CELL; // mira el doble de la celda, para no depender de un píxel suelto
+  const half = CELL; // looks at twice the cell, so a single stray pixel does not decide
   const [mx, my] = [(cx + 0.5) * CELL, (cy + 0.5) * CELL];
   let n = 0;
   let green = 0;
@@ -66,15 +66,15 @@ const DISC = [-2, -1, 0, 1, 2].flatMap((dy) => [-2, -1, 0, 1, 2].map((dx) => [dx
 type Mask = boolean[][];
 const around = (mask: Mask, x: number, y: number) => DISC.filter(([dx, dy]) => mask[y + dy]?.[x + dx]).length;
 
-// Los huecos en sombra dentro de una copa también son copa.
+// Shaded gaps inside a crown count as crown too.
 const seen: Mask = cells.map((row) => row.map((c) => c.canopy));
 const canopy: Mask = cells.map((row, y) => row.map((c, x) => c.canopy || (c.dark && around(seen, x, y) >= DISC.length * 0.5)));
-/** T: árbol; b: seto o arbusto suelto; r: algo oscuro, que en la playa es una roca. */
+/** T: tree; b: hedge or loose bush; r: something dark, which on the beach is a rock. */
 const vegetation = canopy.map((row, y) =>
   row.map((on, x) => (!on ? (cells[y][x].rock ? 'r' : '.') : around(canopy, x, y) >= DISC.length * 0.5 ? 'T' : 'b')).join(''),
 );
 
-// ---------- Tejados ----------
+// ---------- Roofs ----------
 
 type Element = { type: string; id: number; lat: number; lon: number; nodes: number[]; tags?: Record<string, string> };
 const osm = (JSON.parse(readFileSync(new URL('../data/osm.json', import.meta.url), 'utf8')) as { elements: Element[] }).elements;
@@ -105,8 +105,8 @@ for (const e of osm) {
 
 writeFileSync(
   new URL('../data/ortho.json', import.meta.url),
-  `${JSON.stringify({ attribution: 'Ortofoto PNOA, CC BY 4.0 scne.es', bounds, metersPerCell: CELL * METERS_PER_PIXEL, roofs }).slice(0, -1)},\n"vegetation":[\n${vegetation.map((r) => `  "${r}"`).join(',\n')}\n]}\n`,
+  `${JSON.stringify({ attribution: 'PNOA orthophoto, CC BY 4.0 scne.es', bounds, metersPerCell: CELL * METERS_PER_PIXEL, roofs }).slice(0, -1)},\n"vegetation":[\n${vegetation.map((r) => `  "${r}"`).join(',\n')}\n]}\n`,
 );
 const count = (t: string) => vegetation.join('').split(t).length - 1;
 const slate = Object.values(roofs).filter((r) => r === 'slate').length;
-console.log(`${width}×${height} px; celdas de árbol: ${count('T')}, de arbusto: ${count('b')}; tejados: ${Object.keys(roofs).length}, grises: ${slate}`);
+console.log(`${width}×${height} px; tree cells: ${count('T')}, bush cells: ${count('b')}; roofs: ${Object.keys(roofs).length}, grey: ${slate}`);

@@ -7,11 +7,11 @@ import type { Fleet, Travel } from '../core/fleet.ts';
 import type { VehicleKind } from '../core/map.ts';
 
 const SIZE: Record<Travel, { width: number; height: number }> = { foot: CHARACTER, ...VEHICLE_SIZE };
-/** Píxeles que sobresale el dibujo por debajo de su tile. */
+/** Pixels the drawing extends below its tile. */
 const BELOW: Record<Travel, number> = { foot: -1, bike: 0, boat: 9 };
 const VEHICLES: VehicleKind[] = ['bike', 'boat'];
 
-/** Texturas de un personaje con ese aspecto; se crean la primera vez que hacen falta. */
+/** Textures of a character with that look; created the first time they are needed. */
 function createLook(scene: Phaser.Scene, look: number) {
   const colors = LOOKS[look];
   for (const travel of ['foot', ...VEHICLES] as Travel[]) {
@@ -44,7 +44,7 @@ function put(sprite: Phaser.GameObjects.Image, travel: Travel, x: number, y: num
   sprite.setDepth(1 + y);
 }
 
-/** Dibuja un Actor. Uno por personaje en pantalla. */
+/** Draws an Actor. One per character on screen. */
 export class ActorView {
   private readonly sprite: Phaser.GameObjects.Image;
   private readonly actor: Actor;
@@ -68,7 +68,7 @@ export class ActorView {
     this.sprite.destroy();
   }
 
-  /** Centro del personaje en píxeles del mundo. */
+  /** Centre of the character in world pixels. */
   get center() {
     const { x, y } = this.actor.position;
     return { x: Math.round(x * TILE) + TILE / 2, y: Math.round(y * TILE) + TILE / 2 };
@@ -76,14 +76,14 @@ export class ActorView {
 
   update() {
     const { travel, facing, moving, progress, steps, position } = this.actor;
-    put(this.sprite, travel, position.x, position.y + 0.01); // por delante de lo que haya aparcado en su tile
-    // La bici y la barca cambian de postura cada varios tiles: van más rápido que los pies.
+    put(this.sprite, travel, position.x, position.y + 0.01); // in front of anything parked on its tile
+    // Bike and boat change pose every few tiles: they move faster than feet.
     const frame = travel === 'foot' ? (moving && progress < 0.6 ? 1 + (steps % 2) : 0) : moving ? 1 + ((steps >> 1) % 2) : 0;
     this.sprite.setTexture(`${travel}-${this.look}`, `${facing}-${frame}`);
   }
 }
 
-/** Dibuja las bicis y barcas aparcadas. */
+/** Draws the parked bikes and boats. */
 export class FleetView {
   private readonly sprites: Phaser.GameObjects.Image[] = [];
   private readonly scene: Phaser.Scene;

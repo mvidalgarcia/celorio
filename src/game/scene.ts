@@ -16,7 +16,7 @@ import { Others } from './others.ts';
 
 const data = mapData as unknown as MapData;
 
-/** Tiles que se intenta mostrar en el lado corto de la pantalla (en móvil, algunos menos). */
+/** Tiles to aim for on the short side of the screen (slightly fewer on phones). */
 const VIEW_TILES = 16;
 
 export class WorldScene extends Phaser.Scene {
@@ -65,7 +65,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
-    // Tras una pausa larga (pestaña oculta) no se recupera el tiempo perdido.
+    // After a long pause (hidden tab) lost time is not caught up.
     const direction = this.debugMap.isOpen ? null : this.controls.direction;
     const seconds = Math.min(delta, 100) / 1000;
     this.net.track(direction);
@@ -83,11 +83,11 @@ export class WorldScene extends Phaser.Scene {
 
   private fitZoom() {
     const { width, height } = this.scale;
-    // Zoom entero, para que los píxeles salgan todos iguales.
+    // Integer zoom, so all pixels come out the same size.
     this.cameras.main.setZoom(Math.max(2, Math.floor(Math.min(width, height) / (VIEW_TILES * TILE))));
   }
 
-  /** Zona visible en píxeles del mundo, centrada en el jugador y sin salirse del mapa. */
+  /** Visible area in world pixels, centred on the player and kept inside the map. */
   private view() {
     const zoom = this.cameras.main.zoom;
     const width = this.scale.width / zoom;

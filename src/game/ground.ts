@@ -7,7 +7,7 @@ const SIZE = CELLS * TILE;
 
 type Chunk = { images: Phaser.GameObjects.Image[]; keys: string[] };
 
-/** Dibuja el suelo por trozos, solo los cercanos a la cámara: el mapa puede crecer sin gastar más memoria. */
+/** Draws the ground in chunks, only those near the camera: the map can grow without using more memory. */
 export class Ground {
   private readonly chunks = new Map<string, Chunk>();
   private frame = 0;

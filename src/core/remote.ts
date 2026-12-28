@@ -2,10 +2,10 @@ import { Actor, type Direction } from './actor.ts';
 import type { WorldMap } from './map.ts';
 import type { State } from './protocol.ts';
 
-/** A partir de esta distancia, en tiles, aparece directamente en su sitio. */
+/** From this distance on, in tiles, it appears straight at its position. */
 const FAR = 4;
 
-/** Otro jugador: anda solo según lo último que se sabe de él, y se corrige con cada aviso. */
+/** Another player: walks on its own from the last thing known about it, corrected by every update. */
 export class RemoteActor {
   readonly actor: Actor;
   private want: Direction | null = null;

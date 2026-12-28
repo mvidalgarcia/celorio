@@ -3,7 +3,7 @@ import type { Fleet } from '../core/fleet.ts';
 
 const KEYS = new Set(['KeyE', 'Space', 'Enter']);
 
-/** Botón que aparece cuando hay algo que coger o dejar. También con E, Espacio o Intro. */
+/** Button shown when there is something to take or leave. Also E, Space or Enter. */
 export class ActionButton {
   private readonly button = document.getElementById('action') as HTMLButtonElement;
   private readonly label = document.getElementById('action-label')!;
@@ -20,7 +20,7 @@ export class ActionButton {
     });
     window.addEventListener('keydown', (e) => {
       if (!KEYS.has(e.code) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      // Con el foco en un control del panel, la tecla es para ese control.
+      // When a panel control has focus, the key belongs to that control.
       if (e.target instanceof Element && e.target.closest('button, input, select, a')) return;
       e.preventDefault();
       this.run();

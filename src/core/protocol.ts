@@ -1,19 +1,19 @@
-/** Lo que se dicen el navegador y el servidor. Lo que llega de fuera se comprueba siempre. */
+/** What the browser and the server say to each other. Anything from outside is always checked. */
 import type { Direction } from './actor.ts';
 import type { Travel, Vehicle } from './fleet.ts';
 
-/** Súbelo si cambian los mensajes: quien tenga una versión vieja abierta verá que debe recargar. */
+/** Bump it when messages change: anyone with an old version open is told to reload. */
 export const VERSION = 1;
 export const MAX_PLAYERS = 16;
 export const NAME_LENGTH = 16;
 export const ROOM_CODE = /^[a-z0-9]{8,24}$/;
 
-/** Motivos por los que el servidor cierra la conexión y no hay que reintentar. */
+/** Reasons for the server to close the connection for which there is no point in retrying. */
 export const CLOSE = { replaced: 4001, full: 4002, version: 4003, abuse: 4004 } as const;
 
 /**
- * Cómo está un jugador y hacia dónde quiere ir. Se envía solo al cambiar algo: con esto, los demás
- * navegadores simulan el mismo camino, porque las reglas y el mapa son los mismos.
+ * How a player is and where they want to go. Sent only when something changes: from it, the other
+ * browsers simulate the same walk, since the rules and the map are the same.
  */
 export type State = {
   x: number;
@@ -21,7 +21,7 @@ export type State = {
   facing: Direction;
   want: Direction | null;
   travel: Travel;
-  /** Id de la bici o barca que lleva. */
+  /** Id of the bike or boat in use. */
   ride: number | null;
   boost: number;
   ghost: boolean;
@@ -31,7 +31,7 @@ export type Player = { id: string; name: string; look: number; state: State };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; name: string; token: string; state: State }
-  /** `drop`: dónde ha dejado lo que llevaba, si acaba de bajarse. */
+  /** `drop`: where the player left what they were using, if they just got off. */
   | { t: 'state'; state: State; drop?: { x: number; y: number } }
   | { t: 'reset' };
 
@@ -64,7 +64,7 @@ export function cleanName(name: string): string {
   return [...visible].slice(0, NAME_LENGTH).join('').trim();
 }
 
-/** Mensaje de un navegador, o null si no es válido. */
+/** Message from a browser, or null if it is not valid. */
 export function parseClientMessage(text: string): ClientMessage | null {
   if (text.length > 1000) return null;
   let m: unknown;

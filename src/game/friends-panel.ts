@@ -6,17 +6,17 @@ import type { Net } from './net.ts';
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const roomInLink = () => {
-  const code = new URLSearchParams(location.search).get('sala') ?? '';
+  const code = new URLSearchParams(location.search).get('room') ?? '';
   return ROOM_CODE.test(code) ? code : '';
 };
 
-/** Código largo al azar: solo entra quien tenga el enlace. */
+/** Long random code: only people with the link get in. */
 function newRoom(): string {
   const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => letters[n % letters.length]).join('');
 }
 
-/** Crear una sala, invitar y ver quién está. */
+/** Create a room, invite people and see who is there. */
 export class FriendsPanel {
   private readonly button = find<HTMLButtonElement>('friends-button');
   private readonly panel = find('friends-panel');
@@ -52,10 +52,10 @@ export class FriendsPanel {
     void this.start();
   }
 
-  /** Sin servidor (por ejemplo, una copia suelta del juego) no se ofrece. */
+  /** Not offered when there is no server (GitHub Pages, for example). */
   private async start() {
     try {
-      const reply = await fetch('/api/estado');
+      const reply = await fetch('/api/status');
       if (!((await reply.json()) as { celorio?: number }).celorio) return;
     } catch {
       return;
@@ -74,7 +74,7 @@ export class FriendsPanel {
     this.name.blur();
     localStorage.setItem('name', name);
     const room = roomInLink() || newRoom();
-    history.replaceState(null, '', `${location.pathname}?sala=${room}`);
+    history.replaceState(null, '', `${location.pathname}?room=${room}`);
     this.net.join(room, name);
   }
 

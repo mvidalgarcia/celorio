@@ -8,7 +8,7 @@ const KEYS: Record<string, Direction> = {
   ArrowRight: 'right', KeyD: 'right',
 };
 
-/** Teclado y cruceta táctil. Manda la última dirección pulsada que siga activa. */
+/** Keyboard and touch D-pad. The last direction pressed that is still held wins. */
 export class Input {
   private readonly held: { source: string; direction: Direction }[] = [];
 
@@ -23,7 +23,7 @@ export class Input {
     window.addEventListener('blur', () => (this.held.length = 0));
     document.addEventListener('visibilitychange', () => (this.held.length = 0));
 
-    // Se puede deslizar el dedo de una flecha a otra sin levantarlo.
+    // A finger can slide from one arrow to another without lifting.
     const track = (e: PointerEvent) => {
       const box = pad.getBoundingClientRect();
       const dx = e.clientX - box.left - box.width / 2;

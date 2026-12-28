@@ -7,7 +7,7 @@ import { ActorView } from './actor-view.ts';
 type Seen = { remote: RemoteActor; view: ActorView; label: HTMLElement };
 type View = { x: number; y: number };
 
-/** Los demás jugadores en pantalla, con su nombre encima. */
+/** The other players on screen, with their name above them. */
 export class Others {
   private readonly seen = new Map<string, Seen>();
   private readonly layer = document.getElementById('names')!;
@@ -23,7 +23,7 @@ export class Others {
     return this.seen.get(id)?.remote;
   }
 
-  /** Añade a los nuevos y quita a los que se han ido. */
+  /** Adds newcomers and removes those who left. */
   sync(players: Map<string, Player>) {
     for (const [id, { view, label }] of this.seen) {
       if (players.has(id)) continue;

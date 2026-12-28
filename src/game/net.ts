@@ -6,7 +6,7 @@ export type Status = 'solo' | 'connecting' | 'online' | 'lost';
 
 const PING_MS = 25_000;
 const SILENCE_MS = 45_000;
-/** En marcha, un repaso de vez en cuando corrige cualquier desajuste. */
+/** While moving, an occasional refresh corrects any drift. */
 const REFRESH_MS = 3_000;
 
 const REASONS: Record<number, string> = {
@@ -16,22 +16,22 @@ const REASONS: Record<number, string> = {
   [CLOSE.abuse]: 'El servidor ha cortado la conexión.',
 };
 
-/** Identifica a esta pestaña si se corta y vuelve. No se enseña a nadie. */
+/** Identifies this tab if it drops and comes back. Never shown to anyone. */
 function token(): string {
   let value = sessionStorage.getItem('token');
   if (!value) sessionStorage.setItem('token', (value = crypto.randomUUID()));
   return value;
 }
 
-/** Conexión con la sala. Reintenta sola si se corta. */
+/** Connection to the room. Retries on its own if it drops. */
 export class Net {
   status: Status = 'solo';
-  /** Por qué se ha salido, si no ha sido a propósito. */
+  /** Why the player was taken out, when it was not on purpose. */
   problem = '';
   id = '';
   look = 0;
   readonly others = new Map<string, Player>();
-  /** Avisa de cualquier cambio en la sala. `state` solo si es un movimiento. */
+  /** Reports any change in the room. `state` only for movements. */
   onChange: (moved?: { id: string; state: State }) => void = () => {};
 
   private socket: WebSocket | null = null;
@@ -50,7 +50,7 @@ export class Net {
     this.player = player;
     this.fleet = fleet;
     setInterval(() => this.beat(), PING_MS);
-    // Con la pestaña oculta el juego se para: que los demás no lo vean andar solo.
+    // The game stops while the tab is hidden: do not let others see the player walking on their own.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.track(null);
       else if (this.status === 'lost') this.open();
@@ -78,7 +78,7 @@ export class Net {
     this.onChange();
   }
 
-  /** Llamar en cada fotograma antes de mover al personaje: así los demás repiten justo lo mismo. */
+  /** Call every frame before moving the character: that way others replay exactly the same. */
   track(want: Direction | null) {
     this.want = want;
     if (this.status !== 'online') return;
@@ -93,7 +93,7 @@ export class Net {
 
   resetVehicles() {
     this.fleet.reset(this.player);
-    this.track(this.want); // primero, lo que se acaba de soltar
+    this.track(this.want); // first, what was just dropped
     this.send({ t: 'reset' });
   }
 
@@ -107,7 +107,7 @@ export class Net {
     this.disconnect();
     this.status = this.retries ? 'lost' : 'connecting';
     this.problem = '';
-    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/sala/${this.room}`);
+    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/room/${this.room}`);
     this.socket = socket;
     this.heardAt = performance.now();
     socket.onopen = () => this.send({ t: 'hello', v: VERSION, name: this.name, token: token(), state: this.state() });

@@ -5,7 +5,7 @@ import json from '../src/map.json';
 const data = json as unknown as MapData;
 const world = new WorldMap(data);
 
-/** Tile de un punto real. */
+/** Tile of a real-world point. */
 function at(lat: number, lon: number) {
   const perLon = 111_320 * Math.cos((lat * Math.PI) / 180);
   return {
@@ -24,13 +24,13 @@ function reachable(): Set<number> {
   return seen;
 }
 
-describe('mapa de Celorio', () => {
-  it('tiene la cuadrícula completa', () => {
+describe('Celorio map', () => {
+  it('has the complete grid', () => {
     expect(data.terrain).toHaveLength(data.height);
     expect(new Set(data.terrain.map((r) => r.length))).toEqual(new Set([data.width]));
   });
 
-  it('se puede recorrer casi entero desde el punto de partida', () => {
+  it('can be walked almost entirely from the starting point', () => {
     expect(world.isWalkable(data.spawn.x, data.spawn.y)).toBe(true);
     let total = 0;
     for (let y = 0; y < data.height; y++)
@@ -38,7 +38,7 @@ describe('mapa de Celorio', () => {
     expect(reachable().size / total).toBeGreaterThan(0.9);
   });
 
-  it('ningún edificio tapa una calle', () => {
+  it('no building covers a street', () => {
     for (const b of data.buildings)
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
@@ -47,8 +47,8 @@ describe('mapa de Celorio', () => {
       );
   });
 
-  it('pone cada cosa cerca de su sitio real', () => {
-    // Las calles se enderezan, así que se admite un desvío de hasta 18 m.
+  it('puts things close to their real location', () => {
+    // Streets are straightened, so an offset of up to 18 m is allowed.
     const near = (lat: number, lon: number, ok: (x: number, y: number) => boolean) => {
       const c = at(lat, lon);
       for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) if (ok(c.x + dx, c.y + dy)) return true;
@@ -56,11 +56,11 @@ describe('mapa de Celorio', () => {
     };
     const kind = (k: string) => (x: number, y: number) => data.buildings[world.buildingIndex(x, y)]?.kind === k;
     expect(near(43.43096, -4.80634, kind('convent'))).toBe(true);
-    expect(near(43.4331, -4.807, (x, y) => world.terrain(x, y) === '~')).toBe(true); // mar abierto
+    expect(near(43.4331, -4.807, (x, y) => world.terrain(x, y) === '~')).toBe(true); // open sea
     expect(near(43.4315, -4.8082, (x, y) => world.terrain(x, y) === '.')).toBe(true); // Palombina
   });
 
-  it('la isleta es ancha por un lado y acaba en punta por el otro', () => {
+  it('the island is wide at one end and pointed at the other', () => {
     const [i] = data.islands;
     const widthAt = (d: number) => {
       let n = 0;
@@ -74,14 +74,14 @@ describe('mapa de Celorio', () => {
     expect(widths[4]).toBeLessThan(0.6);
   });
 
-  it('se puede bajar a la playa, a las dos arenas, pero no al mar ni a las rocas', () => {
+  it('you can walk down to the beach, on dry and wet sand, but not onto the sea or the rocks', () => {
     const cells = [...reachable()].map((c) => world.terrain(c % data.width, Math.floor(c / data.width)));
     expect(cells.filter((t) => t === '.').length).toBeGreaterThan(2000);
     expect(cells.filter((t) => t === ',').length).toBeGreaterThan(2000);
     expect(cells.some((t) => t === '~' || t === 'R')).toBe(false);
   });
 
-  it('se llega andando a la puerta de varias casas de la rotonda', () => {
+  it('the doors of several houses around the roundabout can be reached on foot', () => {
     const [i] = data.islands;
     const cells = reachable();
     const open = data.buildings
@@ -90,7 +90,7 @@ describe('mapa de Celorio', () => {
     expect(open.length).toBeGreaterThanOrEqual(8);
   });
 
-  it('hay bicis a las que se llega andando y barcas en la orilla del mismo mar', () => {
+  it('there are bikes within walking distance and boats on the shore of a single sea', () => {
     const land = reachable();
     const boats = data.vehicles.filter((v) => v.kind === 'boat');
     const sea = new Set([boats[0].y * data.width + boats[0].x]);

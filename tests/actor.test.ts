@@ -14,13 +14,13 @@ function walk(actor: Actor, dir: Direction | null, seconds: number, fps = 60) {
 }
 
 describe('Actor', () => {
-  it('camina y se para antes del mar', () => {
+  it('walks and stops before the sea', () => {
     const a = new Actor(world, 0, 0);
     walk(a, 'right', 3);
     expect([a.x, a.y, a.moving]).toEqual([3, 0, false]);
   });
 
-  it('no atraviesa hierba, edificios ni el borde del mapa', () => {
+  it('does not go through grass, buildings or the edge of the map', () => {
     const a = new Actor(world, 0, 1);
     walk(a, 'right', 1);
     expect([a.x, a.y]).toEqual([0, 1]);
@@ -31,14 +31,14 @@ describe('Actor', () => {
     expect([b.x, b.y, b.facing]).toEqual([2, 0, 'down']);
   });
 
-  it('un toque corto gira sin avanzar', () => {
+  it('a quick tap turns without moving', () => {
     const a = new Actor(world, 0, 0);
     walk(a, 'right', 0.05);
     walk(a, null, 0.5);
     expect([a.x, a.facing]).toEqual([0, 'right']);
   });
 
-  it('termina el paso al soltar la tecla', () => {
+  it('finishes the step when the key is released', () => {
     const a = new Actor(world, 0, 0);
     walk(a, 'down', 0.08);
     expect(a.moving).toBe(true);
@@ -47,7 +47,7 @@ describe('Actor', () => {
     expect(a.position).toEqual({ x: 0, y: 1 });
   });
 
-  it('va igual de rápido a cualquier tasa de fotogramas', () => {
+  it('moves at the same speed at any frame rate', () => {
     const run = (fps: number) => {
       const a = new Actor(world, 0, 2);
       walk(a, 'right', 0.5, fps);
@@ -56,10 +56,10 @@ describe('Actor', () => {
     expect(run(20)).toBeCloseTo(run(120), 5);
   });
 
-  it('se teletransporta a la calle más cercana y sigue andando', () => {
+  it('teleports to the nearest street and keeps walking', () => {
     const a = new Actor(world, 0, 0);
-    walk(a, 'right', 0.2); // a mitad de un paso
-    const target = world.nearest(4, 0, 'foot')!; // mar
+    walk(a, 'right', 0.2); // halfway through a step
+    const target = world.nearest(4, 0, 'foot')!; // sea
     expect(world.isWalkable(target.x, target.y)).toBe(true);
     a.teleport(target.x, target.y);
     expect([a.moving, a.position]).toEqual([false, target]);

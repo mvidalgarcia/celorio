@@ -1,4 +1,4 @@
-/** Descarga de OpenStreetMap la zona de config.ts y guarda en data/osm.json solo lo necesario. */
+/** Downloads the area in config.ts from OpenStreetMap and keeps only what is needed in data/osm.json. */
 import { writeFileSync } from 'node:fs';
 import { config } from './config.ts';
 
@@ -13,7 +13,7 @@ type Element = {
 };
 
 const API = 'https://api.openstreetmap.org/api/0.6';
-const MARGIN = 0.0008; // grados extra, para que lo que cruza el borde quede bien
+const MARGIN = 0.0008; // extra degrees, so whatever crosses the edge comes out right
 const USEFUL = ['building', 'natural', 'highway', 'landuse', 'leisure', 'barrier'];
 
 async function get(path: string): Promise<Element[]> {
@@ -23,10 +23,10 @@ async function get(path: string): Promise<Element[]> {
       signal: AbortSignal.timeout(30_000),
     });
   let res = await request();
-  // El servidor es comunitario: si pide esperar, se espera lo que diga.
+  // The server is run by the community: if it asks us to wait, we wait as long as it says.
   for (let i = 0; res.status === 429 && i < 3; i++) {
     const seconds = Number(res.headers.get('retry-after')) || 30;
-    console.log(`OSM pide esperar ${seconds} s`);
+    console.log(`OSM asks to wait ${seconds} s`);
     await new Promise((r) => setTimeout(r, seconds * 1000));
     res = await request();
   }
@@ -48,11 +48,11 @@ const all = new Map<string, Element>();
 const add = (list: Element[]) => list.forEach((e) => all.set(`${e.type}/${e.id}`, e));
 
 add(await get(`map.json?bbox=${bbox.join(',')}`));
-// La descarga por zona corta las relaciones: las incompletas se piden enteras para cerrar sus polígonos.
+// Downloading by area cuts relations short: fetch incomplete ones whole to close their polygons.
 const areas = [...all.values()].filter(isArea);
 for (const r of areas) {
   if (r.members!.every((m) => m.type !== 'way' || all.has(`way/${m.ref}`))) continue;
-  console.log(`Completando relación ${r.id}`);
+  console.log(`Completing relation ${r.id}`);
   add(await get(`relation/${r.id}/full.json`));
   await new Promise((done) => setTimeout(done, 1000));
 }
@@ -66,7 +66,7 @@ const nodes = [...all.values()].filter(
 );
 
 const byId = (a: Element, b: Element) => a.id - b.id;
-// Sin autores ni fechas: solo geometría y etiquetas.
+// No authors or dates: just geometry and tags.
 const lines = [
   ...nodes.sort(byId).map(({ type, id, lat, lon, tags }) => ({ type, id, lat, lon, tags })),
   ...ways.sort(byId).map(({ type, id, nodes, tags }) => ({ type, id, nodes, tags })),
@@ -77,4 +77,4 @@ writeFileSync(
   new URL('../data/osm.json', import.meta.url),
   `{"attribution":"© OpenStreetMap contributors","license":"ODbL 1.0","elements":[\n${lines.join(',\n')}\n]}\n`,
 );
-console.log(`${nodes.length} nodos, ${ways.length} vías, ${relations.length} relaciones`);
+console.log(`${nodes.length} nodes, ${ways.length} ways, ${relations.length} relations`);

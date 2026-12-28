@@ -1,4 +1,4 @@
-# Compila el juego y lo sube a GitHub Pages. Sin servidor: el botón «Amigos» no aparece.
+# Builds the game and deploys it to GitHub Pages. There is no server there, so the friends button stays hidden.
 name: Pages
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-  # En un trabajo aparte: así se puede reintentar sin subir el paquete dos veces.
+  # A separate job, so it can be retried without uploading the artifact twice.
   deploy:
     needs: build
     runs-on: ubuntu-latest

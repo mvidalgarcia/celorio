@@ -1,4 +1,4 @@
-/** Iglesia: nave alargada con ventanales en arco y torre campanario en el extremo oeste. */
+/** Church: long nave with arched windows and a bell tower at the west end. */
 import type { Building } from '../core/map.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -9,13 +9,13 @@ const C = {
   hollow: '#383048', bell: '#e0a830', bellLight: '#f8dc70', door: '#784828', doorDark: '#4c2c20', cross: '#f8f8f0',
 };
 
-/** Dibuja el edificio entero con su esquina superior izquierda en (ox, oy). */
+/** Draws the whole building with its top-left corner at (ox, oy). */
 export function drawChurch(c: Ctx, b: Building, ox: number, oy: number, tile: number) {
   const r = (color: string, x: number, y: number, w: number, h: number) => {
     c.fillStyle = color;
     c.fillRect(ox + x, oy + y, w, h);
   };
-  /** Hueco en medio punto. */
+  /** Round-arched opening. */
   const arch = (color: string, x: number, y: number, w: number, h: number) => {
     const radius = w / 2;
     for (let i = 0; i < radius; i++) {
@@ -27,7 +27,7 @@ export function drawChurch(c: Ctx, b: Building, ox: number, oy: number, tile: nu
 
   const width = b.rows[0].length * tile;
   const height = b.rows.length * tile;
-  // La torre es lo que sobresale hacia el sur; si no sobresale nada, seis tiles.
+  // The tower is whatever sticks out to the south; if nothing does, six tiles.
   const step = b.rows.at(-1)!.trimEnd().length;
   const towerTiles = step >= 4 && step <= 9 ? step : Math.min(6, Math.floor(b.rows[0].length / 2));
   const tower = towerTiles * tile;
@@ -45,7 +45,7 @@ export function drawChurch(c: Ctx, b: Building, ox: number, oy: number, tile: nu
   r(C.roofLight, tower, ridge - 2, width - tower, 1);
   r(C.roofDark, tower, eaves - 3, width - tower, 3);
   r(C.roofDark, width - 2, 0, 2, eaves);
-  // El borde del tejado sigue el contorno real por el norte.
+  // The roof edge follows the real outline on the north side.
   for (let x = towerTiles; x < b.rows[0].length; x++) {
     const top = b.rows.findIndex((row) => row[x] === '#');
     if (top >= 0) r(C.roofDark, x * tile, top * tile, tile, 2);
@@ -63,12 +63,12 @@ export function drawChurch(c: Ctx, b: Building, ox: number, oy: number, tile: nu
     r(C.glassWarm, x + 18, eaves + 26, 3, 8);
     r(C.stone, x + 15, eaves + 12, 2, 26);
     r(C.stone, x + 9, eaves + 24, 14, 2);
-    r(C.stone, x + 34, eaves + 4, 8, bottom - eaves - 9); // contrafuerte
+    r(C.stone, x + 34, eaves + 4, 8, bottom - eaves - 9); // buttress
     r(C.stoneLight, x + 34, eaves + 4, 3, bottom - eaves - 9);
     r(C.stoneDark, x + 41, eaves + 4, 1, bottom - eaves - 9);
   }
 
-  // ---- Torre ----
+  // ---- Tower ----
   const mid = tower / 2;
   const cap = 3 * tile;
   r(C.stone, 0, cap, tower, height - cap);
@@ -82,7 +82,7 @@ export function drawChurch(c: Ctx, b: Building, ox: number, oy: number, tile: nu
   r(C.line, 0, cap, 1, height - cap);
   r(C.line, tower - 1, cap, 1, height - cap);
 
-  // Tejado a cuatro aguas, con hierba detrás, y cruz
+  // Hipped roof, with grass behind it, and a cross
   for (let y = 14; y < cap; y++) {
     const half = Math.round(((y - 13) / (cap - 14)) * mid);
     r(C.roofLight, mid - half, y, half, 1);
@@ -94,7 +94,7 @@ export function drawChurch(c: Ctx, b: Building, ox: number, oy: number, tile: nu
   r(C.cross, mid - 1, 1, 2, 15);
   r(C.cross, mid - 5, 5, 10, 2);
 
-  // Campanas
+  // Bells
   r(C.stoneLight, 0, cap, tower, 4);
   r(C.stoneDark, 0, cap + 4, tower, 2);
   for (const x of [mid - 32, mid + 8]) {
@@ -109,7 +109,7 @@ export function drawChurch(c: Ctx, b: Building, ox: number, oy: number, tile: nu
   r(C.stoneLight, 0, cap + 56, tower, 3);
   r(C.stoneDark, 0, cap + 59, tower, 2);
 
-  // Portón
+  // Main door
   arch(C.stoneLight, mid - 21, height - 58, 42, 58);
   arch(C.stoneDark, mid - 18, height - 55, 36, 55);
   arch(C.doorDark, mid - 15, height - 51, 30, 51);

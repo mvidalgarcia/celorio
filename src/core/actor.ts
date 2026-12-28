@@ -11,31 +11,31 @@ export const DELTA: Record<Direction, { x: number; y: number }> = {
 };
 
 const TILES_PER_SECOND = { foot: 6, bike: 12, boat: 8 };
-/** En la arena la bici va más lenta, pero siempre más rápida que andando. */
+/** A bike is slower on sand, but always faster than walking. */
 const BIKE_ON_SAND = 9;
-/** Un toque corto solo gira al personaje, como en los juegos clásicos. */
+/** A quick tap only turns the character, as in the classics. */
 const TURN_SECONDS = 0.09;
 
 /**
- * Un personaje que camina de tile en tile. No sabe nada de teclado ni de gráficos:
- * quien lo mueva puede ser el jugador local o, más adelante, uno remoto.
+ * A character that moves tile by tile. It knows nothing about keyboards or graphics:
+ * it can be driven by the local player or stand in for a remote one.
  */
 export class Actor {
-  /** Tile que ocupa (al andar, ya es el de destino). */
+  /** Tile it occupies (while walking, already the destination). */
   x: number;
   y: number;
   facing: Direction = 'down';
-  /** Avance del paso actual, de 0 a 1. Vale 1 si está quieto. */
+  /** Progress of the current step, from 0 to 1. It is 1 when standing still. */
   progress = 1;
-  /** Cómo se mueve ahora. */
+  /** How it is travelling right now. */
   travel: 'foot' | VehicleKind = 'foot';
-  /** Multiplica la velocidad. Para el panel de debug. */
+  /** Speed multiplier. For the debug panel. */
   boost = 1;
-  /** Atraviesa todo. Para el panel de debug. */
+  /** Goes through everything. For the debug panel. */
   ghost = false;
-  /** Pasos dados; sirve para alternar los pies. */
+  /** Steps taken; used to alternate feet. */
   steps = 0;
-  /** Saltos dados: cambia cada vez que se mueve sin andar. */
+  /** Jumps made: changes every time it moves without walking. */
   jumps = 0;
   private turning = 0;
   private from: { x: number; y: number };
@@ -52,13 +52,13 @@ export class Actor {
     return this.progress < 1;
   }
 
-  /** Posición en tiles con decimales, para dibujar. */
+  /** Position in fractional tiles, for drawing. */
   get position(): { x: number; y: number } {
     const left = 1 - this.progress;
     return { x: this.x + (this.from.x - this.x) * left, y: this.y + (this.from.y - this.y) * left };
   }
 
-  /** Aparece quieto en otro tile. */
+  /** Appears, standing still, on another tile. */
   teleport(x: number, y: number, travel = this.travel): void {
     this.x = x;
     this.y = y;
@@ -67,7 +67,7 @@ export class Actor {
     this.jumps++;
   }
 
-  /** Salta a un tile cercano para subir a un vehículo o bajar de él. */
+  /** Hops to a nearby tile to get on or off a vehicle. */
   hop(x: number, y: number, travel: 'foot' | VehicleKind): void {
     const [dx, dy] = [x - this.position.x, y - this.position.y];
     if (dx || dy) this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
@@ -75,7 +75,7 @@ export class Actor {
     this.travel = travel;
   }
 
-  /** Va a otro tile sin girarse, en lo que dura un paso. */
+  /** Moves to another tile without turning, in the time of one step. */
   slide(x: number, y: number): void {
     const { position } = this;
     this.from = position;
@@ -101,7 +101,7 @@ export class Actor {
         }
         this.progress = 1;
         time -= needed;
-        // Al encadenar pasos se gira sin pausa.
+        // When chaining steps it turns without pausing.
         if (want) this.facing = want;
       }
       if (!want) {

@@ -12,7 +12,7 @@ type View = { x: number; y: number; width: number; height: number };
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Panel para probar cosas sin tener que ir a buscarlas. */
+/** Panel for trying things out without having to go and find them. */
 export class DebugPanel {
   private readonly panel = find('debug-panel');
   private readonly button = find<HTMLButtonElement>('debug-button');
@@ -47,7 +47,7 @@ export class DebugPanel {
       input.addEventListener('change', () => (player.boost = Number(input.value)));
     find<HTMLInputElement>('debug-ghost').addEventListener('change', (e) => {
       player.ghost = (e.target as HTMLInputElement).checked;
-      // Al apagarlo dentro de una casa o del mar, se vuelve al sitio válido más cercano.
+      // When it is turned off inside a house or the sea, go back to the nearest valid spot.
       if (!player.ghost) fleet.place(player, player.x, player.y, player.travel);
     });
     find<HTMLInputElement>('debug-cells').addEventListener('change', (e) => {
@@ -63,7 +63,7 @@ export class DebugPanel {
       go.addEventListener('click', () => fleet.place(player, place.x, place.y, player.travel === 'boat' ? 'foot' : player.travel));
       places.append(go);
     }
-    // El teclado vuelve al juego después de tocar cualquier control.
+    // The keyboard goes back to the game after touching any control.
     for (const event of ['click', 'change'])
       this.panel.addEventListener(event, (e) => (e.target as HTMLElement).blur());
     this.button.addEventListener('click', () => this.button.blur());
@@ -86,12 +86,12 @@ export class DebugPanel {
     return { tile: `${x}, ${y}`, terrain: this.world.terrain(x, y), real: `${lat.toFixed(5)}, ${lon.toFixed(5)}` };
   }
 
-  /** Texto para señalar un sitio al hablar del mapa. */
+  /** Text for pointing at a place when talking about the map. */
   private async copyPosition() {
     const { tile, terrain, real } = this.position();
     const text = `Celorio · tile ${tile} · terreno ${terrain} · ≈ ${real}`;
     const copied = await copy(text);
-    // Si no se ha podido, el texto queda a la vista más tiempo para copiarlo a mano.
+    // If copying failed, the text stays on screen longer so it can be copied by hand.
     this.toast.textContent = copied ? `Copiado: ${text}` : text;
     this.toast.hidden = false;
     clearTimeout(this.toastTimer);
@@ -103,7 +103,7 @@ export class DebugPanel {
     this.button.setAttribute('aria-expanded', String(!this.panel.hidden));
   }
 
-  /** Verde: se puede pasar. Azul: navegable. Rojo: bloqueado. */
+  /** Green: walkable. Blue: navigable. Red: blocked. */
   private drawCells(view: View) {
     this.overlay.clear();
     for (let y = Math.floor(view.y / TILE); y * TILE < view.y + view.height; y++)

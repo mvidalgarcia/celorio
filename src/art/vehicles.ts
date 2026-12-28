@@ -1,4 +1,4 @@
-/** Bici y barca, solas o con el personaje encima. */
+/** Bike and boat, on their own or with the character on board. */
 import type { Direction } from '../core/actor.ts';
 import type { VehicleKind } from '../core/map.ts';
 import { CHARACTER, drawCharacter, type Look } from './character.ts';
@@ -11,7 +11,7 @@ export const VEHICLE_SIZE: Record<VehicleKind, { width: number; height: number }
 type Ctx = CanvasRenderingContext2D;
 type Rect = (color: string, x: number, y: number, w: number, h: number) => void;
 
-/** Dibuja en un marco de `VEHICLE_SIZE`. Sin `rider`, el vehículo aparcado. */
+/** Draws inside a `VEHICLE_SIZE` frame. Without a `rider`, the parked vehicle. */
 export function drawVehicle(
   c: Ctx, kind: VehicleKind, ox: number, oy: number, dir: Direction, frame: number, rider: Look | null,
 ) {
@@ -21,7 +21,7 @@ export function drawVehicle(
     c.fillStyle = color;
     c.fillRect(ox + (mirror ? width - x - w : x), oy + y, w, h);
   };
-  /** El personaje, cortado a partir de `rows` para que lo de abajo quede tapado. */
+  /** The character, cut off after `rows` so the lower part stays hidden. */
   const person = (x: number, y: number, rows: number) => {
     if (!rider) return;
     c.save();
@@ -48,12 +48,12 @@ function bike(r: Rect, dir: Direction, frame: number, person: Person) {
       r(BIKE.tyre, x + 1, 18, 8, 8);
       r(BIKE.rim, x + 3, 19, 4, 6);
       r(BIKE.rim, x + 2, 20, 6, 4);
-      // Los radios giran al pedalear
+      // The spokes turn when pedalling
       if (frame === 1) r(BIKE.metal, x + 2, 21, 6, 1);
       else r(BIKE.metal, x + 4, 19, 1, 6);
       r(BIKE.tyre, x + 4, 21, 2, 2);
     }
-    // Cuadro, manillar y sillín
+    // Frame, handlebars and saddle
     r(BIKE.frame, 7, 16, 11, 2);
     r(BIKE.frame, 6, 17, 2, 5);
     r(BIKE.frame, 8, 18, 2, 2);
@@ -76,7 +76,7 @@ function bike(r: Rect, dir: Direction, frame: number, person: Person) {
   }
   const front = dir === 'down';
   r('rgba(32,32,64,.28)', 7, 26, 12, 2);
-  if (!front) r(BIKE.tyre, 5, 12, 16, 2); // manillar, por detrás del cuerpo
+  if (!front) r(BIKE.tyre, 5, 12, 16, 2); // handlebars, behind the body
   person(5, 0, 16);
   r(BIKE.tyre, 11, 16, 4, 11);
   r(BIKE.rim, 12, frame === 1 ? 18 : 20, 2, 5);
@@ -100,18 +100,18 @@ function bike(r: Rect, dir: Direction, frame: number, person: Person) {
 const BOAT = { line: '#283048', hull: '#f8f8f0', shade: '#c8d0d8', stripe: '#2868b8', wood: '#b87840', dark: '#885020', oar: '#e0b070', foam: '#d8f0ff' };
 
 function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Person) {
-  // Remos: adelante, en medio y atrás
+  // Oars: forward, middle and back
   const sweep = [0, -4, 4][Math.max(0, frame)];
   if (dir === 'left' || dir === 'right') {
     if (rider && frame > 0) for (const [x, y] of [[36, 20], [38, 24], [35, 28]]) r(BOAT.foam, x, y, 2, 1);
-    // Borda del fondo e interior; la proa, a la izquierda
+    // Far gunwale and interior; the bow is on the left
     for (const [y, x0, x1] of [[17, 8, 34], [18, 5, 36], [19, 3, 37], [20, 2, 37]]) r(BOAT.line, x0, y, x1 - x0, 1);
     r(BOAT.hull, 6, 18, 29, 1);
     r(BOAT.dark, 7, 19, 27, 3);
     r(BOAT.wood, 25, 19, 4, 3);
     r(BOAT.wood, 11, 19, 3, 3);
     person(12, 4, 17);
-    // Costado
+    // Side
     for (const [y, x0, x1] of [[21, 1, 38], [22, 1, 38], [23, 2, 38], [24, 2, 38], [25, 3, 37], [26, 4, 37], [27, 6, 36], [28, 8, 34]]) {
       r(BOAT.line, x0, y, x1 - x0, 1);
       if (y < 28) r(y < 23 ? BOAT.hull : y < 25 ? BOAT.stripe : BOAT.shade, x0 + 1, y, x1 - x0 - 2, 1);
@@ -124,7 +124,7 @@ function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Pe
     return;
   }
   const up = dir === 'up';
-  /** Medio ancho del casco en cada fila, contando desde la proa. */
+  /** Half the hull's width on each row, counting from the bow. */
   const half = [2, 4, 6, 7, 8, 9, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 10, 10, 9, 8];
   const row = (i: number) => (up ? 8 + i : 8 + half.length - 1 - i);
   half.forEach((h, i) => {
@@ -135,7 +135,7 @@ function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Pe
   });
   for (const i of [6, 17]) r(BOAT.wood, 12, Math.min(row(i), row(i + 2)), 16, 3);
   person(12, 6, 17);
-  // Costado y popa que se ven desde el sur
+  // Side and stern as seen from the south
   half.forEach((h, i) => {
     const y = row(i);
     if (y >= 27) {

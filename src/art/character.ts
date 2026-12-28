@@ -1,9 +1,9 @@
-/** Personaje original de 16×20: boina, jersey de rayas y pantalón vaquero. */
+/** Original 16×20 character: beret, striped jumper and jeans. */
 import type { Direction } from '../core/actor.ts';
 
 export const CHARACTER = { width: 16, height: 20 };
 export const DIRECTIONS: Direction[] = ['down', 'up', 'left', 'right'];
-/** Quieto, pie izquierdo, pie derecho. */
+/** Standing, left foot, right foot. */
 export const FRAMES = 3;
 
 const C = {
@@ -12,7 +12,7 @@ const C = {
 };
 
 export type Look = { beret: string; beretLight: string; stripe: string };
-/** Un color por jugador. El primero es el de siempre. */
+/** One colour scheme per player. The first is the default. */
 export const LOOKS: Look[] = [
   { beret: '#284888', beretLight: '#4870b8', stripe: '#d84048' },
   { beret: '#a02838', beretLight: '#d05060', stripe: '#2868b8' },
@@ -35,7 +35,7 @@ export function drawCharacter(
   const side = dir === 'left' || dir === 'right';
   const bob = frame ? 1 : 0;
 
-  // Sombra y piernas
+  // Shadow and legs
   c.fillStyle = 'rgba(32,32,64,.28)';
   c.fillRect(ox + 3, oy + 18, 10, 2);
   if (side) {
@@ -56,7 +56,7 @@ export function drawCharacter(
   }
 
   const y = bob;
-  // Cuerpo
+  // Body
   r(C.line, side ? 4 : 3, 10 + y, side ? 8 : 10, 6 - y);
   r(C.shirt, side ? 5 : 4, 10 + y, side ? 6 : 8, 5 - y);
   r(look.stripe, side ? 5 : 4, 11 + y, side ? 6 : 8, 1);
@@ -69,7 +69,7 @@ export function drawCharacter(
     r(C.skin, 12, 13 + (frame === 2 ? 0 : y), 1, 2);
   }
 
-  // Cabeza
+  // Head
   r(C.line, 2, 3 + y, 12, 7);
   r(C.line, 3, 2 + y, 10, 9);
   if (dir === 'down') {
@@ -86,7 +86,7 @@ export function drawCharacter(
     r(C.line, 4, 6 + y, 1, 2);
     r(C.skinDark, 9, 6 + y, 2, 2);
   }
-  // Boina
+  // Beret
   r(C.line, 3, y, 10, 1);
   r(C.line, 1, 1 + y, 14, 4);
   r(look.beret, 2, 1 + y, 12, 3);

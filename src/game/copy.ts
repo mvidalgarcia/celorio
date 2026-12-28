@@ -1,4 +1,4 @@
-/** Copia al portapapeles. Dentro de un marco el navegador puede negarse: entonces se prueba a la antigua. */
+/** Copies to the clipboard. Inside a frame the browser may refuse: then try the old way. */
 export async function copy(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);

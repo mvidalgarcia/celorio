@@ -16,8 +16,8 @@ const foot = (x: number, y = 3): State =>
   ({ x, y, facing: 'down', want: null, travel: 'foot', ride: null, boost: 1, ghost: false });
 const bike = (x: number): State => ({ ...foot(x), travel: 'bike', ride: 0 });
 
-describe('sala', () => {
-  it('una bici es de quien la coge primero, y queda donde la deja', () => {
+describe('room', () => {
+  it('a bike belongs to whoever takes it first, and stays where they leave it', () => {
     const room = new Room(world);
     room.join('ana', 'Ana', foot(0));
     room.join('leo', 'Leo', foot(2));
@@ -31,7 +31,7 @@ describe('sala', () => {
     expect(room.vehicles[0].by).toBe('leo');
   });
 
-  it('al irse alguien, su barca queda en el mar', () => {
+  it('when someone leaves, their boat stays at sea', () => {
     const room = new Room(world);
     room.join('ana', 'Ana', { ...foot(5, 1), travel: 'boat', ride: 1 });
     room.update('ana', { ...foot(9, 0), travel: 'boat', ride: 1 });
@@ -41,7 +41,7 @@ describe('sala', () => {
     expect(room.vehicles).toEqual(world.vehicles());
   });
 
-  it('tras un reinicio, quien vuelve recupera su barca', () => {
+  it('after a restart, a returning player gets their boat back', () => {
     const vehicles = world.vehicles().map((v) => ({ ...v, by: v.kind === 'boat' ? 'antes' : null }));
     const room = new Room(world, vehicles);
     room.releaseAbsent();
@@ -49,7 +49,7 @@ describe('sala', () => {
     expect(room.vehicles[1].by).toBe('ahora');
   });
 
-  it('tiene un máximo y da un aspecto distinto a cada uno', () => {
+  it('has a maximum and gives everyone a different look', () => {
     const room = new Room(world);
     const looks = Array.from({ length: MAX_PLAYERS }, (_, i) => room.join(`j${i}`, 'x', foot(0))!.look);
     expect(new Set(looks).size).toBe(MAX_PLAYERS);
@@ -57,14 +57,14 @@ describe('sala', () => {
   });
 });
 
-describe('mensajes', () => {
+describe('messages', () => {
   const hello = { t: 'hello', v: 1, name: ' Ana\n\u202e  ', token: 'x'.repeat(20), state: foot(1) };
-  it('acepta los buenos y limpia el nombre', () => {
+  it('accepts good ones and cleans the name', () => {
     expect(parseClientMessage(JSON.stringify(hello))).toMatchObject({ t: 'hello', name: 'Ana' });
     expect(parseClientMessage(JSON.stringify({ t: 'state', state: bike(1), drop: { x: 1, y: 2 } }))).not.toBeNull();
     expect(cleanName('🏖️'.repeat(30)).length).toBeLessThan(60);
   });
-  it('rechaza los malos', () => {
+  it('rejects bad ones', () => {
     const bad: unknown[] = [
       null, 3, 'hola', { t: 'nada' }, { ...hello, token: 'corto' }, { ...hello, name: 7 }, { ...hello, state: null },
       ...[{ x: 1.5 }, { x: -1 }, { y: '3' }, { facing: 'norte' }, { travel: 'avion' }, { ride: 3 }, { boost: 100 }, { ghost: 1 }]
@@ -77,12 +77,12 @@ describe('mensajes', () => {
   });
 });
 
-describe('ver a los demás', () => {
-  it('con un aviso por cambio, el otro acaba en el mismo sitio aunque la red vaya a tirones', () => {
+describe('seeing others', () => {
+  it('with one message per change, the other player ends up in the same place even on a jittery network', () => {
     const here = new Actor(world, 0, 3);
     const there = new RemoteActor(world, foot(0));
     const mail: { at: number; state: State }[] = [];
-    // Derecha, toque corto abajo (solo gira), derecha, abajo, izquierda y quieto
+    // Right, quick tap down (turn only), right, down, left and stop
     const plan: [number, Direction | null][] = [[0, 'right'], [70, null], [80, 'down'], [83, null], [100, 'right'], [160, 'down'], [175, 'left'], [230, null]];
     let want: Direction | null = null;
     let worst = 0;
@@ -105,18 +105,18 @@ describe('ver a los demás', () => {
   });
 });
 
-describe('bicis y barcas en una sala', () => {
-  it('respeta lo que se acaba de coger o dejar, y se baja si otro se adelantó', () => {
+describe('bikes and boats in a room', () => {
+  it('keeps what was just taken or left, and gets off if someone else was faster', () => {
     const fleet = new Fleet(world);
     const actor = new Actor(world, 0, 3);
     fleet.enter('ana');
     fleet.action(actor)!.run();
-    fleet.sync(world.vehicles(), actor); // lista antigua: aún aparcada
+    fleet.sync(world.vehicles(), actor); // stale list: still parked
     expect(fleet.riding?.id).toBe(0);
     actor.teleport(20, 3);
     fleet.action(actor)!.run();
     expect(fleet.takeDrop()).toEqual({ x: 20, y: 3 });
-    fleet.sync(world.vehicles().map((v) => (v.id ? v : { ...v, by: 'ana' })), actor); // aún la lleva
+    fleet.sync(world.vehicles().map((v) => (v.id ? v : { ...v, by: 'ana' })), actor); // still in use
     expect(fleet.riding).toBeNull();
     expect(fleet.parked[0]).toMatchObject({ x: 20, y: 3 });
     fleet.action(actor)!.run();

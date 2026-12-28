@@ -1,21 +1,21 @@
 import type { Actor } from './actor.ts';
 import type { VehicleKind, WorldMap } from './map.ts';
 
-/** `by`: quién lo lleva; null si está aparcado en (x, y). */
+/** `by`: who is using it; null when parked at (x, y). */
 export type Vehicle = { id: number; kind: VehicleKind; x: number; y: number; by: string | null };
 export type Travel = 'foot' | VehicleKind;
 
-/** Tiles a los que se llega para subir a algo aparcado o para saltar de la barca a tierra. */
+/** Reach, in tiles, for boarding something parked or hopping from the boat to land. */
 const REACH: Record<VehicleKind, number> = { bike: 1, boat: 2 };
 
 type Action = { label: string; run: () => void };
 
-/** Bicis y barcas del mapa, y las reglas para que el jugador de este navegador las coja y las deje. */
+/** The bikes and boats on the map, and the rules for this browser's player to take and leave them. */
 export class Fleet {
   private vehicles: Vehicle[];
-  /** Id de este jugador en la sala; jugando solo da igual cuál sea. */
+  /** This player's id in the room; irrelevant when playing alone. */
   private me = 'me';
-  /** Último sitio donde se ha dejado algo, pendiente de contárselo a la sala. */
+  /** Last place something was left, still to be reported to the room. */
   private dropped: { x: number; y: number } | null = null;
   private readonly world: WorldMap;
 
@@ -38,7 +38,7 @@ export class Fleet {
     return drop;
   }
 
-  /** Lo que puede hacer el personaje donde está, o null. */
+  /** What the character can do where it stands, or null. */
   action(actor: Actor): Action | null {
     if (actor.travel === 'bike') return { label: 'Dejar la bici', run: () => this.leave(actor, actor.x, actor.y) };
     if (actor.travel === 'boat') {
@@ -59,7 +59,7 @@ export class Fleet {
     };
   }
 
-  /** Deja aparcado lo que lleve y pasa a pie al tile indicado. */
+  /** Parks whatever it is using and continues on foot at the given tile. */
   private leave(actor: Actor, x: number, y: number) {
     this.drop(actor);
     actor.hop(x, y, 'foot');
@@ -68,40 +68,40 @@ export class Fleet {
   private drop(actor: Actor) {
     const { riding } = this;
     if (!riding) return;
-    // Atravesando paredes se puede acabar en un sitio donde nadie podría recogerlo.
+    // Going through walls can lead somewhere nobody could reach it.
     Object.assign(riding, { by: null }, this.world.nearest(actor.x, actor.y, riding.kind));
     this.dropped = { x: riding.x, y: riding.y };
   }
 
-  /** Aparece en el sitio válido más cercano, a pie o ya subido. Para el panel de debug. */
+  /** Appears at the nearest valid spot, on foot or already on board. For the debug panel. */
   place(actor: Actor, x: number, y: number, travel: Travel): void {
     if (travel !== actor.travel) {
       this.drop(actor);
       if (travel !== 'foot') {
         const free = this.parked.find((v) => v.kind === travel);
         if (free) free.by = this.me;
-        else travel = 'foot'; // las llevan todas los demás
+        else travel = 'foot'; // everyone else has them
       }
     }
     const spot = this.world.nearest(x, y, travel);
     if (spot) actor.teleport(spot.x, spot.y, travel);
   }
 
-  /** Lo aparcado vuelve a su sitio; el personaje queda a pie. */
+  /** Parked vehicles go back to their place; the character ends up on foot. */
   reset(actor: Actor): void {
     this.place(actor, actor.x, actor.y, 'foot');
     const home = this.world.vehicles();
     this.vehicles = this.vehicles.map((v) => (v.by ? v : home.find((h) => h.id === v.id)!));
   }
 
-  /** Al entrar en una sala: lo que lleve pasa a su nombre nuevo. */
+  /** On entering a room: whatever the player is using moves to their new id. */
   enter(me: string): void {
     const { riding } = this;
     this.me = me;
     if (riding) riding.by = me;
   }
 
-  /** Al salir de la sala: vuelve a jugar solo, con todo como al empezar. */
+  /** On leaving the room: back to playing alone, with everything as at the start. */
   exit(actor: Actor): void {
     this.place(actor, actor.x, actor.y, 'foot');
     this.dropped = null;
@@ -109,8 +109,8 @@ export class Fleet {
   }
 
   /**
-   * Lista que manda la sala. Puede ir un poco por detrás de lo que se acaba de coger o dejar aquí,
-   * así que lo propio se respeta salvo que otro se haya adelantado.
+   * List sent by the room. It may lag slightly behind what was just taken or left here,
+   * so the local state is kept unless someone else got there first.
    */
   sync(list: Vehicle[], actor: Actor): void {
     const mine = this.riding;

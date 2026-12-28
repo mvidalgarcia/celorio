@@ -28,7 +28,7 @@ body {
   color: inherit;
 }
 
-/* Cruceta: solo en pantallas táctiles */
+/* D-pad: touch screens only */
 #pad {
   display: none;
   position: fixed;
@@ -70,12 +70,12 @@ body {
   fill: #ffd84a;
 }
 
-/* Coger y dejar la bici o la barca */
+/* Taking and leaving the bike or the boat */
 #action {
   position: fixed;
   right: calc(20px + env(safe-area-inset-right));
   bottom: calc(72px + env(safe-area-inset-bottom));
-  max-width: calc(100vw - 216px); /* sin tapar la cruceta */
+  max-width: calc(100vw - 216px); /* without covering the D-pad */
   min-height: 56px;
   padding: 8px 18px;
   font: 700 16px/1.2 system-ui, sans-serif;
@@ -169,7 +169,7 @@ body {
   border-radius: 10px;
 }
 
-/* En móvil, sin tapar al personaje, que está en el centro */
+/* On phones, do not cover the character, who is in the centre */
 @media (any-pointer: coarse) and (orientation: portrait) {
   #debug-panel,
   #friends-panel {
@@ -279,7 +279,7 @@ body {
 
 #debug-sheet {
   position: relative;
-  /* Lo más grande posible sin salirse, dejando sitio al botón */
+  /* As large as possible without overflowing, leaving room for the button */
   width: min(100vw, (100dvh - 120px) * var(--ratio));
   aspect-ratio: var(--ratio);
   background: #4a90e0;
@@ -305,7 +305,7 @@ body {
   pointer-events: none;
 }
 
-/* Amigos */
+/* Friends */
 #names {
   position: fixed;
   inset: 0;
@@ -340,7 +340,7 @@ body {
   width: 100%;
   min-height: 44px;
   padding: 0 10px;
-  font: 16px system-ui, sans-serif; /* con menos, el iPhone hace zoom al escribir */
+  font: 16px system-ui, sans-serif; /* any smaller and the iPhone zooms in while typing */
   color: #1c1c28;
   background: #fff;
   border: 0;

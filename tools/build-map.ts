@@ -1,4 +1,4 @@
-/** Convierte data/osm.json en la cuadrícula de tiles del juego (src/map.json). */
+/** Turns data/osm.json into the game's tile grid (src/map.json). */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
@@ -16,13 +16,13 @@ const M_PER_LON = 111_320 * Math.cos((((bounds.south + bounds.north) / 2) * Math
 const width = Math.round(((bounds.east - bounds.west) * M_PER_LON) / metersPerTile);
 const height = Math.round(((bounds.north - bounds.south) * M_PER_LAT) / metersPerTile);
 
-/** Coordenadas reales a tiles (con decimales; el centro de la celda x está en x + 0.5). */
+/** Real coordinates to tiles (fractional; the centre of cell x is at x + 0.5). */
 const project = (lat: number, lon: number): Pt => [
   ((lon - bounds.west) * M_PER_LON) / metersPerTile,
   ((bounds.north - lat) * M_PER_LAT) / metersPerTile,
 ];
 
-// ---------- Lectura ----------
+// ---------- Reading ----------
 
 const { elements } = JSON.parse(readFileSync(new URL('../data/osm.json', import.meta.url), 'utf8')) as {
   elements: (OsmNode | OsmWay | OsmRelation)[];
@@ -40,7 +40,7 @@ for (const e of elements) {
   if (e.type === 'way') ways.set(e.id, e);
 }
 
-// ---------- Calles rectas ----------
+// ---------- Straight streets ----------
 
 const METERS: Record<string, number> = {
   tertiary: 6,
@@ -61,7 +61,7 @@ const straight = straighten(
   (id) => original.get(id)!,
   STREETS,
 );
-// Todo lo demás acompaña a las calles: playa, muros, casas...
+// Everything else follows the streets: beach, walls, houses...
 const drag = dragBy(straight.controls);
 const nodes = new Map<number, Pt>();
 for (const [id, p] of original) {
@@ -71,7 +71,7 @@ for (const [id, p] of original) {
 const points = (ids: number[]) => ids.map((id) => nodes.get(id)).filter((p): p is Pt => !!p);
 const isClosed = (ids: number[]) => ids.length > 3 && ids[0] === ids.at(-1);
 
-/** Une tramos sueltos en anillos cerrados. */
+/** Joins loose segments into closed rings. */
 function joinRings(parts: number[][]): number[][] {
   const pending = parts.map((p) => [...p]);
   const rings: number[][] = [];
@@ -102,9 +102,9 @@ for (const e of elements) {
   }
 }
 
-// ---------- Geometría ----------
+// ---------- Geometry ----------
 
-/** Regla par-impar, así los anillos interiores (patios) quedan huecos. */
+/** Even-odd rule, so inner rings (courtyards) stay empty. */
 function contains(rings: Pt[][], x: number, y: number): boolean {
   let inside = false;
   for (const ring of rings)
@@ -135,7 +135,7 @@ function distToSegment(x: number, y: number, [ax, ay]: Pt, [bx, by]: Pt): number
   return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 }
 
-/** Contorno convexo y cerrado: un borde limpio, sin picos. */
+/** Closed convex outline: a clean edge with no spikes. */
 function hull(pts: Pt[]): Pt[] {
   const sorted = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const half = (list: Pt[]) => {
@@ -169,7 +169,7 @@ function fill(shape: Shape, tile: string | ((x: number, y: number) => string)) {
   });
 }
 
-/** Traza una línea con anchura. Siempre deja un camino continuo sin saltos en diagonal. */
+/** Draws a line with some width. Always leaves a continuous path with no diagonal gaps. */
 function stroke(pts: Pt[], tiles: number, paint: (x: number, y: number) => void) {
   for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1], pts[i]];
@@ -191,9 +191,9 @@ function stroke(pts: Pt[], tiles: number, paint: (x: number, y: number) => void)
   }
 }
 
-// ---------- Mar ----------
+// ---------- Sea ----------
 
-/** En OSM la costa se dibuja con la tierra a la izquierda y el agua a la derecha. */
+/** In OSM the coastline is drawn with land on the left and water on the right. */
 const coast: [Pt, Pt][] = lines
   .filter((l) => l.tags.natural === 'coastline')
   .flatMap((l) => l.pts.slice(1).map((p, i): [Pt, Pt] => [l.pts[i], p]));
@@ -206,17 +206,17 @@ function isSea(x: number, y: number): boolean {
     const d = distToSegment(x, y, a, b);
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const cross = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / len;
-    // En un vértice empatan dos segmentos: manda el que mira al punto más de frente.
+    // At a vertex two segments tie: the one facing the point more directly wins.
     if (d < best - 1e-6 || (d < best + 1e-6 && Math.abs(cross) > bestOffset)) {
       best = d;
       bestOffset = Math.abs(cross);
       side = cross;
     }
   }
-  return side > 0; // con la y hacia abajo, positivo es la derecha
+  return side > 0; // with y pointing down, positive is the right-hand side
 }
 
-// ---------- Terreno, de abajo arriba ----------
+// ---------- Terrain, bottom to top ----------
 
 const sea = grid.map((row, y) => row.map((_, x) => coast.length > 0 && isSea(x + 0.5, y + 0.5)));
 eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
@@ -233,12 +233,12 @@ fillWhere('natural', 'scrub', onLand(Terrain.Scrub));
 fillWhere('natural', 'bare_rock', Terrain.Rock);
 fillWhere('landuse', 'cemetery', Terrain.Cemetery);
 
-// Las playas de OSM llegan hasta la bajamar: lo que queda más allá de la costa es arena mojada.
+// OSM beaches reach the low-tide line: whatever lies beyond the coastline is wet sand.
 const beach = (x: number, y: number) => (sea[y][x] ? Terrain.WetSand : Terrain.Sand);
 fillWhere('natural', 'beach', beach);
 fillWhere('natural', 'sand', beach);
 
-// Donde la tierra toca el mar o la bajamar sin playa seca de por medio hay roca.
+// Where land meets the sea or the tidal flat with no dry beach in between, there is rock.
 const natural = new Set<string>([Terrain.Grass, Terrain.Meadow, Terrain.Scrub, Terrain.Wood]);
 const beforeCliffs = grid.map((r) => [...r]);
 eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
@@ -259,7 +259,7 @@ for (const e of elements)
     if (inside(x, y) && natural.has(grid[y][x])) grid[y][x] = Terrain.Wood;
   }
 
-/** Setos y muros también se enderezan, para que corran paralelos a las calles. */
+/** Hedges and walls are straightened too, so they run parallel to the streets. */
 function strokeStraight(wanted: (tags: Tags) => boolean, tile: string) {
   const chosen = lines.filter((l) => wanted(l.tags)).map((l) => l.ids);
   for (const pts of straighten(chosen, (id) => nodes.get(id)!, FENCES).lines.flat())
@@ -268,7 +268,7 @@ function strokeStraight(wanted: (tags: Tags) => boolean, tile: string) {
 strokeStraight((t) => t.natural === 'tree_row', Terrain.Wood);
 strokeStraight((t) => t.barrier === 'wall' || t.barrier === 'fence', Terrain.Wall);
 
-// ---------- Calles ----------
+// ---------- Streets ----------
 
 function roadTile(tags: Tags): string {
   if (tags.highway === 'steps') return Terrain.Steps;
@@ -281,7 +281,7 @@ function roadTile(tags: Tags): string {
 fillWhere('amenity', 'parking', Terrain.Parking);
 for (const s of shapes) if (s.tags.highway && s.tags.area === 'yes') fill(s, Terrain.Square);
 
-// Primero lo estrecho, para que en los cruces mande la calle principal.
+// Narrow ones first, so the main street wins at crossings.
 roads
   .map((w, i) => ({ tags: w.tags!, parts: straight.lines[i] }))
   .sort((a, b) => METERS[a.tags.highway] - METERS[b.tags.highway])
@@ -293,28 +293,28 @@ roads
       for (let i = 1; i < pts.length; i++) {
         const b = bbox([pts[i - 1], pts[i]]);
         eachCell({ x0: b.x0 - before, y0: b.y0 - before, x1: b.x1 - before + wide, y1: b.y1 - before + wide }, (x, y) => {
-          // Una vía de aparcamiento no borra el propio aparcamiento ni una plaza.
+          // A parking aisle does not overwrite the car park itself or a square.
           const keep = grid[y][x] === Terrain.Square || (grid[y][x] === Terrain.Parking && tags.highway === 'service');
           if (!keep) grid[y][x] = tile;
         });
       }
   });
 
-// El lazo al final de una calle es un ensanche asfaltado con un parterre y su árbol en medio.
+// The loop at the end of a street is a paved bulb with a planted island and its tree in the middle.
 const islands: Island[] = [];
 for (const { line, ring } of straight.loops) {
   const tile = roadTile(roads[line].tags!);
   const pts = hull(ring.map(([x, y]): Pt => [x + 0.5, y + 0.5]));
   fill({ id: 0, tags: {}, rings: [pts], nodes: [] }, tile);
   stroke(pts, 3, (x, y) => (grid[y][x] = tile));
-  // En medio, un parterre en forma de lágrima con la punta hacia la entrada.
+  // In the middle, a teardrop island with its tip towards the entrance.
   const lane = hull(ring.slice(1, -2).map(([x, y]): Pt => [x + 0.5, y + 0.5]));
   const box = bbox(lane);
   const [mx, my] = [Math.round(box.x0 + box.x1) / 2, Math.round(box.y0 + box.y1) / 2];
   const [ex, ey] = [ring[0][0] - mx, ring[0][1] - my];
   const toward = Math.abs(ex) >= Math.abs(ey) ? { x: Math.sign(ex), y: 0 } : { x: 0, y: Math.sign(ey) };
   const [radius, length] = [2, 5.5];
-  const back = (length - radius) / 2; // centra el conjunto, no el círculo
+  const back = (length - radius) / 2; // centres the whole shape, not the circle
   const island: Island = { x: mx - toward.x * back, y: my - toward.y * back, radius, length, toward };
   islands.push(island);
   eachCell({ x0: Math.floor(mx - 8), y0: Math.floor(my - 8), x1: Math.ceil(mx + 8), y1: Math.ceil(my + 8) }, (x, y) => {
@@ -324,9 +324,9 @@ for (const { line, ring } of straight.loops) {
   });
 }
 
-// ---------- Retales ----------
+// ---------- Leftovers ----------
 
-// Al enderezar puede abrirse una rendija entre una plaza o aparcamiento y su calle: se cierra.
+// Straightening can open a gap between a square or car park and its street: close it.
 const beforeGaps = grid.map((r) => [...r]);
 eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
   const tile = beforeGaps[y][x];
@@ -340,7 +340,7 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
     }
 });
 
-// Al pasar a cuadrícula quedan restos de hierba entre un paseo y la playa, o huecos sueltos en las calles.
+// The grid leaves scraps of grass between a promenade and the beach, or stray holes in the streets.
 const beforeTrim = grid.map((r) => [...r]);
 eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
   const tile = beforeTrim[y][x];
@@ -355,7 +355,7 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
   else if (street.length >= 6) grid[y][x] = street[0];
 });
 
-// ---------- Edificios ----------
+// ---------- Buildings ----------
 
 function kindOf(tags: Tags, tiles: number): BuildingKind {
   if (tags.building === 'monastery') return 'convent';
@@ -364,7 +364,7 @@ function kindOf(tags: Tags, tiles: number): BuildingKind {
   return tiles * metersPerTile ** 2 < 30 ? 'shed' : 'house';
 }
 
-// Los edificios que comparten nodos están pegados: se tratan como un bloque.
+// Buildings that share nodes are attached: treat them as one block.
 const buildingShapes = shapes.filter((s) => s.tags.building && s.rings.length);
 const blocks: Shape[][] = [];
 for (const s of buildingShapes) {
@@ -374,7 +374,7 @@ for (const s of buildingShapes) {
   blocks.push([s, ...touching.flat()]);
 }
 
-/** Ángulo dominante de las paredes respecto a la cuadrícula, entre -45° y 45°. */
+/** Dominant angle of the walls relative to the grid, between -45° and 45°. */
 function tilt(block: Shape[]): number {
   let sin = 0;
   let cos = 0;
@@ -389,7 +389,7 @@ function tilt(block: Shape[]): number {
   return Math.atan2(sin, cos) / 4;
 }
 
-// Un edificio se mueve entero, sin deformarse, con el suelo que tiene debajo.
+// A building moves as a whole, undistorted, with the ground beneath it.
 for (const block of blocks) {
   const pts = block.flatMap((s) => s.nodes.map((id) => original.get(id)).filter((p): p is Pt => !!p));
   const center: Pt = [pts.reduce((n, p) => n + p[0], 0) / pts.length, pts.reduce((n, p) => n + p[1], 0) / pts.length];
@@ -400,9 +400,9 @@ for (const block of blocks) {
   }
 }
 
-/** Tiles que se puede apartar un edificio para no pisar una calle u otra casa. */
+/** How many tiles a building may shift to avoid sitting on a street or another house. */
 const REACH = 7;
-const occupied = new Map<string, number>(); // celda -> bloque
+const occupied = new Map<string, number>(); // cell -> block
 const buildings: Building[] = [];
 type Cell = { x: number; y: number; shape: Shape };
 
@@ -414,7 +414,7 @@ function rasterize(block: Shape[], angle: number): Cell[] {
   const [s, c] = [Math.sin(-angle), Math.cos(-angle)];
   const turn = ([x, y]: Pt): Pt => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
   const turned = block.map((shape) => ({ shape, rings: shape.rings.map((r) => r.map(turn)) }));
-  // La iglesia va dentro del convento: los edificios pequeños tienen prioridad.
+  // The church sits inside the convent: small buildings take priority.
   turned.sort((a, b) => a.shape.rings.flat().length - b.shape.rings.flat().length);
   const b = bbox(all.map(turn));
   const cells: Cell[] = [];
@@ -428,7 +428,7 @@ function rasterize(block: Shape[], angle: number): Cell[] {
 
 type Spot = { x: number; y: number };
 
-/** Quita salientes de menos de 3 tiles; si apenas queda casa, la cambia por un rectángulo de igual superficie. */
+/** Removes protrusions under 3 tiles; if little of the house is left, uses a rectangle of the same area. */
 function tidy(cells: Spot[], isFree: (x: number, y: number) => boolean): Spot[] {
   if (cells.length < 12) return cells;
   const own = new Set(cells.map((c) => `${c.x},${c.y}`));
@@ -456,7 +456,7 @@ function place(block: Shape[], blockId: number) {
   const blocked = (x: number, y: number) =>
     inside(x, y) && (isStreet(grid[y][x]) || isSand(grid[y][x]) || grid[y][x] === Terrain.Sea || occupied.has(`${x},${y}`));
   let best = { cost: Infinity, cells: [] as Cell[] };
-  // Se endereza a la cuadrícula y, si pisa la calle u otra casa, se desplaza un poco.
+  // Align it to the grid and, if it lands on a street or another house, nudge it.
   for (const angle of [tilt(block), 0]) {
     const cells = rasterize(block, angle);
     for (let dy = -REACH; dy <= REACH; dy++)
@@ -495,7 +495,7 @@ blocks
   .forEach(({ b }, i) => place(b, i));
 buildings.sort((a, b) => a.y - b.y || a.x - b.x);
 
-// Si hay una plaza delante de una iglesia, llega hasta su puerta a todo lo ancho.
+// If there is a square in front of a church, it reaches the door along its full width.
 for (const b of buildings.filter((o) => o.kind === 'church')) {
   const columns = [...b.rows.at(-1)!].flatMap((cell, dx) => (cell === '#' ? [b.x + dx] : []));
   const top = b.y + b.rows.length;
@@ -507,9 +507,9 @@ for (const b of buildings.filter((o) => o.kind === 'church')) {
       if (grid[y]?.[x] === Terrain.Grass && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.Square;
 }
 
-// ---------- Caminitos de entrada ----------
+// ---------- Garden paths ----------
 
-/** Del portal a la calle más cercana, evitando casas y con las menos esquinas posibles. */
+/** From the doorstep to the nearest street, around houses and with as few corners as possible. */
 function pathToStreet(start: Spot): Spot[] | null {
   const TURN = 6;
   const steps = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -538,7 +538,7 @@ function pathToStreet(start: Spot): Spot[] | null {
   }
   return null;
 }
-// Solo en las casas que dan a un fondo de saco, como se ve en la foto aérea.
+// Only for houses around a cul-de-sac, as seen in the aerial photo.
 for (const island of islands) {
   const near = buildings
     .filter((b) => b.kind === 'house')
@@ -560,9 +560,9 @@ for (const island of islands) {
   }
 }
 
-// ---------- Árboles y arbustos ----------
+// ---------- Trees and bushes ----------
 
-// Lo visto en la foto aérea se desplaza igual que las calles y se planta donde quede sitio.
+// What the aerial photo shows shifts along with the streets and is planted wherever it fits.
 const planted = new Map<string, string>();
 const rocks = new Set<string>();
 const [offX, offY] = project(ortho.bounds.north, ortho.bounds.west);
@@ -579,14 +579,14 @@ ortho.vegetation.forEach((row, j) =>
 );
 const bare = grid.map((r) => [...r]);
 const plantable = (x: number, y: number) => inside(x, y) && natural.has(bare[y][x]) && !occupied.has(`${x},${y}`);
-/** En los acantilados el viento solo deja matorral. */
+/** On the cliffs, the wind only allows scrub. */
 const CLIFF = new Set<string>([Terrain.Sea, Terrain.WetSand, Terrain.Rock]);
 function nearCliff(x: number, y: number): boolean {
   for (let dy = -14; dy <= 14; dy++)
     for (let dx = -14; dx <= 14; dx++) if (dx * dx + dy * dy <= 196 && CLIFF.has(bare[y + dy]?.[x + dx])) return true;
   return false;
 }
-// Rocas sueltas de la playa, sin tapar las bajadas desde la calle.
+// Loose rocks on the beach, keeping the ways down from the street clear.
 for (const key of rocks) {
   const [x, y] = key.split(',').map(Number);
   if (!inside(x, y) || !isSand(grid[y][x])) continue;
@@ -594,7 +594,7 @@ for (const key of rocks) {
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) access ||= isStreet(grid[y + dy]?.[x + dx] ?? '');
   if (!access) grid[y][x] = Terrain.Boulder;
 }
-// Un árbol ocupa un bloque de 2×2; si no cabe entero, queda uno pequeño.
+// A tree takes a 2×2 block; if it does not fit, a small one is left.
 for (let y = 0; y < height; y += 2)
   for (let x = 0; x < width; x += 2) {
     const block: Pt[] = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
@@ -608,12 +608,12 @@ for (let y = 0; y < height; y += 2)
         if (planted.has(`${cx},${cy}`) && grid[cy][cx] !== Terrain.Wood) grid[cy][cx] = Terrain.Scrub;
   }
 
-// ---------- Punto de partida ----------
+// ---------- Starting point ----------
 
 const walkable = (x: number, y: number) =>
   inside(x, y) && isWalkableTerrain(grid[y][x]) && !occupied.has(`${x},${y}`);
 
-/** Zonas caminables conectadas, de mayor a menor. */
+/** Connected walkable areas, largest first. */
 function regions(): Pt[][] {
   const seen = new Set<number>();
   const found: Pt[][] = [];
@@ -634,7 +634,7 @@ function regions(): Pt[][] {
 }
 
 const areas = regions();
-/** Tile de la lista más cercano a un punto real. */
+/** Tile in the list closest to a real-world point. */
 function closest(cells: Pt[], place: { lat: number; lon: number }): { x: number; y: number } {
   const real = project(place.lat, place.lon);
   const [wx, wy] = drag(real).map((d, i) => d + real[i]);
@@ -642,7 +642,7 @@ function closest(cells: Pt[], place: { lat: number; lon: number }): { x: number;
   const [x, y] = cells.reduce((best, p) => (away(p) < away(best) ? p : best));
   return { x, y };
 }
-// Orillas: mar tocando arena a la que se llega andando.
+// Shores: sea touching sand that can be reached on foot.
 const shore = areas[0]
   .filter(([x, y]) => isSand(grid[y][x]))
   .flatMap(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]): Pt => [x + dx, y + dy]))
@@ -664,5 +664,5 @@ writeFileSync(
   `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"vehicles":${list(vehicles)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
-console.log(`${width}×${height} tiles, ${buildings.length} edificios (de ${buildingShapes.length} en OSM)`);
-console.log(`Caminable y conectado: ${((100 * areas[0].length) / total).toFixed(1)} % de ${total} (${areas.length} zonas: ${areas.slice(0, 8).map((a) => `${a.length}@${a[0]}`).join(' ')})`);
+console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);
+console.log(`Walkable and connected: ${((100 * areas[0].length) / total).toFixed(1)}% of ${total} (${areas.length} areas: ${areas.slice(0, 8).map((a) => `${a.length}@${a[0]}`).join(' ')})`);

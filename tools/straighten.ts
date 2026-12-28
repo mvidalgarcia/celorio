@@ -1,31 +1,31 @@
 /**
- * Endereza una red de líneas para que todos sus tramos sean horizontales o verticales.
- * Se pierde algo de fidelidad a cambio de poder caminar sin zigzag.
+ * Straightens a network of lines so that every segment is horizontal or vertical.
+ * It trades some accuracy for being able to walk without zigzagging.
  */
 export type Pt = [number, number];
 
 export type Options = {
-  /** Desvío (tiles) por debajo del cual una curva se considera recta. */
+  /** Deviation (in tiles) below which a curve counts as straight. */
   simplify: number;
-  /** Los tramos más cortos que esto se funden en un solo punto. */
+  /** Segments shorter than this collapse into a single point. */
   merge: number;
-  /** Cuánto pueden separarse, en origen, los puntos que acaban en la misma recta. */
+  /** How far apart points that end up on the same line may originally be. */
   spread: number;
-  /** Avance lateral máximo de cada escalón al convertir una diagonal. */
+  /** Maximum sideways advance of each step when converting a diagonal. */
   jog: number;
-  /** Longitud máxima de un lazo de fondo de saco, que conserva su forma. 0: ninguno. */
+  /** Maximum length of a cul-de-sac loop, which keeps its shape. 0: none. */
   loop: number;
 };
 export const STREETS: Options = { simplify: 4, merge: 4, spread: 22, jog: 24, loop: 50 };
-/** Para lo que bordea las calles: sigue su forma más de cerca. */
+/** For whatever borders the streets: follows their shape more closely. */
 export const FENCES: Options = { simplify: 2, merge: 2, spread: 8, jog: 10, loop: 0 };
 
 export type Straightened = {
-  /** Una por línea de entrada; cada una con sus tramos ya rectos, en celdas enteras. */
+  /** One per input line; each with its segments already straight, on whole cells. */
   lines: Pt[][][];
-  /** Lazos para dar la vuelta al final de una calle: contorno sin enderezar, ya en su sitio. */
+  /** Turning loops at the end of a street: outline not straightened, already in place. */
   loops: { line: number; ring: Pt[] }[];
-  /** Pares origen → destino, para arrastrar lo que hay alrededor. */
+  /** Origin → destination pairs, used to drag along whatever is nearby. */
   controls: { from: Pt; to: Pt }[];
 };
 
@@ -37,7 +37,7 @@ function lengths(pts: Pt[]): number[] {
   return acc;
 }
 
-/** Punto a una fracción (0 a 1) del recorrido. */
+/** Point at a fraction (0 to 1) of the way along. */
 function along(pts: Pt[], acc: number[], t: number): Pt {
   const want = acc.at(-1)! * t;
   let i = 1;
@@ -47,7 +47,7 @@ function along(pts: Pt[], acc: number[], t: number): Pt {
   return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
 }
 
-/** Douglas-Peucker: índices de los puntos que definen la forma. */
+/** Douglas-Peucker: indices of the points that define the shape. */
 function keyPoints(pts: Pt[], from: number, to: number, simplify: number): number[] {
   const [a, b] = [pts[from], pts[to]];
   const len = dist(a, b);
@@ -63,7 +63,7 @@ function keyPoints(pts: Pt[], from: number, to: number, simplify: number): numbe
   return [...keyPoints(pts, from, at, simplify), ...keyPoints(pts, at, to, simplify).slice(1)];
 }
 
-/** Grupos de puntos que comparten una coordenada. */
+/** Groups of points sharing one coordinate. */
 class Shared {
   private readonly parent = new Map<number, number>();
   private readonly members = new Map<number, number[]>();
@@ -101,7 +101,7 @@ class Shared {
   }
 }
 
-/** Une dos puntos con tramos rectos: uno si están alineados; si no, escalones lo más largos posible. */
+/** Joins two points with straight segments: one if aligned; otherwise, steps as long as possible. */
 function connect(a: Pt, b: Pt, maxJog: number): Pt[] {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
   if (!dx || !dy) return [a, b];
@@ -122,7 +122,7 @@ function connect(a: Pt, b: Pt, maxJog: number): Pt[] {
 }
 
 export function straighten(source: number[][], position: (id: number) => Pt, options: Options): Straightened {
-  // Una vuelta cerrada empieza donde se une al resto, no en un punto cualquiera.
+  // A closed loop starts where it joins the rest, not at an arbitrary point.
   const shared = (id: number) => source.filter((l) => l.includes(id)).length > 1;
   const input = source.map((ids) => {
     if (ids.length < 4 || ids[0] !== ids.at(-1) || shared(ids[0])) return ids;
@@ -130,7 +130,7 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
     return at < 0 ? ids : [...ids.slice(at), ...ids.slice(1, at + 1)];
   });
 
-  // Cruces y extremos: ahí se cortan las líneas, para que sigan unidas al moverse.
+  // Crossings and ends: lines are cut there, so they stay joined when moved.
   const uses = new Map<number, number>();
   for (const line of input)
     line.forEach((id, i) => uses.set(id, (uses.get(id) ?? 0) + (i === 0 || i === line.length - 1 ? 2 : 1)));
@@ -168,7 +168,7 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
     const [pa, pb] = [position(a), position(b)];
     return { a, b, dx: Math.abs(pa[0] - pb[0]), dy: Math.abs(pa[1] - pb[1]) };
   });
-  // Primero lo que ya es casi recto; así lo dudoso se adapta a ello.
+  // What is almost straight goes first; the doubtful parts then adapt to it.
   links.sort((p, q) => Math.min(p.dx, p.dy) - Math.min(q.dx, q.dy));
   for (const { a, b, dx, dy } of links) {
     const short = Math.hypot(dx, dy) < options.merge;
@@ -187,7 +187,7 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
     for (let s = 0; s <= steps; s++)
       result.controls.push({ from: along(from, fromAcc, s / steps), to: along(to, toAcc, s / steps) });
   }
-  // Una vuelta que sale y entra por el mismo punto pasa a ser un rectángulo.
+  // A loop that leaves and enters through the same point becomes a rectangle.
   for (const { line, ids } of rings) {
     const pts = ids.map(position);
     const [ax, ay] = moved(ids[0]);
@@ -196,7 +196,7 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
     const py = pts.map((p) => p[1] + oy);
     let [x0, x1] = [Math.round(Math.min(...px)), Math.round(Math.max(...px))];
     let [y0, y1] = [Math.round(Math.min(...py)), Math.round(Math.max(...py))];
-    // El lado más próximo a la entrada se ajusta para pasar por ella.
+    // The side closest to the entrance is adjusted to pass through it.
     const near = Math.min(ax - x0, x1 - ax, ay - y0, y1 - ay);
     if (near === ax - x0) x0 = ax;
     else if (near === x1 - ax) x1 = ax;
@@ -216,10 +216,10 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
   return result;
 }
 
-/** Desplazamiento suave de cualquier punto según lo que se han movido las líneas cercanas. */
+/** Smoothly displaces any point according to how far the nearby lines have moved. */
 export function dragBy(controls: Straightened['controls']): (p: Pt) => Pt {
   return ([x, y]) => {
-    let total = 1 / 40 ** 3; // lejos de toda calle, nada se mueve
+    let total = 1 / 40 ** 3; // far from every street, nothing moves
     let dx = 0;
     let dy = 0;
     for (const { from, to } of controls) {
