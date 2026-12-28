@@ -4,6 +4,7 @@ import { Actor } from '../core/actor.ts';
 import { WorldMap, type MapData } from '../core/map.ts';
 import mapData from '../map.json';
 import { ActorView, createCharacterTexture } from './actor-view.ts';
+import { DebugMap } from './debug-map.ts';
 import { Ground } from './ground.ts';
 import type { Input } from './input.ts';
 
@@ -17,6 +18,7 @@ export class WorldScene extends Phaser.Scene {
   private ground!: Ground;
   private player!: Actor;
   private playerView!: ActorView;
+  private debugMap!: DebugMap;
 
   constructor(controls: Input) {
     super('world');
@@ -30,6 +32,7 @@ export class WorldScene extends Phaser.Scene {
     this.ground = new Ground(this, world);
     this.player = new Actor(world, spawn.x, spawn.y);
     this.playerView = new ActorView(this, this.player);
+    this.debugMap = new DebugMap(world, this.player);
     this.scale.on('resize', this.fitZoom, this);
     this.fitZoom();
     this.follow();
@@ -37,7 +40,8 @@ export class WorldScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     // Tras una pausa larga (pestaña oculta) no se recupera el tiempo perdido.
-    this.player.update(Math.min(delta, 100) / 1000, this.controls.direction);
+    const direction = this.debugMap.isOpen ? null : this.controls.direction;
+    this.player.update(Math.min(delta, 100) / 1000, direction);
     this.playerView.update();
     this.follow();
     this.ground.update(this.view(), time);

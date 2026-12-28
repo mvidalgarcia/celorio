@@ -54,4 +54,16 @@ describe('Actor', () => {
     };
     expect(run(20)).toBeCloseTo(run(120), 5);
   });
+
+  it('se teletransporta a la calle más cercana y sigue andando', () => {
+    const a = new Actor(world, 0, 0);
+    walk(a, 'right', 0.2); // a mitad de un paso
+    const target = world.nearestWalkable(4, 0)!; // mar
+    expect(world.isWalkable(target.x, target.y)).toBe(true);
+    a.teleport(target.x, target.y);
+    expect([a.moving, a.position]).toEqual([false, target]);
+    a.teleport(4, 2);
+    walk(a, 'up', 1);
+    expect([a.x, a.y]).toEqual([4, 1]);
+  });
 });

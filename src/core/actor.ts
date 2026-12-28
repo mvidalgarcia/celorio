@@ -46,6 +46,13 @@ export class Actor {
     return { x: this.x - d.x * left, y: this.y - d.y * left };
   }
 
+  /** Aparece quieto en otro tile. */
+  teleport(x: number, y: number): void {
+    this.x = x;
+    this.y = y;
+    this.progress = 1;
+  }
+
   update(seconds: number, want: Direction | null): void {
     let time = seconds;
     while (time > 0) {

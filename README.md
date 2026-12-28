@@ -17,6 +17,11 @@ npm test
 npm run build    # web estática en dist/
 ```
 
+## Modo debug
+
+El botón «Mapa» (o la tecla M) muestra el mapa entero. Al pulsar un punto, el personaje aparece en la calle
+más cercana. Escape o M lo cierran.
+
 ## Ampliar el mapa
 
 1. Cambia `bounds` en `tools/config.ts`.

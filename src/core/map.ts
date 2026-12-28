@@ -89,4 +89,17 @@ export class WorldMap {
   isWalkable(x: number, y: number): boolean {
     return this.inside(x, y) && this.buildingIndex(x, y) < 0 && isWalkableTerrain(this.terrain(x, y));
   }
+
+  nearestWalkable(x: number, y: number): { x: number; y: number } | null {
+    let best = null;
+    let bestDistance = Infinity;
+    for (let cy = 0; cy < this.data.height; cy++)
+      for (let cx = 0; cx < this.data.width; cx++) {
+        const distance = (cx - x) ** 2 + (cy - y) ** 2;
+        if (distance >= bestDistance || !this.isWalkable(cx, cy)) continue;
+        bestDistance = distance;
+        best = { x: cx, y: cy };
+      }
+    return best;
+  }
 }
