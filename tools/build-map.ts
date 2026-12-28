@@ -300,17 +300,25 @@ roads
       }
   });
 
-// El lazo al final de una calle es un ensanche asfaltado con una isleta y su árbol en medio.
+// El lazo al final de una calle es un ensanche asfaltado con un parterre y su árbol en medio.
 for (const { line, ring } of straight.loops) {
   const tile = roadTile(roads[line].tags!);
   const pts = hull(ring.map(([x, y]): Pt => [x + 0.5, y + 0.5]));
   fill({ id: 0, tags: {}, rings: [pts], nodes: [] }, tile);
   stroke(pts, 3, (x, y) => (grid[y][x] = tile));
-  const box = bbox(pts);
-  const even = (n: number) => Math.round((n - 1) / 2) * 2;
-  const [cx, cy] = [even((box.x0 + box.x1) / 2), even((box.y0 + box.y1) / 2)];
-  for (const [x, y] of [[cx, cy], [cx + 1, cy], [cx, cy + 1], [cx + 1, cy + 1]])
-    if (inside(x, y)) grid[y][x] = Terrain.Wood;
+  // El hueco que queda entre los carriles es prado, con la misma forma que el lazo.
+  const lane = hull(ring.slice(1, -2).map(([x, y]): Pt => [x + 0.5, y + 0.5]));
+  const island: Pt[] = [];
+  eachCell(bbox(lane), (x, y) => {
+    if (!contains([lane], x + 0.5, y + 0.5)) return;
+    if (lane.slice(1).some((p, i) => distToSegment(x + 0.5, y + 0.5, lane[i], p) < 1.3)) return;
+    island.push([x, y]);
+    grid[y][x] = Terrain.Grass;
+  });
+  if (!island.length) continue;
+  const middle = (k: 0 | 1) => Math.round((island.reduce((n, c) => n + c[k], 0) / island.length - 0.5) / 2) * 2;
+  const [cx, cy] = [middle(0), middle(1)];
+  for (const [x, y] of [[cx, cy], [cx + 1, cy], [cx, cy + 1], [cx + 1, cy + 1]]) if (inside(x, y)) grid[y][x] = Terrain.Wood;
 }
 
 // ---------- Retales ----------
