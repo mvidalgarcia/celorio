@@ -21,7 +21,7 @@ npm run build    # web estática en dist/
 
 ## Panel de debug
 
-Botón «Debug» o tecla P: posición, cambiar entre pie, bici y barca, velocidad, atravesar todo, ver por dónde se puede
+Botón «Debug» o tecla P: posición (con botón para copiarla, o la tecla C), cambiar entre pie, bici y barca, velocidad, atravesar todo, ver por dónde se puede
 pasar y saltar a sitios conocidos. «Ver mapa» (o la tecla M) muestra el mapa entero: al pulsar un punto, el personaje
 aparece ahí; si es mar, en barca. Los sitios y dónde se aparcan las bicis y barcas están en `tools/config.ts`.
 

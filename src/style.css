@@ -113,6 +113,24 @@ body {
 }
 
 /* Debug */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(210px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  font: 14px/1.4 system-ui, sans-serif;
+  text-align: center;
+  color: #fff;
+  background: rgb(28 28 40 / 0.95);
+  border-radius: 8px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
 #debug-button,
 #debug-close {
   position: fixed;
@@ -175,6 +193,10 @@ body {
   border: 0;
   border-radius: 6px;
   cursor: pointer;
+}
+
+#debug-copy {
+  margin-bottom: 6px;
 }
 
 #debug-panel button:hover {

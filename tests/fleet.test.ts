@@ -36,12 +36,23 @@ describe('bici y barca', () => {
     expect(fleet.parked).toContainEqual({ kind: 'bike', x, y: 3 });
   });
 
-  it('en bici no se entra en el mar y por la arena se va más despacio', () => {
+  it('en bici no se entra en el mar', () => {
     act();
     go('up', 2);
     expect([actor.x, actor.y]).toEqual([1, 2]);
-    go('right', 0.5);
-    expect(actor.position.x).toBeLessThan(4);
+  });
+
+  it('en bici se va siempre más rápido que andando, también por la arena y con cualquier velocidad', () => {
+    const run = (travel: 'foot' | 'bike', y: number, boost: number) => {
+      const a = new Actor(world, 0, y);
+      [a.travel, a.boost, a.facing] = [travel, boost, 'right'];
+      for (let i = 0; i < 12; i++) a.update(1 / 60, 'right');
+      return a.position.x;
+    };
+    for (const boost of [1, 2, 4]) {
+      for (const y of [2, 3]) expect(run('bike', y, boost)).toBeGreaterThan(run('foot', y, boost) * 1.4);
+      expect(run('bike', 2, boost)).toBeLessThan(run('bike', 3, boost));
+    }
   });
 
   it('sube a la barca, navega, no pisa tierra y desembarca en la arena', () => {

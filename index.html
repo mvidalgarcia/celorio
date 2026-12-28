@@ -27,6 +27,7 @@
     <button id="debug-button" type="button" title="Panel de debug (P)" aria-expanded="false" aria-controls="debug-panel">Debug</button>
     <section id="debug-panel" aria-label="Panel de debug" hidden>
       <pre id="debug-info"></pre>
+      <button id="debug-copy" type="button">Copiar posición (C)</button>
       <button id="debug-open-map" type="button">Ver mapa y teletransportarse</button>
       <fieldset>
         <legend>Ir</legend>
@@ -46,6 +47,7 @@
       <div id="debug-places"></div>
       <button id="debug-reset" type="button">Devolver bicis y barcas a su sitio</button>
     </section>
+    <div id="toast" role="status" hidden></div>
     <div id="debug-map" hidden>
       <div id="debug-sheet"><div id="debug-marker"></div></div>
       <button id="debug-close" type="button">Cerrar</button>

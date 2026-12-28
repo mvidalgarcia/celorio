@@ -9,6 +9,24 @@ type View = { x: number; y: number; width: number; height: number };
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** Copia al portapapeles. Dentro de un marco el navegador puede negarse: entonces se prueba a la antigua. */
+async function copy(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.readOnly = true;
+    area.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+    document.body.append(area);
+    area.select();
+    const done = document.execCommand('copy');
+    area.remove();
+    return done;
+  }
+}
+
 /** Panel para probar cosas sin tener que ir a buscarlas. */
 export class DebugPanel {
   private readonly panel = find('debug-panel');
@@ -16,6 +34,8 @@ export class DebugPanel {
   private readonly info = find('debug-info');
   private readonly travels = [...document.querySelectorAll<HTMLInputElement>('input[name=travel]')];
   private readonly overlay: Phaser.GameObjects.Graphics;
+  private readonly toast = find('toast');
+  private toastTimer = 0;
   private showCells = false;
   private readonly scene: Phaser.Scene;
   private readonly world: WorldMap;
@@ -29,9 +49,12 @@ export class DebugPanel {
 
     this.button.addEventListener('click', () => this.toggle());
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !map.isOpen) this.toggle();
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || map.isOpen) return;
+      if (e.code === 'KeyP') this.toggle();
+      if (e.code === 'KeyC') void this.copyPosition();
     });
     find('debug-open-map').addEventListener('click', () => map.toggle());
+    find('debug-copy').addEventListener('click', () => void this.copyPosition());
     find('debug-reset').addEventListener('click', () => fleet.reset(player));
     for (const input of this.travels)
       input.addEventListener('change', () => fleet.place(player, player.x, player.y, input.value as Travel));
@@ -65,14 +88,29 @@ export class DebugPanel {
     if (this.showCells) this.drawCells(view);
     if (this.panel.hidden) return;
     for (const input of this.travels) input.checked = input.value === this.player.travel;
+    const { tile, terrain, real } = this.position();
+    const text = `Tile ${tile} · terreno «${terrain}»\n≈ ${real}\n${Math.round(this.scene.game.loop.actualFps)} fps`;
+    if (this.info.textContent !== text) this.info.textContent = text;
+  }
+
+  private position() {
     const { x, y } = this.player;
     const { origin, metersPerTile } = this.world.data;
     const lat = origin.lat - ((y + 0.5) * metersPerTile) / 111_132;
     const lon = origin.lon + ((x + 0.5) * metersPerTile) / (111_320 * Math.cos((origin.lat * Math.PI) / 180));
-    const text =
-      `Tile ${x}, ${y} · terreno «${this.world.terrain(x, y)}»\n` +
-      `≈ ${lat.toFixed(5)}, ${lon.toFixed(5)}\n${Math.round(this.scene.game.loop.actualFps)} fps`;
-    if (this.info.textContent !== text) this.info.textContent = text;
+    return { tile: `${x}, ${y}`, terrain: this.world.terrain(x, y), real: `${lat.toFixed(5)}, ${lon.toFixed(5)}` };
+  }
+
+  /** Texto para señalar un sitio al hablar del mapa. */
+  private async copyPosition() {
+    const { tile, terrain, real } = this.position();
+    const text = `Celorio · tile ${tile} · terreno ${terrain} · ≈ ${real}`;
+    const copied = await copy(text);
+    // Si no se ha podido, el texto queda a la vista más tiempo para copiarlo a mano.
+    this.toast.textContent = copied ? `Copiado: ${text}` : text;
+    this.toast.hidden = false;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => (this.toast.hidden = true), copied ? 2500 : 15000);
   }
 
   private toggle() {

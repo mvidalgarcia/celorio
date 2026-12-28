@@ -10,9 +10,9 @@ export const DELTA: Record<Direction, { x: number; y: number }> = {
   right: { x: 1, y: 0 },
 };
 
-const TILES_PER_SECOND = { foot: 6, bike: 11, boat: 8 };
-/** En la arena, la bici se hunde. */
-const BIKE_ON_SAND = 5;
+const TILES_PER_SECOND = { foot: 6, bike: 12, boat: 8 };
+/** En la arena la bici va más lenta, pero siempre más rápida que andando. */
+const BIKE_ON_SAND = 9;
 /** Un toque corto solo gira al personaje, como en los juegos clásicos. */
 const TURN_SECONDS = 0.09;
 
