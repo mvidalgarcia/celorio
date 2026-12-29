@@ -1,6 +1,7 @@
 /** Draws the map as original pixel art, cell by cell. */
 import { drawChurch } from './church.ts';
 import { drawCross } from './cross.ts';
+import { drawHogueraBase } from './hoguera.ts';
 import { drawKiosk } from './kiosk.ts';
 import { drawMarket } from './market.ts';
 import { drawPumping } from './pumping.ts';
@@ -375,7 +376,7 @@ const SPECIAL: Partial<Record<BuildingKind, Palette>> = {
 
 /** Buildings with their own drawing, instead of the generic roof and façade. */
 const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
-  church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross,
+  church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross, hoguera: drawHogueraBase,
 };
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
@@ -473,7 +474,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   }
   // Shadow a building casts to the east.
   const west = w.data.buildings[w.buildingIndex(x - 1, y)];
-  if (west && west.kind !== 'cross') rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
+  if (west && west.kind !== 'cross' && west.kind !== 'hoguera') rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
 }
 
 export const isAnimated = (t: Terrain) => t === Terrain.Sea || t === Terrain.Pool;

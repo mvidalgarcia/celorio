@@ -90,6 +90,12 @@ describe('Celorio map', () => {
     for (let y = b.y; y < bottom; y++) expect(world.terrain(right, y)).toBe('Q');
   });
 
+  it('the hoguera stands in the church square, with room to walk around it', () => {
+    const b = data.buildings.find((o) => o.kind === 'hoguera')!;
+    expect(world.isWalkable(b.x, b.y)).toBe(false);
+    for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) if (dx || dy) expect(world.terrain(b.x + dx, b.y + dy)).toBe('Q');
+  });
+
   it('the stone cross stands at the fork, next to both streets', () => {
     const b = data.buildings.find((o) => o.kind === 'cross')!;
     const cells = reachable();

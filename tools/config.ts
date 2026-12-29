@@ -42,6 +42,7 @@ export const config = {
   added: [
     { kind: 'cross', lat: 43.42915, lon: -4.8072, wide: 3, high: 3 }, // where El Bosque and Güengüeyu streets split
     { kind: 'kiosk', lat: 43.431137, lon: -4.809055, wide: 6, high: 4 }, // La Rotonda, where the driveway meets the promenade
+    { kind: 'hoguera', lat: 43.431015, lon: -4.807106, wide: 1, high: 1 }, // in the church square
   ] as { kind: BuildingKind; lat: number; lon: number; wide: number; high: number }[],
   /** Hedges between the gardens around the teardrop, from end to end; straight, along the grid. */
   hedges: [
