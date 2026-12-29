@@ -658,18 +658,19 @@ for (const verge of config.verges)
 const stairs = new Set<string>();
 for (const flight of config.stairs) {
   eachTileOf(flight, (x, y, dx, dy) => {
-    grid[y][x] = Terrain.Steps;
+    grid[y][x] = flight.across ? Terrain.SideSteps : Terrain.Steps;
     stairs.add(`${x},${y}`);
     if (dy < flight.high - 1) return;
     for (let i = 1; i <= flight.landing; i++) for (const lx of dx ? [x] : [x - 1, x]) grid[y + i][lx] = Terrain.Square;
   });
 }
+const sideSteps = (x: number, y: number) => grid[y]?.[x] === Terrain.SideSteps;
 const beforeRailings = grid.map((r) => [...r]);
 for (const area of config.railed)
   eachTileOf(area, (x, y) => {
     if (!isSand(grid[y][x]) && !natural.has(grid[y][x])) return;
     const square = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => beforeRailings[y + dy]?.[x + dx] === Terrain.Square));
-    if (square || stairs.has(`${x - 1},${y}`) || stairs.has(`${x + 1},${y}`)) grid[y][x] = Terrain.Railing;
+    if (square || stairs.has(`${x - 1},${y}`) || stairs.has(`${x + 1},${y}`) || sideSteps(x, y - 1) || sideSteps(x, y + 1)) grid[y][x] = Terrain.Railing;
   });
 
 // ---------- Trees and bushes ----------

@@ -27,7 +27,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8, c: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8,
 };
 
 function base(t: Terrain): string {
@@ -45,7 +45,8 @@ function base(t: Terrain): string {
     case Terrain.Asphalt: return '#a8a8b4';
     case Terrain.Paved: return '#dccdb0';
     case Terrain.Path: return '#d8b070';
-    case Terrain.Steps: return '#c8c0b8';
+    case Terrain.Steps:
+    case Terrain.SideSteps: return '#c8c0b8';
     case Terrain.Square: return '#ecdcc4';
     case Terrain.Parking: return '#94949f';
     default: return '#84d068';
@@ -211,6 +212,12 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       for (let i = 0; i < 4; i++) {
         rect(c, '#e8e0d8', px, py + i * 4, TILE, 2);
         rect(c, '#988c88', px, py + i * 4 + 3, TILE, 1);
+      }
+      break;
+    case Terrain.SideSteps:
+      for (let i = 0; i < 4; i++) {
+        rect(c, '#e8e0d8', px + i * 4, py, 2, TILE);
+        rect(c, '#988c88', px + i * 4 + 3, py, 1, TILE);
       }
       break;
     case Terrain.Parking:

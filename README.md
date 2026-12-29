@@ -8,14 +8,12 @@ around without zigzagging.
 
 **[Play it in your browser](https://mvidalgarcia.github.io/celorio/)** (desktop or phone; the game is in Spanish)
 
-| | |
-|---|---|
-| ![A character on a bike in front of the church and convent](docs/church.png) | ![A character rowing a boat just off the beach](docs/boat.png) |
-| ![The teardrop-shaped island at the end of a street in El Bosque](docs/teardrop.png) | ![The whole map: beaches, sea, village and woods](docs/map.png) |
+![A character walks past the kiosk, down to the beach, through the terrace of El Tábanu, the church square, the Palombina beach bar and the supermarket, rows a boat around an islet and rides a bike](docs/celorio.gif)
 
 ## What you can do
 
-- Walk the streets and beaches around Palombina and the convent, an area of about 480 × 450 m.
+- Walk the streets and beaches around Palombina and the convent, an area of about 480 × 530 m.
+- Come across real places: the church and its hoguera, La Rotonda kiosk, El Tábanu, the Palombina beach bar, the Peñamesada supermarket…
 - Ride a bike or row a boat. When you are next to one, a button appears to take it or leave it.
 
 | Action | Keyboard | Phone |
@@ -64,7 +62,7 @@ bump `VERSION`.
 
 It shows your position (press C to copy it) and lets you switch between walking, cycling and rowing, change the speed,
 go through everything, see where you can walk and jump to known places. On the whole map, tap any point to appear there.
-Known places, parking spots for bikes and boats, buildings pinned to an exact spot, landmarks missing from OpenStreetMap, garden hedges, railings, stairs to the beach and rocks with seagulls are set in `tools/config.ts`.
+Known places, parking spots for bikes and boats, buildings pinned to an exact spot, landmarks missing from OpenStreetMap, terraces, garden hedges, railings, stairs to the beach, grass verges and rocks with seagulls are set in `tools/config.ts`.
 
 ### Growing the map
 

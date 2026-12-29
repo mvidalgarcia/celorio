@@ -122,14 +122,18 @@ describe('Celorio map', () => {
     }
   });
 
-  it('El Tábanu opens onto its terrace, reached from the street and railed off from the beach', () => {
+  it('El Tábanu opens onto its terrace, reached from the street and up some stairs from the beach', () => {
     const b = data.buildings.find((o) => o.kind === 'tabanu')!;
     const [right, bottom] = [b.x + b.rows[0].length, b.y + b.rows.length];
     const cells = reachable();
     for (let x = b.x; x <= right; x++) expect(cells.has(bottom * data.width + x), `${x}`).toBe(true);
     for (let y = b.y; y < bottom; y++) {
       expect(cells.has(y * data.width + right), `${y}`).toBe(true);
-      expect(world.terrain(right + 4, y)).toBe('=');
+      expect(world.terrain(right + 4, y)).toBe(y === 44 || y === 45 ? 'Z' : '=');
+    }
+    for (const y of [44, 45]) {
+      for (let x = 16; x <= 20; x++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+      expect(world.terrain(20, y)).toBe('.');
     }
     const furniture = data.buildings.filter((o) => (o.kind === 'table' || o.kind === 'parasol') && o.y < bottom + 6);
     expect(furniture).toHaveLength(9);

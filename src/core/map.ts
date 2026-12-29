@@ -24,6 +24,8 @@ export const Terrain = {
   Paved: 'P',
   Path: 'd',
   Steps: 'S',
+  /** Steps climbed sideways, from east to west. */
+  SideSteps: 'Z',
   Square: 'Q',
   Parking: 'K',
   /** Planted island in the middle of the road. */
@@ -100,6 +102,7 @@ const STREETS = new Set<string>([
   Terrain.Paved,
   Terrain.Path,
   Terrain.Steps,
+  Terrain.SideSteps,
   Terrain.Square,
   Terrain.Parking,
   Terrain.Bulb,

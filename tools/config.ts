@@ -86,17 +86,18 @@ export const config = {
    * Like everything below, from their top-left tile.
    */
   railed: [
-    { lat: 43.432891, lon: -4.810075, wide: 1, high: 21 }, // terrace of El Tábanu, on the beach side
+    { lat: 43.432891, lon: -4.810075, wide: 3, high: 21 }, // terrace of El Tábanu, on the beach side
     { lat: 43.432621, lon: -4.810391, wide: 17, high: 1 }, // and on the garden side
     { lat: 43.432149, lon: -4.809333, wide: 11, high: 1 }, // the platform; its west end is level with the sand of Palombina
     { lat: 43.432135, lon: -4.809148, wide: 16, high: 19 }, // from there to the bend
     { lat: 43.431893, lon: -4.808888, wide: 36, high: 51 }, // beach of Las Cámaras, down to the end of La Rotonda
   ],
-  /** Stairs down to the beach, heading north. Those with a `landing` start from a street on their left. */
+  /** Stairs down to the beach, heading north, or east if `across`. Those with a `landing` start from a street on their left. */
   stairs: [
     { lat: 43.431326, lon: -4.808869, wide: 3, high: 6, landing: 0 }, // corner of La Rotonda
     { lat: 43.431609, lon: -4.808869, wide: 2, high: 5, landing: 2 }, // halfway along the walk
-  ],
+    { lat: 43.432729, lon: -4.810075, wide: 3, high: 2, landing: 0, across: true }, // from Palombina up to El Tábanu
+  ] as { lat: number; lon: number; wide: number; high: number; landing: number; across?: boolean }[],
   /** Grass between the promenade and the parked cars, crossed by a path every `every` tiles. */
   verges: [{ lat: 43.431191, lon: -4.808851, wide: 25, high: 2, every: 6 }],
   /** Rocks where seagulls live: they stand on the nearest one and fly around it. */
