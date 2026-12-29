@@ -38,8 +38,8 @@ describe('Celorio map', () => {
     expect(reachable().size / total).toBeGreaterThan(0.9);
   });
 
-  it('no building covers a street', () => {
-    for (const b of data.buildings)
+  it('no building covers a street, other than the tables and parasols of a terrace', () => {
+    for (const b of data.buildings.filter((o) => o.kind !== 'table' && o.kind !== 'parasol'))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -94,6 +94,49 @@ describe('Celorio map', () => {
     const b = data.buildings.find((o) => o.kind === 'hoguera')!;
     expect(world.isWalkable(b.x, b.y)).toBe(false);
     for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) if (dx || dy) expect(world.terrain(b.x + dx, b.y + dy)).toBe('Q');
+  });
+
+  it('the promenade is fenced off from the beach, except for the stairs and the ramp', () => {
+    const ways = new Set<string>();
+    for (let y = 85; y < 158; y++)
+      for (let x = 49; x < 117; x++) {
+        if (!'.,'.includes(world.terrain(x, y))) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+          if (isStreet(world.terrain(x + dx, y + dy))) ways.add(world.terrain(x + dx, y + dy) === 'S' ? `stairs ${x},${y}` : `ramp ${y}`);
+      }
+    expect([...ways].sort()).toEqual(['ramp 87', 'stairs 82,126', 'stairs 82,147', 'stairs 83,126', 'stairs 83,147', 'stairs 84,147']);
+    const cells = reachable();
+    for (const [x, y] of [[83, 147], [83, 150], [82, 126], [83, 133]]) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+  });
+
+  it('the beach bar opens onto the promenade and its tables stand on paving', () => {
+    const b = data.buildings.find((o) => o.kind === 'beachbar')!;
+    const cells = reachable();
+    for (let x = b.x; x < b.x + 6; x++) expect(cells.has((b.y + 3) * data.width + x), `${x}`).toBe(true);
+    const tables = data.buildings.filter((o) => o.kind === 'table' && o.y > b.y);
+    expect(tables).toHaveLength(3);
+    for (const t of tables) {
+      expect(world.terrain(t.x, t.y)).toBe('Q');
+      expect(world.isWalkable(t.x, t.y)).toBe(false);
+      expect(cells.has((t.y - 1) * data.width + t.x)).toBe(true);
+    }
+  });
+
+  it('El Tábanu opens onto its terrace, reached from the street and railed off from the beach', () => {
+    const b = data.buildings.find((o) => o.kind === 'tabanu')!;
+    const [right, bottom] = [b.x + b.rows[0].length, b.y + b.rows.length];
+    const cells = reachable();
+    for (let x = b.x; x <= right; x++) expect(cells.has(bottom * data.width + x), `${x}`).toBe(true);
+    for (let y = b.y; y < bottom; y++) {
+      expect(cells.has(y * data.width + right), `${y}`).toBe(true);
+      expect(world.terrain(right + 4, y)).toBe('=');
+    }
+    const furniture = data.buildings.filter((o) => (o.kind === 'table' || o.kind === 'parasol') && o.y < bottom + 6);
+    expect(furniture).toHaveLength(9);
+    for (const f of furniture)
+      f.rows.forEach((row, dy) => [...row].forEach((_, dx) => expect(world.terrain(f.x + dx, f.y + dy)).toBe('Q')));
+    const place = data.places.find((p) => p.name === 'El Tábanu')!;
+    expect(world.terrain(place.x, place.y)).toBe('Q');
   });
 
   it('the stone cross stands at the fork, next to both streets', () => {

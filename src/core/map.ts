@@ -18,6 +18,8 @@ export const Terrain = {
   Pitch: 'x',
   Cemetery: '+',
   Wall: '#',
+  /** Metal railing over a drop. */
+  Railing: '=',
   Asphalt: 'A',
   Paved: 'P',
   Path: 'd',
@@ -31,7 +33,7 @@ export const Terrain = {
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'table' | 'parasol';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */

@@ -1,11 +1,13 @@
 /** Draws the map as original pixel art, cell by cell. */
+import { drawBeachBar, drawTable } from './beachbar.ts';
 import { drawChurch } from './church.ts';
 import { drawCross } from './cross.ts';
 import { drawHogueraBase } from './hoguera.ts';
 import { drawKiosk } from './kiosk.ts';
 import { drawMarket } from './market.ts';
 import { drawPumping } from './pumping.ts';
-import { doorOf, insideIsland, isStreet, Terrain, type BuildingKind, type Island, type WorldMap } from '../core/map.ts';
+import { drawParasol, drawTabanu } from './tabanu.ts';
+import { doorOf, insideIsland, isSand, isStreet, Terrain, type BuildingKind, type Island, type WorldMap } from '../core/map.ts';
 
 export const TILE = 16;
 
@@ -25,7 +27,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8, c: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8, c: 8,
 };
 
 function base(t: Terrain): string {
@@ -33,7 +35,8 @@ function base(t: Terrain): string {
     case Terrain.Sea: return '#4a90e0';
     case Terrain.WetSand: return '#d8b888';
     case Terrain.Sand: return '#f4e0a4';
-    case Terrain.Boulder: return '#f4e0a4';
+    case Terrain.Boulder:
+    case Terrain.Railing: return '#f4e0a4';
     case Terrain.Rock: return '#a49c94';
     case Terrain.Pool: return '#58c8e8';
     case Terrain.Pitch: return '#d08860';
@@ -132,6 +135,10 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       rect(c, '#6c7c50', px + 9, py + 10, 4, 2); // seaweed
       break;
     }
+    case Terrain.Railing:
+      if (overSand(w, x, y)) speckles(c, '#dcc484', x, y, px, py, 3);
+      else grass(c, x, y, px, py);
+      break;
     case Terrain.Rock:
       rect(c, '#c4bcb0', px + 1, py + 1, 9, 6);
       rect(c, '#847c78', px + 10, py + 3, 5, 9);
@@ -286,6 +293,44 @@ function wall(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number)
   rect(c, '#887c74', px + 10, py + 8, 1, 4);
 }
 
+/** Is there beach below this stretch of railing, or grass? */
+const overSand = (w: WorldMap, x: number, y: number) =>
+  [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => isSand(w.terrain(x + dx, y + dy))));
+
+/** Railing on the edge of the wall that holds the promenade. */
+function railing(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {
+  const joins = (dx: number, dy: number) => w.terrain(x + dx, y + dy) === Terrain.Railing;
+  // Top of the wall, up to the railing, on the sides where there is a street
+  for (const dy of [-1, 1])
+    for (const dx of [-1, 1]) {
+      if (![[dx, 0], [0, dy], [dx, dy]].some(([ox, oy]) => isStreet(w.terrain(x + ox, y + oy)))) continue;
+      const [qx, qy] = [px + (dx < 0 ? 0 : 8), py + (dy < 0 ? 0 : 8)];
+      rect(c, '#b8b0a4', qx, qy, 8, 8);
+      rect(c, '#a09488', qx + Math.floor(hash(x, y, dx + dy + 60) * 5), qy + 4, 3, 1);
+    }
+  const [west, east, north, south] = [joins(-1, 0), joins(1, 0), joins(0, -1), joins(0, 1)];
+  const [steel, dark, light] = ['#a4acbc', '#5c6474', '#e8ecf4'];
+  if (north || south) {
+    const [y0, y1] = [north ? 0 : 3, south ? TILE : 13];
+    rect(c, 'rgba(40,40,72,.22)', px + 10, py + y0, 2, y1 - y0);
+    rect(c, dark, px + 6, py + y0, 4, y1 - y0);
+    rect(c, steel, px + 7, py + y0, 2, y1 - y0);
+    rect(c, light, px + 7, py + y0, 1, y1 - y0);
+  }
+  if (west || east) {
+    const [x0, x1] = [west ? 0 : 6, east ? TILE : 10];
+    rect(c, 'rgba(40,40,72,.22)', px + x0, py + 13, x1 - x0, 2);
+    for (const bar of [6, 9]) rect(c, steel, px + x0, py + bar, x1 - x0, 1);
+    rect(c, dark, px + x0, py + 4, x1 - x0, 1);
+    rect(c, light, px + x0, py + 2, x1 - x0, 1);
+    rect(c, steel, px + x0, py + 3, x1 - x0, 1);
+  }
+  // Post
+  rect(c, dark, px + 6, py + 2, 4, 11);
+  rect(c, steel, px + 7, py + 2, 2, 10);
+  rect(c, light, px + 7, py + 2, 1, 10);
+}
+
 /** Island whose street end has its curved pavement crossing this cell. */
 const curbAt = (w: WorldMap, x: number, y: number) => {
   const t = w.terrain(x, y);
@@ -376,8 +421,12 @@ const SPECIAL: Partial<Record<BuildingKind, Palette>> = {
 
 /** Buildings with their own drawing, instead of the generic roof and façade. */
 const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
-  church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross, hoguera: drawHogueraBase,
+  church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross, hoguera: drawHogueraBase, beachbar: drawBeachBar, table: drawTable,
+  tabanu: drawTabanu, parasol: drawParasol,
 };
+
+/** Too small or thin to cast a shadow on the next tile. */
+const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'table', 'parasol']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
@@ -452,6 +501,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   if (round) curb(c, w, round, x, y, px, py);
   else edges(c, w, t, x, y, px, py, frame);
   if (t === Terrain.Wall) wall(c, w, x, y, px, py);
+  if (t === Terrain.Railing) railing(c, w, x, y, px, py);
   islands(c, w, x, y, px, py);
 
   const index = w.buildingIndex(x, y);
@@ -474,7 +524,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   }
   // Shadow a building casts to the east.
   const west = w.data.buildings[w.buildingIndex(x - 1, y)];
-  if (west && west.kind !== 'cross' && west.kind !== 'hoguera') rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
+  if (west && !SLIGHT.has(west.kind)) rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
 }
 
 export const isAnimated = (t: Terrain) => t === Terrain.Sea || t === Terrain.Pool;

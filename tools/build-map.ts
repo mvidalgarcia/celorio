@@ -519,12 +519,26 @@ for (const pin of config.pinned) {
   buildings.push({ id: pin.id, kind: pin.kind ?? kindOf(shape.tags, pin.wide * pin.high), roof: ortho.roofs[pin.id] ?? 'tile', x: x0, y: y0, rows });
 }
 
-for (const { kind, lat, lon, wide, high } of config.added) {
+/** Runs over the tiles of a rectangle set in the configuration. */
+function eachTileOf(r: { lat: number; lon: number; wide: number; high: number }, run: (x: number, y: number, dx: number, dy: number) => void) {
+  const [x0, y0] = project(r.lat, r.lon).map(Math.floor);
+  eachCell({ x0, y0, x1: x0 + r.wide, y1: y0 + r.high }, (x, y) => run(x, y, x - x0, y - y0));
+}
+for (const terrace of config.terraces)
+  eachTileOf(terrace, (x, y) => {
+    if (!isStreet(grid[y][x]) && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.Square;
+  });
+
+for (const { kind, lat, lon, wide, high, pavement = 0 } of config.added) {
   const [x0, y0] = project(lat, lon).map(Math.floor);
   eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
+    occupied.set(`${x},${y}`, -1);
+    if (kind === 'table' || kind === 'parasol') return; // stands on the paving
     if (kind !== 'hoguera' && isStreet(grid[y][x])) throw new Error(`The ${kind} at ${x0},${y0} covers a street`);
     grid[y][x] = Terrain.Grass;
-    occupied.set(`${x},${y}`, -1);
+  });
+  eachCell({ x0, y0: y0 + high, x1: x0 + wide, y1: y0 + high + pavement }, (x, y) => {
+    if (natural.has(grid[y][x])) grid[y][x] = Terrain.Square;
   });
   buildings.push({ id: 0, kind, roof: 'slate', x: x0, y: y0, rows: Array<string>(high).fill('#'.repeat(wide)) });
 }
@@ -633,6 +647,31 @@ for (const island of islands) {
   }
 }
 
+// ---------- Promenade over the beach ----------
+
+const lawn = new Set<string>(); // too narrow for bushes
+for (const verge of config.verges)
+  eachTileOf(verge, (x, y, dx) => {
+    grid[y][x] = dx % verge.every === 0 ? Terrain.Square : Terrain.Grass;
+    lawn.add(`${x},${y}`);
+  });
+const stairs = new Set<string>();
+for (const flight of config.stairs) {
+  eachTileOf(flight, (x, y, dx, dy) => {
+    grid[y][x] = Terrain.Steps;
+    stairs.add(`${x},${y}`);
+    if (dy < flight.high - 1) return;
+    for (let i = 1; i <= flight.landing; i++) for (const lx of dx ? [x] : [x - 1, x]) grid[y + i][lx] = Terrain.Square;
+  });
+}
+const beforeRailings = grid.map((r) => [...r]);
+for (const area of config.railed)
+  eachTileOf(area, (x, y) => {
+    if (!isSand(grid[y][x]) && !natural.has(grid[y][x])) return;
+    const square = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => beforeRailings[y + dy]?.[x + dx] === Terrain.Square));
+    if (square || stairs.has(`${x - 1},${y}`) || stairs.has(`${x + 1},${y}`)) grid[y][x] = Terrain.Railing;
+  });
+
 // ---------- Trees and bushes ----------
 
 // What the aerial photo shows shifts along with the streets and is planted wherever it fits.
@@ -656,7 +695,7 @@ for (const [from, to] of config.hedges) {
     for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) planted.set(`${x},${y}`, 'h');
 }
 const bare = grid.map((r) => [...r]);
-const plantable = (x: number, y: number) => inside(x, y) && natural.has(bare[y][x]) && !occupied.has(`${x},${y}`);
+const plantable = (x: number, y: number) => inside(x, y) && natural.has(bare[y][x]) && !occupied.has(`${x},${y}`) && !lawn.has(`${x},${y}`);
 /** On the cliffs, the wind only allows scrub. */
 const CLIFF = new Set<string>([Terrain.Sea, Terrain.WetSand, Terrain.Rock]);
 function nearCliff(x: number, y: number): boolean {
