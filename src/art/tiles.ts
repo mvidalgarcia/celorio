@@ -1,6 +1,10 @@
 /** Draws the map as original pixel art, cell by cell. */
 import { drawChurch } from './church.ts';
-import { doorOf, insideIsland, isStreet, Terrain, type BuildingKind, type WorldMap } from '../core/map.ts';
+import { drawCross } from './cross.ts';
+import { drawKiosk } from './kiosk.ts';
+import { drawMarket } from './market.ts';
+import { drawPumping } from './pumping.ts';
+import { doorOf, insideIsland, isStreet, Terrain, type BuildingKind, type Island, type WorldMap } from '../core/map.ts';
 
 export const TILE = 16;
 
@@ -20,7 +24,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, r: 3, g: 4, m: 4, b: 4, T: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, i: 8, c: 8,
 };
 
 function base(t: Terrain): string {
@@ -33,6 +37,7 @@ function base(t: Terrain): string {
     case Terrain.Pool: return '#58c8e8';
     case Terrain.Pitch: return '#d08860';
     case Terrain.Island:
+    case Terrain.Bulb:
     case Terrain.Asphalt: return '#a8a8b4';
     case Terrain.Paved: return '#dccdb0';
     case Terrain.Path: return '#d8b070';
@@ -151,6 +156,16 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
         if (hash(x, y, 7) > 0.7) rect(c, '#f8d040', px + 9, py + 8, 2, 2); // gorse in bloom
       }
       break;
+    case Terrain.Hedge: {
+      const x0 = is(-1, 0, t) ? 0 : 2;
+      const x1 = is(1, 0, t) ? TILE : 14;
+      const y0 = is(0, -1, t) ? 0 : 3;
+      const y1 = is(0, 1, t) ? TILE : 14;
+      rect(c, '#1c5038', px + x0, py + y0, x1 - x0, y1 - y0);
+      rect(c, '#2c7848', px + x0, py + y0, x1 - x0 - (x1 < TILE ? 2 : 0), y1 - y0 - (y1 < TILE ? 5 : 0));
+      for (let i = 0; i < 4; i++) rect(c, '#48a058', px + 3 + Math.floor(hash(x, y, i) * 8), py + 4 + ((i * 3) % 5) + (y1 === TILE ? i : 0), 3, 1);
+      break;
+    }
     case Terrain.Pool:
       rect(c, '#a0e8f8', px + 3 + frame * 2, py + 5, 5, 1);
       rect(c, '#a0e8f8', px + 8 - frame, py + 11, 4, 1);
@@ -270,6 +285,47 @@ function wall(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number)
   rect(c, '#887c74', px + 10, py + 8, 1, 4);
 }
 
+/** Island whose street end has its curved pavement crossing this cell. */
+const curbAt = (w: WorldMap, x: number, y: number) => {
+  const t = w.terrain(x, y);
+  if (t !== Terrain.Bulb && LAYER[t] !== 4) return undefined;
+  return w.data.islands.find(({ bulb: b, toward }) => {
+    const [dx, dy] = [x + 0.5 - b.x, y + 0.5 - b.y];
+    if (dx * toward.x + dy * toward.y > b.road - 1) return false; // the street comes in here
+    const away = Math.hypot(dx, dy);
+    return away > b.road - 1 && away < b.outer + 1;
+  });
+};
+
+/** Pavement around the round end of a street, pixel by pixel too. */
+function curb(c: Ctx, w: WorldMap, { bulb: b }: Island, x: number, y: number, px: number, py: number) {
+  const dot = 1 / TILE;
+  const bulb = w.terrain(x, y) === Terrain.Bulb;
+  // A garden path that arrives here goes on up to the pavement.
+  const [ax, ay] = [x + 0.5 - b.x, y + 0.5 - b.y];
+  const out = Math.abs(ax) > Math.abs(ay) ? [Math.sign(ax), 0] : [0, Math.sign(ay)];
+  const path = w.terrain(x + out[0], y + out[1]) === Terrain.Paved;
+  if (bulb) {
+    if (path) rect(c, base(Terrain.Paved), px, py, TILE, TILE);
+    else grass(c, x, y, px, py);
+  }
+  for (let v = 0; v < TILE; v++)
+    for (let u = 0; u < TILE; u++) {
+      const [mx, my] = [x + (u + 0.5) * dot - b.x, y + (v + 0.5) * dot - b.y];
+      const away = Math.hypot(mx, my);
+      if (away > b.outer) continue;
+      const joint = Math.floor((Math.atan2(my, mx) * b.outer) / dot) % 12 === 0;
+      const color =
+        away < b.road ? base(Terrain.Asphalt)
+        : away < b.road + dot ? '#8c8478'
+        : away < b.road + 3 * dot ? '#f4ecdc'
+        : away > b.outer - dot && !path ? '#8c8478'
+        : joint ? '#c8b898'
+        : base(Terrain.Paved);
+      rect(c, color, px + u, py + v, 1, 1);
+    }
+}
+
 /** Island drawn pixel by pixel, for a clean curve. */
 function islands(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {
   for (const i of w.data.islands) {
@@ -317,14 +373,20 @@ const SPECIAL: Partial<Record<BuildingKind, Palette>> = {
   hotel: { ...TILES_ROOF, wall: '#f8d888', shade: '#d0a858' },
 };
 
+/** Buildings with their own drawing, instead of the generic roof and façade. */
+const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
+  church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross,
+};
+
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
-  if (b.kind === 'church') {
+  const drawWhole = DRAWN_WHOLE[b.kind];
+  if (drawWhole) {
     c.save();
     c.beginPath();
     c.rect(px, py, TILE, TILE);
     c.clip();
-    drawChurch(c, b, px - (x - b.x) * TILE, py - (y - b.y) * TILE, TILE);
+    drawWhole(c, b, px - (x - b.x) * TILE, py - (y - b.y) * TILE, TILE);
     c.restore();
     return;
   }
@@ -385,7 +447,9 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
 export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number, frame: number) {
   const t = w.terrain(x, y);
   ground(c, w, t, x, y, px, py, frame);
-  edges(c, w, t, x, y, px, py, frame);
+  const round = curbAt(w, x, y);
+  if (round) curb(c, w, round, x, y, px, py);
+  else edges(c, w, t, x, y, px, py, frame);
   if (t === Terrain.Wall) wall(c, w, x, y, px, py);
   islands(c, w, x, y, px, py);
 
@@ -408,7 +472,8 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
     }
   }
   // Shadow a building casts to the east.
-  if (w.buildingIndex(x - 1, y) >= 0) rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
+  const west = w.data.buildings[w.buildingIndex(x - 1, y)];
+  if (west && west.kind !== 'cross') rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
 }
 
 export const isAnimated = (t: Terrain) => t === Terrain.Sea || t === Terrain.Pool;

@@ -84,12 +84,13 @@ class Shared {
     return id;
   }
 
-  join(a: number, b: number) {
+  /** `anyway`: even if they are too far apart. */
+  join(a: number, b: number, anyway = false) {
     const [ra, rb] = [this.root(a), this.root(b)];
     if (ra === rb) return;
     const all = [...this.members.get(ra)!, ...this.members.get(rb)!];
     const values = all.map(this.value);
-    if (Math.max(...values) - Math.min(...values) > this.spread) return;
+    if (!anyway && Math.max(...values) - Math.min(...values) > this.spread) return;
     this.parent.set(rb, ra);
     this.members.set(ra, all);
     this.members.delete(rb);
@@ -121,7 +122,8 @@ function connect(a: Pt, b: Pt, maxJog: number): Pt[] {
   return [...pts, b];
 }
 
-export function straighten(source: number[][], position: (id: number) => Pt, options: Options): Straightened {
+/** `level`: pairs of points whose street has to come out horizontal however much it slants. */
+export function straighten(source: number[][], position: (id: number) => Pt, options: Options, level: [number, number][] = []): Straightened {
   // A closed loop starts where it joins the rest, not at an arbitrary point.
   const shared = (id: number) => source.filter((l) => l.includes(id)).length > 1;
   const input = source.map((ids) => {
@@ -175,6 +177,7 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
     if (short || dy <= dx * 0.7) ys.join(a, b);
     if (short || dx <= dy * 0.7) xs.join(a, b);
   }
+  for (const [a, b] of level) ys.join(a, b, true);
 
   const result: Straightened = { lines: input.map(() => []), loops: [], controls: [] };
   const moved = (id: number): Pt => [xs.get(id), ys.get(id)];

@@ -64,7 +64,7 @@ bump `VERSION`.
 
 It shows your position (press C to copy it) and lets you switch between walking, cycling and rowing, change the speed,
 go through everything, see where you can walk and jump to known places. On the whole map, tap any point to appear there.
-Known places and parking spots for bikes and boats are set in `tools/config.ts`.
+Known places, parking spots for bikes and boats, buildings pinned to an exact spot, landmarks missing from OpenStreetMap, garden hedges and rocks with seagulls are set in `tools/config.ts`.
 
 ### Growing the map
 

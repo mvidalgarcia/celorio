@@ -9,6 +9,8 @@ export const Terrain = {
   Meadow: 'm',
   Scrub: 'b',
   Wood: 'T',
+  /** Trimmed hedge between two gardens. */
+  Hedge: 'h',
   Rock: 'r',
   /** Loose rock on the sand. */
   Boulder: 'R',
@@ -24,13 +26,15 @@ export const Terrain = {
   Parking: 'K',
   /** Planted island in the middle of the road. */
   Island: 'i',
+  /** Round end of a street, with the pavement that surrounds it. */
+  Bulb: 'c',
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross';
 
 export type Building = {
-  /** Way or relation id in OpenStreetMap. */
+  /** Way or relation id in OpenStreetMap; 0 if it is not there. */
   id: number;
   kind: BuildingKind;
   /** Roof material according to the aerial photo. */
@@ -51,6 +55,8 @@ export type Island = {
   length: number;
   /** Which way the tip points. */
   toward: { x: number; y: number };
+  /** Round end of the street around it: radius of the roadway and of the pavement's outer edge. */
+  bulb: { x: number; y: number; road: number; outer: number };
 };
 
 /** Is the point inside the teardrop, shrunk by `inset` tiles all around? */
@@ -81,6 +87,8 @@ export type MapData = {
   islands: Island[];
   /** Where bikes and boats are waiting. */
   vehicles: { kind: VehicleKind; x: number; y: number }[];
+  /** A tile of each rock where seagulls live. */
+  gulls: { x: number; y: number }[];
   /** Known places, for the debug panel. */
   places: { name: string; x: number; y: number }[];
 };
@@ -92,6 +100,7 @@ const STREETS = new Set<string>([
   Terrain.Steps,
   Terrain.Square,
   Terrain.Parking,
+  Terrain.Bulb,
 ]);
 
 export const isStreet = (t: string) => STREETS.has(t);
@@ -133,6 +142,21 @@ export class WorldMap {
     const cx = Math.min(Math.max(x, 0), this.data.width - 1);
     const cy = Math.min(Math.max(y, 0), this.data.height - 1);
     return this.data.terrain[cy][cx] as Terrain;
+  }
+
+  /** Tiles of the same terrain connected to this one, itself first. */
+  patch(x: number, y: number): { x: number; y: number }[] {
+    const cells = [{ x, y }];
+    const seen = new Set([y * this.data.width + x]);
+    for (const c of cells)
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const [nx, ny] = [c.x + dx, c.y + dy];
+        const key = ny * this.data.width + nx;
+        if (!this.inside(nx, ny) || seen.has(key) || this.terrain(nx, ny) !== this.terrain(x, y)) continue;
+        seen.add(key);
+        cells.push({ x: nx, y: ny });
+      }
+    return cells;
   }
 
   /** Index into `data.buildings`, or -1. */

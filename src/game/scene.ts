@@ -9,7 +9,9 @@ import { ActorView, FleetView } from './actor-view.ts';
 import { DebugMap } from './debug-map.ts';
 import { DebugPanel } from './debug-panel.ts';
 import { FriendsPanel } from './friends-panel.ts';
+import { FumesView } from './fumes-view.ts';
 import { Ground } from './ground.ts';
+import { GullsView } from './gulls-view.ts';
 import type { Input } from './input.ts';
 import { Net } from './net.ts';
 import { Others } from './others.ts';
@@ -22,6 +24,8 @@ const VIEW_TILES = 16;
 export class WorldScene extends Phaser.Scene {
   private readonly controls: Input;
   private ground!: Ground;
+  private fumes!: FumesView;
+  private gulls!: GullsView;
   private player!: Actor;
   private playerView!: ActorView;
   private fleetView!: FleetView;
@@ -40,6 +44,8 @@ export class WorldScene extends Phaser.Scene {
     const world = new WorldMap(data);
     const { spawn } = data;
     this.ground = new Ground(this, world);
+    this.fumes = new FumesView(this, world);
+    this.gulls = new GullsView(this, world);
     this.player = new Actor(world, spawn.x, spawn.y);
     this.playerView = new ActorView(this, this.player);
     const fleet = new Fleet(world);
@@ -77,6 +83,8 @@ export class WorldScene extends Phaser.Scene {
     this.follow();
     const view = this.view();
     this.ground.update(view, time);
+    this.fumes.update(view, time);
+    this.gulls.update(view, time);
     this.debugPanel.update(view);
     this.others.placeNames(view, this.cameras.main.zoom);
   }

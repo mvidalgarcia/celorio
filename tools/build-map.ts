@@ -60,6 +60,7 @@ const straight = straighten(
   roads.map((w) => w.nodes.filter((id) => original.has(id))),
   (id) => original.get(id)!,
   STREETS,
+  config.level,
 );
 // Everything else follows the streets: beach, walls, houses...
 const drag = dragBy(straight.controls);
@@ -302,11 +303,7 @@ roads
 
 // The loop at the end of a street is a paved bulb with a planted island and its tree in the middle.
 const islands: Island[] = [];
-for (const { line, ring } of straight.loops) {
-  const tile = roadTile(roads[line].tags!);
-  const pts = hull(ring.map(([x, y]): Pt => [x + 0.5, y + 0.5]));
-  fill({ id: 0, tags: {}, rings: [pts], nodes: [] }, tile);
-  stroke(pts, 3, (x, y) => (grid[y][x] = tile));
+for (const { ring } of straight.loops) {
   // In the middle, a teardrop island with its tip towards the entrance.
   const lane = hull(ring.slice(1, -2).map(([x, y]): Pt => [x + 0.5, y + 0.5]));
   const box = bbox(lane);
@@ -315,9 +312,11 @@ for (const { line, ring } of straight.loops) {
   const toward = Math.abs(ex) >= Math.abs(ey) ? { x: Math.sign(ex), y: 0 } : { x: 0, y: Math.sign(ey) };
   const [radius, length] = [2, 5.5];
   const back = (length - radius) / 2; // centres the whole shape, not the circle
-  const island: Island = { x: mx - toward.x * back, y: my - toward.y * back, radius, length, toward };
+  const bulb = { x: mx, y: my, road: 7, outer: 8.25 };
+  const island: Island = { x: mx - toward.x * back, y: my - toward.y * back, radius, length, toward, bulb };
   islands.push(island);
-  eachCell({ x0: Math.floor(mx - 8), y0: Math.floor(my - 8), x1: Math.ceil(mx + 8), y1: Math.ceil(my + 8) }, (x, y) => {
+  eachCell({ x0: Math.floor(mx - 9), y0: Math.floor(my - 9), x1: Math.ceil(mx + 9), y1: Math.ceil(my + 9) }, (x, y) => {
+    if (!isStreet(grid[y][x]) && Math.hypot(x + 0.5 - mx, y + 0.5 - my) <= bulb.outer) grid[y][x] = Terrain.Bulb;
     let covered = 0;
     for (let i = 0; i < 16; i++) if (insideIsland(island, x + ((i % 4) + 0.5) / 4, y + (Math.floor(i / 4) + 0.5) / 4)) covered++;
     if (covered >= 5) grid[y][x] = Terrain.Island;
@@ -352,7 +351,7 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
   }
   const street = around.filter((t) => isStreet(t) && t !== Terrain.Path);
   if (street.length && around.includes(Terrain.Sand)) grid[y][x] = Terrain.Sand;
-  else if (street.length >= 6) grid[y][x] = street[0];
+  else if (street.length >= 6 && !street.includes(Terrain.Bulb)) grid[y][x] = street[0];
 });
 
 // ---------- Buildings ----------
@@ -361,6 +360,7 @@ function kindOf(tags: Tags, tiles: number): BuildingKind {
   if (tags.building === 'monastery') return 'convent';
   if (tags.building === 'church') return 'church';
   if (tags.tourism === 'hotel') return 'hotel';
+  if (tags.pipeline === 'substation') return 'pumping';
   return tiles * metersPerTile ** 2 < 30 ? 'shed' : 'house';
 }
 
@@ -402,9 +402,19 @@ for (const block of blocks) {
 
 /** How many tiles a building may shift to avoid sitting on a street or another house. */
 const REACH = 7;
+const SIDES: Pt[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const occupied = new Map<string, number>(); // cell -> block
 const buildings: Building[] = [];
 type Cell = { x: number; y: number; shape: Shape };
+
+function area(ring: Pt[]): number {
+  let twice = 0;
+  for (let i = 1; i < ring.length; i++) twice += ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1];
+  return Math.abs(twice) / 2;
+}
+/** Small and medium houses of the estate; the large ones already fill their plot. */
+const isRoomy = (block: Shape[]) =>
+  block.some((s) => s.tags['addr:street'] === config.roomy.street) && block.every((s) => area(s.rings[0]) < config.roomy.below);
 
 function rasterize(block: Shape[], angle: number): Cell[] {
   const all = block.flatMap((s) => s.rings.flat());
@@ -412,7 +422,11 @@ function rasterize(block: Shape[], angle: number): Cell[] {
   const cx = (box.x0 + box.x1) / 2;
   const cy = (box.y0 + box.y1) / 2;
   const [s, c] = [Math.sin(-angle), Math.cos(-angle)];
-  const turn = ([x, y]: Pt): Pt => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
+  const grow = isRoomy(block) ? config.roomy : { wide: 1, high: 1 };
+  const turn = ([x, y]: Pt): Pt => [
+    cx + ((x - cx) * c - (y - cy) * s) * grow.wide,
+    cy + ((x - cx) * s + (y - cy) * c) * grow.high,
+  ];
   const turned = block.map((shape) => ({ shape, rings: shape.rings.map((r) => r.map(turn)) }));
   // The church sits inside the convent: small buildings take priority.
   turned.sort((a, b) => a.shape.rings.flat().length - b.shape.rings.flat().length);
@@ -455,6 +469,7 @@ function tidy(cells: Spot[], isFree: (x: number, y: number) => boolean): Spot[] 
 function place(block: Shape[], blockId: number) {
   const blocked = (x: number, y: number) =>
     inside(x, y) && (isStreet(grid[y][x]) || isSand(grid[y][x]) || grid[y][x] === Terrain.Sea || occupied.has(`${x},${y}`));
+  const roomy = isRoomy(block);
   let best = { cost: Infinity, cells: [] as Cell[] };
   // Align it to the grid and, if it lands on a street or another house, nudge it.
   for (const angle of [tilt(block), 0]) {
@@ -464,6 +479,7 @@ function place(block: Shape[], blockId: number) {
         let cost = (Math.abs(dx) + Math.abs(dy)) * 0.6 + (angle ? 0 : cells.length * 0.15);
         for (const c of cells) {
           if (blocked(c.x + dx, c.y + dy)) cost += 3;
+          else if (roomy && SIDES.some(([sx, sy]) => blocked(c.x + dx + sx, c.y + dy + sy))) cost += 1; // leaves a gap
           else if (occupied.has(`${c.x + dx + 1},${c.y + dy}`) || occupied.has(`${c.x + dx - 1},${c.y + dy}`)) cost += 0.3;
         }
         if (cost < best.cost) best = { cost, cells: cells.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy })) };
@@ -488,6 +504,31 @@ function place(block: Shape[], blockId: number) {
   }
 }
 
+// Pinned buildings go first, so the rest make room for them, with a pavement on the south and east sides if they have one.
+for (const pin of config.pinned) {
+  const at = blocks.findIndex((b) => b.some((s) => s.id === pin.id));
+  if (at < 0) throw new Error(`Pinned building ${pin.id} is not in the OSM data`);
+  const [shape] = blocks.splice(at, 1)[0];
+  const [px, py] = project(pin.lat, pin.lon).map(Math.floor);
+  const [x0, y0] = [px - pin.wide, py - pin.high];
+  eachCell({ x0, y0, x1: px + 2, y1: py + 2 }, (x, y) => {
+    if (x < px && y < py) occupied.set(`${x},${y}`, -1);
+    else if (pin.pavement && (natural.has(grid[y][x]) || grid[y][x] === Terrain.Wall)) grid[y][x] = Terrain.Paved;
+  });
+  const rows = Array<string>(pin.high).fill('#'.repeat(pin.wide));
+  buildings.push({ id: pin.id, kind: pin.kind ?? kindOf(shape.tags, pin.wide * pin.high), roof: ortho.roofs[pin.id] ?? 'tile', x: x0, y: y0, rows });
+}
+
+for (const { kind, lat, lon, wide, high } of config.added) {
+  const [x0, y0] = project(lat, lon).map(Math.floor);
+  eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
+    if (isStreet(grid[y][x])) throw new Error(`The ${kind} at ${x0},${y0} covers a street`);
+    grid[y][x] = Terrain.Grass;
+    occupied.set(`${x},${y}`, -1);
+  });
+  buildings.push({ id: 0, kind, roof: 'slate', x: x0, y: y0, rows: Array<string>(high).fill('#'.repeat(wide)) });
+}
+
 const size = (b: Shape[]) => rasterize(b, 0).length;
 blocks
   .map((b) => ({ b, n: size(b) }))
@@ -507,11 +548,39 @@ for (const b of buildings.filter((o) => o.kind === 'church')) {
       if (grid[y]?.[x] === Terrain.Grass && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.Square;
 }
 
+// The church square is paved from the street on one side to the church and convent on the other.
+const beforePaving = grid.map((r) => [...r]);
+const monumental = new Set(
+  buildings
+    .filter((b) => b.kind === 'church' || b.kind === 'convent')
+    .flatMap((b) => b.rows.flatMap((row, dy) => [...row].flatMap((c, dx) => (c === '#' ? [`${b.x + dx},${b.y + dy}`] : [])))),
+);
+const churchSquare = new Set<string>();
+eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
+  if (grid[y][x] === Terrain.Square && SIDES.some(([dx, dy]) => monumental.has(`${x + dx},${y + dy}`))) churchSquare.add(`${x},${y}`);
+});
+for (const key of churchSquare) {
+  const [x, y] = key.split(',').map(Number);
+  for (const [dx, dy] of SIDES) if (grid[y + dy]?.[x + dx] === Terrain.Square) churchSquare.add(`${x + dx},${y + dy}`);
+}
+for (const key of churchSquare) {
+  const [x, y] = key.split(',').map(Number);
+  for (const dx of [-1, 1]) {
+    let gap = 1;
+    while (gap <= 10 && natural.has(beforePaving[y][x + dx * gap]) && !occupied.has(`${x + dx * gap},${y}`)) gap++;
+    const end = x + dx * gap;
+    if (gap > 10 || !(monumental.has(`${end},${y}`) || isStreet(beforePaving[y][end] ?? ''))) continue;
+    for (let i = 1; i < gap; i++) grid[y][x + dx * i] = Terrain.Square;
+  }
+}
+
 // ---------- Garden paths ----------
 
 /** From the doorstep to the nearest street, around houses and with as few corners as possible. */
-function pathToStreet(start: Spot): Spot[] | null {
+function pathToStreet(start: Spot, others: Set<string>, wanted: (end: Spot) => boolean): Spot[] | null {
   const TURN = 6;
+  const ELSEWHERE = 15; // houses prefer the cul-de-sac to a street that merely passes by
+  const SHARE = 30; // each house has its own path, unless it is a long way round
   const steps = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   type Node = Spot & { cost: number; dir: number; from: Node | null };
   const open: Node[] = [{ ...start, cost: 0, dir: 0, from: null }];
@@ -533,7 +602,9 @@ function pathToStreet(start: Spot): Spot[] | null {
       const [x, y] = [node.x + dx, node.y + dy];
       if (!inside(x, y) || occupied.has(`${x},${y}`)) return;
       if (!isStreet(grid[y][x]) && !natural.has(grid[y][x])) return;
-      open.push({ x, y, dir, from: node, cost: node.cost + 1 + (dir === node.dir ? 0 : TURN) });
+      const share = others.has(`${x},${y}`) ? SHARE : SIDES.some(([sx, sy]) => others.has(`${x + sx},${y + sy}`)) ? 3 : 0;
+      const away = isStreet(grid[y][x]) && !wanted({ x, y }) ? ELSEWHERE : 0;
+      open.push({ x, y, dir, from: node, cost: node.cost + 1 + share + away + (dir === node.dir ? 0 : TURN) });
     });
   }
   return null;
@@ -546,13 +617,15 @@ for (const island of islands) {
     .filter((d) => inside(d.x, d.y) && natural.has(grid[d.y][d.x]) && !occupied.has(`${d.x},${d.y}`))
     .map((door) => ({ door, away: Math.hypot(door.x - island.x, door.y - island.y) }))
     .filter((d) => d.away < 42)
+    // Those on the side the street comes from have it at the door already.
+    .filter(({ door }) => (door.x - island.x) * island.toward.x + (door.y - island.y) * island.toward.y < island.bulb.road)
     .sort((a, b) => a.away - b.away);
   const own = new Set<string>();
   for (const { door } of near) {
-    const path = pathToStreet(door);
-    if (!path) continue;
-    const [end, ...rest] = path;
-    if (Math.hypot(end.x - island.x, end.y - island.y) > 14 && !own.has(`${end.x},${end.y}`)) continue;
+    const wanted = (end: Spot) => Math.hypot(end.x - island.x, end.y - island.y) <= 14 || own.has(`${end.x},${end.y}`);
+    const path = pathToStreet(door, own, wanted);
+    if (!path || !wanted(path[0])) continue;
+    const rest = path.slice(1);
     for (const p of rest) {
       grid[p.y][p.x] = Terrain.Paved;
       own.add(`${p.x},${p.y}`);
@@ -577,6 +650,11 @@ ortho.vegetation.forEach((row, j) =>
     else if (planted.get(key) !== 'T') planted.set(key, plant);
   }),
 );
+for (const [from, to] of config.hedges) {
+  const [a, b] = [from, to].map(([lat, lon]) => project(lat, lon).map(Math.floor));
+  for (let y = Math.min(a[1], b[1]); y <= Math.max(a[1], b[1]); y++)
+    for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) planted.set(`${x},${y}`, 'h');
+}
 const bare = grid.map((r) => [...r]);
 const plantable = (x: number, y: number) => inside(x, y) && natural.has(bare[y][x]) && !occupied.has(`${x},${y}`);
 /** On the cliffs, the wind only allows scrub. */
@@ -607,6 +685,10 @@ for (let y = 0; y < height; y += 2)
       for (const [cx, cy] of free)
         if (planted.has(`${cx},${cy}`) && grid[cy][cx] !== Terrain.Wood) grid[cy][cx] = Terrain.Scrub;
   }
+for (const [key, plant] of planted) {
+  const [x, y] = key.split(',').map(Number);
+  if (plant === 'h' && plantable(x, y)) grid[y][x] = Terrain.Hedge;
+}
 
 // ---------- Starting point ----------
 
@@ -648,6 +730,8 @@ const shore = areas[0]
   .flatMap(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]): Pt => [x + dx, y + dy]))
   .filter(([x, y]) => inside(x, y) && grid[y][x] === Terrain.Sea);
 const places = config.places.map((p) => ({ name: p.name, ...closest(areas[0], p) }));
+const rockTiles = grid.flatMap((row, y) => row.flatMap((t, x): Pt[] => (t === Terrain.Rock ? [[x, y]] : [])));
+const gulls = config.gulls.map((g) => closest(rockTiles, g));
 const vehicles = config.vehicles.map((v) => ({ kind: v.kind, ...closest(v.kind === 'boat' ? shore : areas[0], v) }));
 
 const head = {
@@ -661,7 +745,7 @@ const head = {
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"vehicles":${list(vehicles)},\n"places":${list(places)}}\n`,
+  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);
