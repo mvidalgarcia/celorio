@@ -1,6 +1,6 @@
 /** Turns data/osm.json into the game's tile grid (src/map.json). */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Island } from '../src/core/map.ts';
+import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
@@ -56,14 +56,29 @@ const METERS: Record<string, number> = {
 const roads = [...ways.values()].filter(
   (w) => w.tags && w.tags.highway in METERS && w.tags.area !== 'yes' && w.tags.surface !== 'sand',
 );
-const straight = straighten(
-  roads.map((w) => w.nodes.filter((id) => original.has(id))),
-  (id) => original.get(id)!,
-  STREETS,
-  config.level,
+const roadNodes = roads.map((w) => w.nodes.filter((id) => original.has(id)));
+const real = (id: number) => original.get(id)!;
+const upright = config.upright.map(({ lon, nodes }) => ({ x: Math.floor(project(bounds.north, lon)[0]), nodes }));
+const straight = straighten(roadNodes, real, STREETS, config.level, upright);
+const shifted = config.shifted.flatMap(({ east, points }) =>
+  points.map(([lat, lon]) => {
+    const [x, y] = project(lat, lon);
+    return { from: [x, y] as Pt, to: [x + east, y] as Pt };
+  }),
 );
 // Everything else follows the streets: beach, walls, houses...
-const drag = dragBy(straight.controls);
+const near = dragBy([...straight.controls, ...shifted]);
+// ...but the streets and houses moved by hand only drag along what is close to them.
+const usual = straighten(roadNodes, real, STREETS, config.level).controls;
+const far = dragBy(usual);
+const byHand = [...straight.controls.filter(({ to }, i) => Math.hypot(to[0] - usual[i].to[0], to[1] - usual[i].to[1]) > 1), ...shifted];
+const REACHED = { fully: 12, partly: 24 };
+function drag(p: Pt): Pt {
+  const away = Math.min(...byHand.map(({ from }) => Math.hypot(from[0] - p[0], from[1] - p[1])));
+  const part = Math.min(1, Math.max(0, (REACHED.partly - away) / (REACHED.partly - REACHED.fully)));
+  const [a, b] = [near(p), far(p)];
+  return [b[0] + (a[0] - b[0]) * part, b[1] + (a[1] - b[1]) * part];
+}
 const nodes = new Map<number, Pt>();
 for (const [id, p] of original) {
   const [dx, dy] = drag(p);
@@ -71,6 +86,13 @@ for (const [id, p] of original) {
 }
 const points = (ids: number[]) => ids.map((id) => nodes.get(id)).filter((p): p is Pt => !!p);
 const isClosed = (ids: number[]) => ids.length > 3 && ids[0] === ids.at(-1);
+
+/** Where the outline of something ends up if it moves as a whole, undistorted. */
+function carried(ids: number[]): Pt[] {
+  const pts = ids.map((id) => original.get(id)).filter((p): p is Pt => !!p);
+  const [dx, dy] = drag([0, 1].map((k) => pts.reduce((n, p) => n + p[k], 0) / pts.length) as Pt);
+  return pts.map(([x, y]) => [x + dx, y + dy]);
+}
 
 /** Joins loose segments into closed rings. */
 function joinRings(parts: number[][]): number[][] {
@@ -96,7 +118,7 @@ const lines: { tags: Tags; pts: Pt[]; ids: number[] }[] = [];
 for (const e of elements) {
   if (e.type === 'way' && e.tags) {
     lines.push({ tags: e.tags, pts: points(e.nodes), ids: e.nodes.filter((id) => nodes.has(id)) });
-    if (isClosed(e.nodes)) shapes.push({ id: e.id, tags: e.tags, rings: [points(e.nodes)], nodes: e.nodes });
+    if (isClosed(e.nodes)) shapes.push({ id: e.id, tags: e.tags, rings: [e.tags.leisure === 'swimming_pool' ? carried(e.nodes) : points(e.nodes)], nodes: e.nodes });
   } else if (e.type === 'relation') {
     const rings = joinRings(e.members.flatMap((m) => (m.type === 'way' && ways.has(m.ref) ? [ways.get(m.ref)!.nodes] : [])));
     shapes.push({ id: e.id, tags: e.tags, rings: rings.map(points), nodes: rings.flat() });
@@ -224,8 +246,9 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
   if (sea[y][x]) grid[y][x] = Terrain.Sea;
 });
 
+const replaced = new Set(config.layouts.flatMap((l) => l.instead));
 const fillWhere = (key: string, value: string, tile: Parameters<typeof fill>[1]) =>
-  shapes.filter((s) => s.tags[key] === value).forEach((s) => fill(s, tile));
+  shapes.filter((s) => s.tags[key] === value && !replaced.has(s.id)).forEach((s) => fill(s, tile));
 const onLand = (tile: string) => (x: number, y: number) => (sea[y][x] ? Terrain.Sea : tile);
 
 fillWhere('landuse', 'meadow', Terrain.Meadow);
@@ -284,7 +307,8 @@ for (const s of shapes) if (s.tags.highway && s.tags.area === 'yes') fill(s, Ter
 
 // Narrow ones first, so the main street wins at crossings.
 roads
-  .map((w, i) => ({ tags: w.tags!, parts: straight.lines[i] }))
+  .map((w, i) => ({ id: w.id, tags: w.tags!, parts: straight.lines[i] }))
+  .filter(({ id }) => !replaced.has(id))
   .sort((a, b) => METERS[a.tags.highway] - METERS[b.tags.highway])
   .forEach(({ tags, parts }) => {
     const tile = roadTile(tags);
@@ -353,6 +377,21 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
   if (street.length && around.includes(Terrain.Sand)) grid[y][x] = Terrain.Sand;
   else if (street.length >= 6 && !street.includes(Terrain.Bulb)) grid[y][x] = street[0];
 });
+
+// ---------- Places laid out by hand ----------
+
+const lawn = new Set<string>(); // only the trees set by hand, no bushes
+const courts: Court[] = [];
+for (const { lat, lon, parts } of config.layouts) {
+  const [x0, y0] = project(lat, lon).map(Math.floor);
+  for (const [tile, dx, dy, wide, high] of parts) {
+    if (tile === Terrain.Pitch) courts.push({ x: x0 + dx, y: y0 + dy, wide, high });
+    eachCell({ x0: x0 + dx, y0: y0 + dy, x1: x0 + dx + wide, y1: y0 + dy + high }, (x, y) => {
+      grid[y][x] = tile;
+      if (natural.has(tile)) lawn.add(`${x},${y}`);
+    });
+  }
+}
 
 // ---------- Buildings ----------
 
@@ -468,7 +507,7 @@ function tidy(cells: Spot[], isFree: (x: number, y: number) => boolean): Spot[] 
 
 function place(block: Shape[], blockId: number) {
   const blocked = (x: number, y: number) =>
-    inside(x, y) && (isStreet(grid[y][x]) || isSand(grid[y][x]) || grid[y][x] === Terrain.Sea || occupied.has(`${x},${y}`));
+    inside(x, y) && (isWalkableTerrain(grid[y][x]) || grid[y][x] === Terrain.Sea || lawn.has(`${x},${y}`) || occupied.has(`${x},${y}`));
   const roomy = isRoomy(block);
   let best = { cost: Infinity, cells: [] as Cell[] };
   // Align it to the grid and, if it lands on a street or another house, nudge it.
@@ -533,7 +572,7 @@ for (const { kind, lat, lon, wide, high, pavement = 0 } of config.added) {
   const [x0, y0] = project(lat, lon).map(Math.floor);
   eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
     occupied.set(`${x},${y}`, -1);
-    if (kind === 'table' || kind === 'parasol') return; // stands on the paving
+    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall'].includes(kind)) return; // stands on what is there
     if (kind !== 'hoguera' && isStreet(grid[y][x])) throw new Error(`The ${kind} at ${x0},${y0} covers a street`);
     grid[y][x] = Terrain.Grass;
   });
@@ -560,6 +599,23 @@ for (const b of buildings.filter((o) => o.kind === 'church')) {
   for (let y = top; y <= top + depth; y++)
     for (const x of columns)
       if (grid[y]?.[x] === Terrain.Grass && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.Square;
+}
+
+// Paving on the north and west of a building, up to the streets around it.
+for (const id of config.aprons) {
+  const b = buildings.find((o) => o.id === id);
+  if (!b) throw new Error(`The building ${id}, with paving around it, is not on the map`);
+  const [right, bottom] = [b.x + b.rows[0].length, b.y + b.rows.length];
+  const open = (x: number, y: number) =>
+    inside(x, y) && x < right && y < bottom && !occupied.has(`${x},${y}`) && (natural.has(grid[y][x]) || grid[y][x] === Terrain.Wall);
+  const pending: Pt[] = b.rows.map((row, dy): Pt => [b.x + row.indexOf('#') - 1, b.y + dy]);
+  for (let dx = 0; dx < b.rows[0].length; dx++) pending.push([b.x + dx, b.y + b.rows.findIndex((row) => row[dx] === '#') - 1]);
+  while (pending.length) {
+    const [x, y] = pending.pop()!;
+    if (!open(x, y)) continue;
+    grid[y][x] = Terrain.Square;
+    for (const [dx, dy] of SIDES) pending.push([x + dx, y + dy]);
+  }
 }
 
 // The church square is paved from the street on one side to the church and convent on the other.
@@ -649,7 +705,6 @@ for (const island of islands) {
 
 // ---------- Promenade over the beach ----------
 
-const lawn = new Set<string>(); // too narrow for bushes
 for (const verge of config.verges)
   eachTileOf(verge, (x, y, dx) => {
     grid[y][x] = dx % verge.every === 0 ? Terrain.Square : Terrain.Grass;
@@ -785,7 +840,7 @@ const head = {
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
+  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);

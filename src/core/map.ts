@@ -16,6 +16,8 @@ export const Terrain = {
   Boulder: 'R',
   Pool: 'o',
   Pitch: 'x',
+  /** Soft floor of a playground. */
+  Rubber: 'u',
   Cemetery: '+',
   Wall: '#',
   /** Metal railing over a drop. */
@@ -28,6 +30,8 @@ export const Terrain = {
   SideSteps: 'Z',
   Square: 'Q',
   Parking: 'K',
+  /** Car park whose cars stand sideways, facing east or west. */
+  SideParking: 'k',
   /** Planted island in the middle of the road. */
   Island: 'i',
   /** Round end of a street, with the pavement that surrounds it. */
@@ -35,7 +39,7 @@ export const Terrain = {
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'table' | 'parasol';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */
@@ -48,6 +52,9 @@ export type Building = {
   /** Building footprint, row by row: '#' occupied, ' ' free. */
   rows: string[];
 };
+
+/** Sports court with its markings, over pitch terrain. Measured in tiles. */
+export type Court = { x: number; y: number; wide: number; high: number };
 
 /** Teardrop island: one round end and one pointed end. Measured in tiles. */
 export type Island = {
@@ -89,6 +96,7 @@ export type MapData = {
   terrain: string[];
   buildings: Building[];
   islands: Island[];
+  courts: Court[];
   /** Where bikes and boats are waiting. */
   vehicles: { kind: VehicleKind; x: number; y: number }[];
   /** A tile of each rock where seagulls live. */
@@ -105,12 +113,13 @@ const STREETS = new Set<string>([
   Terrain.SideSteps,
   Terrain.Square,
   Terrain.Parking,
+  Terrain.SideParking,
   Terrain.Bulb,
 ]);
 
 export const isStreet = (t: string) => STREETS.has(t);
 export const isSand = (t: string) => t === Terrain.Sand || t === Terrain.WetSand;
-export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t);
+export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t) || t === Terrain.Pitch || t === Terrain.Rubber;
 
 /** Cell of the front door, on the south-facing façade. */
 export function doorOf(b: Building): { x: number; y: number } {

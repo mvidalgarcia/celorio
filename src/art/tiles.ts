@@ -1,11 +1,17 @@
 /** Draws the map as original pixel art, cell by cell. */
 import { drawBeachBar, drawTable } from './beachbar.ts';
+import { drawCancelas } from './cancelas.ts';
 import { drawChurch } from './church.ts';
+import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
+import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
 import { drawHogueraBase } from './hoguera.ts';
 import { drawKiosk } from './kiosk.ts';
 import { drawMarket } from './market.ts';
+import { drawBench, drawFrame, drawRubber, drawSpringer } from './playground.ts';
 import { drawPumping } from './pumping.ts';
+import { drawBarrier, drawNoEntry } from './barrier.ts';
+import { drawRuin } from './ruin.ts';
 import { drawParasol, drawTabanu } from './tabanu.ts';
 import { doorOf, insideIsland, isSand, isStreet, Terrain, type BuildingKind, type Island, type WorldMap } from '../core/map.ts';
 
@@ -27,7 +33,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, '#': 4, '+': 4, x: 5, o: 5, d: 6, K: 7, Q: 7, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8,
 };
 
 function base(t: Terrain): string {
@@ -39,6 +45,7 @@ function base(t: Terrain): string {
     case Terrain.Railing: return '#f4e0a4';
     case Terrain.Rock: return '#a49c94';
     case Terrain.Pool: return '#58c8e8';
+    case Terrain.Rubber: return '#7c4438';
     case Terrain.Pitch: return '#d08860';
     case Terrain.Island:
     case Terrain.Bulb:
@@ -48,6 +55,7 @@ function base(t: Terrain): string {
     case Terrain.Steps:
     case Terrain.SideSteps: return '#c8c0b8';
     case Terrain.Square: return '#ecdcc4';
+    case Terrain.SideParking:
     case Terrain.Parking: return '#94949f';
     default: return '#84d068';
   }
@@ -223,6 +231,25 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
     case Terrain.Parking:
       if (x % 2 === 0) rect(c, '#d8d8e0', px, py, 1, TILE);
       break;
+    case Terrain.SideParking:
+      if (y % 2 === 0) rect(c, '#d8d8e0', px, py, TILE, 1);
+      // Between two rows of cars parked nose to nose
+      if (is(-1, 0, t) && is(-3, 0, t) && is(2, 0, t) && !is(-4, 0, t)) rect(c, '#d8d8e0', px, py, 1, TILE);
+      break;
+    case Terrain.Rubber:
+      drawRubber(c, x, y, px, py, TILE);
+      break;
+    case Terrain.Pitch: {
+      const court = w.data.courts.find((o) => x >= o.x && y >= o.y && x < o.x + o.wide && y < o.y + o.high);
+      if (!court) break;
+      c.save();
+      c.beginPath();
+      c.rect(px, py, TILE, TILE);
+      c.clip();
+      drawCourt(c, court, px - (x - court.x) * TILE, py - (y - court.y) * TILE, TILE);
+      c.restore();
+      break;
+    }
   }
 }
 
@@ -429,11 +456,13 @@ const SPECIAL: Partial<Record<BuildingKind, Palette>> = {
 /** Buildings with their own drawing, instead of the generic roof and façade. */
 const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross, hoguera: drawHogueraBase, beachbar: drawBeachBar, table: drawTable,
-  tabanu: drawTabanu, parasol: drawParasol,
+  tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
+  playground: drawFrame, springer: drawSpringer, bench: drawBench,
+  chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry,
 };
 
-/** Too small or thin to cast a shadow on the next tile. */
-const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'table', 'parasol']);
+/** Too small or thin to cast a shadow on the next tile, or with their own. */
+const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];

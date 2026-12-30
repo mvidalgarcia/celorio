@@ -38,8 +38,8 @@ describe('Celorio map', () => {
     expect(reachable().size / total).toBeGreaterThan(0.9);
   });
 
-  it('no building covers a street, other than the tables and parasols of a terrace', () => {
-    for (const b of data.buildings.filter((o) => o.kind !== 'table' && o.kind !== 'parasol'))
+  it('no building covers a street, other than the furniture of a terrace or a square', () => {
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -74,12 +74,101 @@ describe('Celorio map', () => {
 
   it('the supermarket stands at the corner of two streets and can be reached on foot', () => {
     const b = data.buildings.find((o) => o.kind === 'market')!;
-    const corner = at(43.429206, -4.809722);
+    const corner = at(43.429206, -4.808962);
     expect([b.x + b.rows[0].length, b.y + b.rows.length]).toEqual([corner.x, corner.y]);
     const cells = reachable();
     for (let x = b.x; x <= corner.x; x++) expect(cells.has(corner.y * data.width + x), `${x}`).toBe(true);
     expect(world.terrain(corner.x + 1, corner.y)).toBe('A');
     expect(world.terrain(corner.x, corner.y + 1)).toBe('A');
+  });
+
+  it('a straight road joins the supermarket and the kiosk', () => {
+    const shop = data.buildings.find((o) => o.kind === 'market')!;
+    const kiosk = data.buildings.find((o) => o.kind === 'kiosk')!;
+    const x = shop.x + shop.rows[0].length + 2;
+    for (let y = kiosk.y; y <= shop.y + shop.rows.length; y++) expect(isStreet(world.terrain(x, y)), `${x},${y}`).toBe(true);
+  });
+
+  it('the curved building of La Rotonda is paved up to the streets on its outer side', () => {
+    const b = data.buildings.find((o) => o.id === 563480084)!;
+    const cells = reachable();
+    b.rows.forEach((row, dy) => {
+      const [x, y] = [b.x + row.indexOf('#') - 1, b.y + dy];
+      expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    });
+    [...b.rows[0]].forEach((_, dx) => {
+      const [x, y] = [b.x + dx, b.y + b.rows.findIndex((row) => row[dx] === '#') - 1];
+      expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    });
+  });
+
+  it('the court can be walked on, between its two goals, and is reached from the car park above', () => {
+    const [court] = data.courts;
+    const cells = reachable();
+    const goals = data.buildings.filter((o) => o.kind === 'northgoal' || o.kind === 'southgoal');
+    expect(goals.map((g) => g.y)).toEqual([court.y, court.y + court.high - 2]);
+    for (const g of goals) expect(g.x - court.x).toBe(court.x + court.wide - g.x - 3);
+    for (let y = court.y; y < court.y + court.high; y++)
+      for (let x = court.x; x < court.x + court.wide; x++) {
+        expect(world.terrain(x, y)).toBe('x');
+        if (world.buildingIndex(x, y) < 0) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+      }
+    for (let x = court.x; x < court.x + court.wide; x++) expect(world.terrain(x, court.y - 1)).toBe('A');
+  });
+
+  it('the playground can be walked around on its rubber floor, up to the slides and the spring rider', () => {
+    const cells = reachable();
+    let floor = 0;
+    data.terrain.forEach((row, y) =>
+      [...row].forEach((t, x) => {
+        if (t !== 'u' || world.buildingIndex(x, y) >= 0) return;
+        floor++;
+        expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+      }),
+    );
+    expect(floor).toBe(10 * 9 - 7 * 5 - 1);
+    expect(data.buildings.filter((o) => o.kind === 'bench')).toHaveLength(2);
+  });
+
+  it('the Chiki Bar is entered from the road, through the gate of its terrace', () => {
+    const b = data.buildings.find((o) => o.kind === 'chiki')!;
+    const [west, east] = ['westwall', 'eastwall'].map((k) => data.buildings.find((o) => o.kind === k)!);
+    const door = doorOf(b);
+    const road = west.y + 2;
+    const cells = reachable();
+    expect([west.x + 6, east.x - 1]).toEqual([door.x - 1, door.x + 1]);
+    for (let y = door.y + 1; y <= road; y++) expect(cells.has(y * data.width + door.x), `${y}`).toBe(true);
+    expect(world.terrain(door.x, road)).toBe('A');
+    for (let x = west.x; x < east.x + 6; x++) expect(world.isWalkable(x, west.y), `${x}`).toBe(Math.abs(x - door.x) <= 1);
+  });
+
+  it('the house in ruins stands beside the street', () => {
+    const b = data.buildings.find((o) => o.kind === 'ruin')!;
+    expect(b.id).toBe(563457281);
+    const cells = reachable();
+    for (let y = b.y; y < b.y + b.rows.length; y++) expect(cells.has(y * data.width + b.x + b.rows[0].length + 1), `${y}`).toBe(true);
+  });
+
+  it('the barrier of El Bosque leaves the street open', () => {
+    const [barrier, sign] = ['barrier', 'noentry'].map((k) => data.buildings.find((o) => o.kind === k)!);
+    const y = barrier.y + barrier.rows.length - 1;
+    expect(sign.y + sign.rows.length - 1).toBe(y);
+    const cells = reachable();
+    for (let x = sign.x + 1; x < barrier.x; x++) expect(cells.has(y * data.width + x), `${x}`).toBe(true);
+    expect(barrier.x - sign.x).toBe(4);
+  });
+
+  it('both car parks can be reached on foot', () => {
+    const cells = reachable();
+    let bays = 0;
+    data.terrain.forEach((row, y) =>
+      [...row].forEach((t, x) => {
+        if (t !== 'K' && t !== 'k') return;
+        bays++;
+        expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+      }),
+    );
+    expect(bays).toBeGreaterThan(400);
   });
 
   it('the kiosk stands beside the promenade and can be reached on foot', () => {
@@ -113,7 +202,7 @@ describe('Celorio map', () => {
     const b = data.buildings.find((o) => o.kind === 'beachbar')!;
     const cells = reachable();
     for (let x = b.x; x < b.x + 6; x++) expect(cells.has((b.y + 3) * data.width + x), `${x}`).toBe(true);
-    const tables = data.buildings.filter((o) => o.kind === 'table' && o.y > b.y);
+    const tables = data.buildings.filter((o) => o.kind === 'table' && o.y > b.y && o.y < b.y + 10);
     expect(tables).toHaveLength(3);
     for (const t of tables) {
       expect(world.terrain(t.x, t.y)).toBe('Q');
@@ -141,6 +230,15 @@ describe('Celorio map', () => {
       f.rows.forEach((row, dy) => [...row].forEach((_, dx) => expect(world.terrain(f.x + dx, f.y + dy)).toBe('Q')));
     const place = data.places.find((p) => p.name === 'El Tábanu')!;
     expect(world.terrain(place.x, place.y)).toBe('Q');
+  });
+
+  it('Las Cancelas has its gate on the street', () => {
+    const b = data.buildings.find((o) => o.kind === 'cancelas')!;
+    const bottom = b.y + b.rows.length;
+    const cells = reachable();
+    for (let x = b.x; x < b.x + b.rows[0].length; x++) expect(cells.has(bottom * data.width + x), `${x}`).toBe(true);
+    const place = data.places.find((p) => p.name === 'Las Cancelas')!;
+    expect(Math.hypot(place.x - b.x - 3, place.y - bottom)).toBeLessThan(8);
   });
 
   it('the stone cross stands at the fork, next to both streets', () => {

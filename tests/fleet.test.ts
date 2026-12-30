@@ -6,7 +6,7 @@ import { WorldMap } from '../src/core/map.ts';
 const world = new WorldMap({
   width: 12, height: 4, metersPerTile: 1, origin: { lat: 0, lon: 0 }, spawn: { x: 0, y: 3 },
   terrain: ['~~~~~~~~~~~~', '~~~~~~~~~~~~', '............', 'AAAAAAAAAAAA'],
-  buildings: [], islands: [], gulls: [], places: [],
+  buildings: [], islands: [], courts: [], gulls: [], places: [],
   vehicles: [{ kind: 'bike', x: 1, y: 3 }, { kind: 'boat', x: 5, y: 1 }],
 });
 let actor: Actor;

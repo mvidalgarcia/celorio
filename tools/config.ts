@@ -1,8 +1,11 @@
-import type { BuildingKind } from '../src/core/map.ts';
+import { Terrain, type BuildingKind } from '../src/core/map.ts';
+
+/** Terrain, x, y, width and height. */
+type Part = [tile: Terrain, x: number, y: number, wide: number, high: number];
 
 /** Real-world area that becomes the map. To grow the game, grow `bounds`. */
 export const config = {
-  bounds: { south: 43.42855, west: -4.8104, north: 43.43333, east: -4.80446 },
+  bounds: { south: 43.4275, west: -4.8104, north: 43.43333, east: -4.80446 },
   metersPerTile: 1.5,
   /** La Rotonda promenade, facing the beach. Snaps to the nearest walkable tile. */
   spawn: { lat: 43.4312, lon: -4.80884 },
@@ -18,6 +21,12 @@ export const config = {
     { name: 'Playa de los Curas', lat: 43.43185, lon: -4.80667 },
     { name: 'El Bosque', lat: 43.4299, lon: -4.8058 },
     { name: 'Cruz de piedra', lat: 43.4293, lon: -4.80731 },
+    { name: 'Casa en ruinas', lat: 43.428518, lon: -4.805529 },
+    { name: 'Barrera de El Bosque', lat: 43.428977, lon: -4.805993 },
+    { name: 'Chiki Bar', lat: 43.427641, lon: -4.809945 },
+    { name: 'Parque infantil', lat: 43.427911, lon: -4.80937 },
+    { name: 'Cancha polideportiva', lat: 43.428194, lon: -4.809333 },
+    { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
   /**
@@ -28,14 +37,82 @@ export const config = {
     { id: 563457322, lat: 43.42958, lon: -4.80727, wide: 7, high: 6, pavement: true }, // sewage pumping station
     { id: 563457292, lat: 43.42962, lon: -4.80533, wide: 9, high: 6, pavement: false }, // on the slant beside the teardrop
     // Peñamesada supermarket. It really faces the street to the east, but façades are only seen from the south.
-    { id: 563485035, lat: 43.429206, lon: -4.809722, wide: 11, high: 12, pavement: true, kind: 'market' },
+    { id: 563485035, lat: 43.429206, lon: -4.808962, wide: 11, high: 12, pavement: true, kind: 'market' },
+    { id: 1088896441, lat: 43.427695, lon: -4.809463, wide: 19, high: 9, pavement: false }, // row of houses beside the Chiki Bar
+    { id: 563457281, lat: 43.428464, lon: -4.805548, wide: 11, high: 9, pavement: false, kind: 'ruin' }, // house without a roof, at the bend of Corrazones street
     { id: 563482554, lat: 43.432702, lon: -4.810150, wide: 13, high: 9, pavement: false, kind: 'tabanu' }, // El Tábanu, over Palombina beach
+    // Las Cancelas, with its front garden. It really faces the south-west.
+    { id: 563482572, lat: 43.431042, lon: -4.809983, wide: 14, high: 12, pavement: false, kind: 'cancelas' },
   ] as { id: number; lat: number; lon: number; wide: number; high: number; pavement: boolean; kind?: BuildingKind }[],
   /**
    * Streets that must come out horizontal, by the OpenStreetMap ids of their two ends: they slant so little that they
    * look parallel to their neighbours, but too much for the straightening to notice.
    */
   level: [[1607456858, 521632259]] as [number, number][], // El Bosque, from the stone cross
+  /**
+   * Streets that must come out as one vertical line, by the OpenStreetMap ids of their crossings and ends: the road
+   * from the supermarket to La Rotonda, which really runs diagonally, in line with the promenade.
+   */
+  upright: [
+    { lon: -4.808925, nodes: [405554980, 405555052, 405555054, 521632234, 521603998, 504038439] },
+    // Small streets that start from it, so they stay as far from it as they are
+    { lon: -4.808721, nodes: [5440667820, 5440667819, 12158745797, 12158745796] },
+    { lon: -4.808535, nodes: [12158745794, 12158745795] },
+    { lon: -4.807793, nodes: [521604000] },
+    // Lower half of Güengüeyu: it really comes down diagonally, and leaves no room for the houses beside the court
+    { lon: -4.807236, nodes: [1607456858, 9975492513, 521603974, 521603966] },
+    // Caleya Dibujante Falo, straight down from the street beside the playground
+    { lon: -4.808795, nodes: [1695936123, 1695936162] },
+  ],
+  /** What is around these points, given where they really are, moves this many tiles to the east. */
+  shifted: [
+    {
+      east: 35, // houses beside that road, all together: only the field behind them gets narrower
+      points: [
+        [43.429881, -4.809315],
+        [43.429922, -4.808962],
+        [43.429908, -4.808609],
+        [43.429652, -4.809277],
+        [43.429692, -4.808906],
+        [43.42949, -4.808981],
+        [43.429409, -4.808684],
+        [43.429328, -4.808906],
+        [43.429139, -4.809277],
+        [43.428991, -4.809352],
+        [43.428842, -4.809389],
+        [43.428815, -4.808906],
+        [43.428505, -4.80937],
+      ],
+    },
+    { east: 24, points: [[43.428883, -4.808405], [43.42891, -4.808071]] }, // the last ones before El Bosque
+    {
+      east: 36, // flats beside the car park and the court, with their pool, and whatever else is along that stretch of road
+      points: [
+        [43.428464, -4.809055],
+        [43.428437, -4.808906],
+        [43.428532, -4.808721],
+        [43.428194, -4.809407],
+        [43.428194, -4.80924],
+        [43.428275, -4.809166],
+        [43.428113, -4.808906],
+        [43.427965, -4.809055],
+        [43.427965, -4.808869],
+        [43.427965, -4.808647],
+        [43.427924, -4.809407],
+        [43.427654, -4.809092],
+      ],
+    },
+    {
+      east: 31, // terraced houses next to them
+      points: [
+        [43.427951, -4.808461],
+        [43.427951, -4.80822],
+        [43.427992, -4.807979],
+      ],
+    },
+  ] as { east: number; points: [number, number][] }[],
+  /** Buildings with paving instead of grass to their north and west, up to the street, by OpenStreetMap id. */
+  aprons: [563480084], // the curved one of La Rotonda
   /**
    * Houses of this street are drawn larger than their walls in OpenStreetMap: with their eaves and porches, from the
    * air they almost touch each other. Those of `below` tiles or more are left as they are.
@@ -54,6 +131,26 @@ export const config = {
     { kind: 'table', lat: 43.432081, lon: -4.809315, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432095, lon: -4.809277, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432081, lon: -4.809240, wide: 1, high: 1 },
+    // Goals of the court, with a hoop over them
+    { kind: 'northgoal', lat: 43.428356, lon: -4.808684, wide: 3, high: 2 },
+    { kind: 'southgoal', lat: 43.428059, lon: -4.808684, wide: 3, high: 2 },
+    // Playground below the court
+    { kind: 'playground', lat: 43.427992, lon: -4.808739, wide: 7, high: 5 },
+    { kind: 'springer', lat: 43.427911, lon: -4.808665, wide: 1, high: 1 },
+    { kind: 'bench', lat: 43.428019, lon: -4.808739, wide: 2, high: 1 },
+    { kind: 'bench', lat: 43.428019, lon: -4.808647, wide: 2, high: 1 },
+    // Chiki Bar, which OpenStreetMap has as part of the row of houses beside it. It really faces the road, to the south-east.
+    { kind: 'chiki', lat: 43.427803, lon: -4.809463, wide: 11, high: 8 },
+    { kind: 'awning', lat: 43.427695, lon: -4.8095, wide: 4, high: 3 },
+    { kind: 'awning', lat: 43.427695, lon: -4.809296, wide: 4, high: 3 },
+    { kind: 'table', lat: 43.427681, lon: -4.809407, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.427654, lon: -4.809407, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.427668, lon: -4.809333, wide: 1, high: 1 },
+    { kind: 'westwall', lat: 43.427641, lon: -4.8095, wide: 6, high: 2 },
+    { kind: 'eastwall', lat: 43.427641, lon: -4.809333, wide: 6, high: 2 },
+    // Way into El Bosque: the barrier is up, on one side of the street, and the sign on the other
+    { kind: 'barrier', lat: 43.429274, lon: -4.805808, wide: 1, high: 5 },
+    { kind: 'noentry', lat: 43.429247, lon: -4.805882, wide: 1, high: 3 },
     // Terrace of El Tábanu
     { kind: 'parasol', lat: 43.432662, lon: -4.810354, wide: 2, high: 2 },
     { kind: 'parasol', lat: 43.432662, lon: -4.810261, wide: 2, high: 2 },
@@ -69,6 +166,7 @@ export const config = {
   terraces: [
     { lat: 43.432891, lon: -4.810150, wide: 4, high: 20 }, // El Tábanu: beside the beach, from the street
     { lat: 43.432702, lon: -4.810391, wide: 13, high: 6 }, // and in front of the house
+    { lat: 43.427695, lon: -4.8095, wide: 15, high: 6 }, // Chiki Bar, from its door to the road
   ],
   /** Hedges between the gardens around the teardrop, from end to end; straight, along the grid. */
   hedges: [
@@ -98,6 +196,43 @@ export const config = {
     { lat: 43.431609, lon: -4.808869, wide: 2, high: 5, landing: 2 }, // halfway along the walk
     { lat: 43.432729, lon: -4.810075, wide: 3, high: 2, landing: 0, across: true }, // from Palombina up to El Tábanu
   ] as { lat: number; lon: number; wide: number; high: number; landing: number; across?: boolean }[],
+  /**
+   * Places laid out by hand instead of as OpenStreetMap has them (`instead`, by id). Each part is a rectangle of
+   * terrain in tiles, from the top-left tile of the place; the later ones go over the earlier ones.
+   */
+  layouts: [
+    {
+      lat: 43.428869, lon: -4.808888,
+      instead: [42030422, 42030420, 1313606761, 143308421],
+      parts: [
+        // Upper car park, along its street
+        [Terrain.Grass, 0, 0, 44, 10],
+        [Terrain.Square, 3, 0, 1, 10],
+        [Terrain.Asphalt, 4, 0, 40, 10],
+        [Terrain.Parking, 4, 0, 40, 3],
+        [Terrain.Parking, 7, 7, 34, 3],
+        ...[19, 31].flatMap((x): Part[] => [[Terrain.Grass, x, 7, 2, 3], [Terrain.Wood, x, 8, 2, 2]]),
+        // Lower car park, down to the court
+        [Terrain.Grass, 0, 13, 22, 62],
+        [Terrain.Square, 3, 13, 1, 62],
+        [Terrain.Asphalt, 4, 13, 18, 25],
+        [Terrain.SideParking, 4, 16, 3, 20],
+        [Terrain.SideParking, 10, 16, 6, 20],
+        [Terrain.SideParking, 19, 16, 3, 20],
+        // Court
+        [Terrain.Square, 4, 38, 1, 37],
+        [Terrain.Pitch, 5, 38, 15, 24],
+        // Playground, with trees on its far side
+        [Terrain.Square, 5, 63, 14, 11],
+        [Terrain.Rubber, 7, 64, 10, 9],
+        ...[64, 68, 72].map((y): Part => [Terrain.Wood, 19, y, 2, 2]),
+        // Trees along the road
+        ...[2, 16, 24, 32, 40, 48, 56, 64].map((y): Part => [Terrain.Wood, 1, y, 2, 2]),
+        // and between the court and the flats
+        ...[42, 46, 50, 54].map((y): Part => [Terrain.Wood, 21, y, 2, 2]),
+      ],
+    },
+  ] as { lat: number; lon: number; instead: number[]; parts: Part[] }[],
   /** Grass between the promenade and the parked cars, crossed by a path every `every` tiles. */
   verges: [{ lat: 43.431191, lon: -4.808851, wide: 25, high: 2, every: 6 }],
   /** Rocks where seagulls live: they stand on the nearest one and fly around it. */

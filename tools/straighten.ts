@@ -67,6 +67,7 @@ function keyPoints(pts: Pt[], from: number, to: number, simplify: number): numbe
 class Shared {
   private readonly parent = new Map<number, number>();
   private readonly members = new Map<number, number[]>();
+  private readonly fixed = new Map<number, number>();
   private readonly value: (id: number) => number;
   private readonly spread: number;
 
@@ -96,8 +97,15 @@ class Shared {
     this.members.delete(rb);
   }
 
+  /** The whole group goes there, wherever it was. */
+  fix(id: number, value: number) {
+    this.fixed.set(id, value);
+  }
+
   get(id: number): number {
     const all = this.members.get(this.root(id))!;
+    const fixed = all.find((m) => this.fixed.has(m));
+    if (fixed !== undefined) return this.fixed.get(fixed)!;
     return Math.round(all.reduce((sum, m) => sum + this.value(m), 0) / all.length);
   }
 }
@@ -122,8 +130,14 @@ function connect(a: Pt, b: Pt, maxJog: number): Pt[] {
   return [...pts, b];
 }
 
-/** `level`: pairs of points whose street has to come out horizontal however much it slants. */
-export function straighten(source: number[][], position: (id: number) => Pt, options: Options, level: [number, number][] = []): Straightened {
+/**
+ * `level`: pairs of points whose street has to come out horizontal however much it slants.
+ * `upright`: points that go in a vertical line, all at that `x`.
+ */
+export function straighten(
+  source: number[][], position: (id: number) => Pt, options: Options,
+  level: [number, number][] = [], upright: { x: number; nodes: number[] }[] = [],
+): Straightened {
   // A closed loop starts where it joins the rest, not at an arbitrary point.
   const shared = (id: number) => source.filter((l) => l.includes(id)).length > 1;
   const input = source.map((ids) => {
@@ -178,6 +192,10 @@ export function straighten(source: number[][], position: (id: number) => Pt, opt
     if (short || dx <= dy * 0.7) xs.join(a, b);
   }
   for (const [a, b] of level) ys.join(a, b, true);
+  for (const { x, nodes } of upright) {
+    for (const id of nodes) xs.join(nodes[0], id, true);
+    xs.fix(nodes[0], x);
+  }
 
   const result: Straightened = { lines: input.map(() => []), loops: [], controls: [] };
   const moved = (id: number): Pt => [xs.get(id), ys.get(id)];

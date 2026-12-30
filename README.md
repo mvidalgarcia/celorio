@@ -13,8 +13,8 @@ around without zigzagging.
 ## What you can do
 
 - Choose one of three characters. The game remembers your last choice.
-- Walk the streets and beaches around Palombina and the convent, an area of about 480 × 530 m.
-- Come across real places: the church and its hoguera, La Rotonda kiosk, El Tábanu, the Palombina beach bar, the Peñamesada supermarket…
+- Walk the streets and beaches around Palombina and the convent, an area of about 480 × 650 m.
+- Come across real places: the church and its hoguera, La Rotonda kiosk, El Tábanu, the Palombina beach bar, the Peñamesada supermarket, the sports court, the Chiki Bar, a house in ruins…
 - Ride a bike or row a boat. When you are next to one, a button appears to take it or leave it.
 
 | Action | Keyboard | Phone |
@@ -63,7 +63,7 @@ bump `VERSION`.
 
 It shows your position (press C to copy it) and lets you switch between walking, cycling and rowing, change the speed,
 go through everything, see where you can walk and jump to known places. On the whole map, tap any point to appear there.
-Known places, parking spots for bikes and boats, buildings pinned to an exact spot, landmarks missing from OpenStreetMap, terraces, garden hedges, railings, stairs to the beach, grass verges and rocks with seagulls are set in `tools/config.ts`.
+Known places, parking spots for bikes and boats, buildings pinned to an exact spot, landmarks missing from OpenStreetMap, terraces, garden hedges, railings, stairs to the beach, grass verges, car parks, the sports court and the playground, rocks with seagulls, streets forced to be straight and houses moved along with them are set in `tools/config.ts`.
 
 ### Growing the map
 

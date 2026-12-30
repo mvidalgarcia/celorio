@@ -13,6 +13,13 @@ describe('straighten', () => {
     expect(lines.every(([only]) => only.length === 2)).toBe(true); // no steps
   });
 
+  it('makes a diagonal vertical when told to, with its side streets still joined', () => {
+    const points: Pt[] = [[40, 300], [54, 244], [89, 180], [10, 240]];
+    const { lines } = straighten([[0, 1, 2], [3, 1]], (id) => points[id], STREETS, [], [{ x: 79, nodes: [0, 1, 2] }]);
+    expect(lines[0].flat().every((p) => p[0] === 79)).toBe(true);
+    expect(lines[0].flat()).toContainEqual(lines[1].at(-1)!.at(-1));
+  });
+
   it('makes few corners on a diagonal', () => {
     const [[pts]] = run([[0, 0], [50, 50]], [[0, 1]]);
     expect(allStraight([[pts]])).toBe(true);
