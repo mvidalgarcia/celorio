@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Actor, type Direction } from '../src/core/actor.ts';
 import { Fleet } from '../src/core/fleet.ts';
 import { WorldMap } from '../src/core/map.ts';
-import { cleanName, MAX_PLAYERS, parseClientMessage, type State } from '../src/core/protocol.ts';
+import { cleanName, MAX_PLAYERS, parseClientMessage, type State, VERSION } from '../src/core/protocol.ts';
 import { RemoteActor } from '../src/core/remote.ts';
 import { Room } from '../src/core/room.ts';
 
@@ -19,8 +19,8 @@ const bike = (x: number): State => ({ ...foot(x), travel: 'bike', ride: 0 });
 describe('room', () => {
   it('a bike belongs to whoever takes it first, and stays where they leave it', () => {
     const room = new Room(world);
-    room.join('ana', 'Ana', foot(0));
-    room.join('leo', 'Leo', foot(2));
+    room.join('ana', 'Ana', 0, foot(0));
+    room.join('leo', 'Leo', 0, foot(2));
     expect(room.update('ana', bike(1))).toBe(true);
     expect(room.update('leo', bike(1))).toBe(true);
     expect(room.vehicles[0].by).toBe('ana');
@@ -33,7 +33,7 @@ describe('room', () => {
 
   it('when someone leaves, their boat stays at sea', () => {
     const room = new Room(world);
-    room.join('ana', 'Ana', { ...foot(5, 1), travel: 'boat', ride: 1 });
+    room.join('ana', 'Ana', 0, { ...foot(5, 1), travel: 'boat', ride: 1 });
     room.update('ana', { ...foot(9, 0), travel: 'boat', ride: 1 });
     expect(room.leave('ana')).toBe(true);
     expect(room.vehicles[1]).toMatchObject({ by: null, x: 9, y: 0 });
@@ -45,28 +45,31 @@ describe('room', () => {
     const vehicles = world.vehicles().map((v) => ({ ...v, by: v.kind === 'boat' ? 'antes' : null }));
     const room = new Room(world, vehicles);
     room.releaseAbsent();
-    room.join('ahora', 'Ana', { ...foot(9, 0), travel: 'boat', ride: 1 });
+    room.join('ahora', 'Ana', 0, { ...foot(9, 0), travel: 'boat', ride: 1 });
     expect(room.vehicles[1].by).toBe('ahora');
   });
 
-  it('has a maximum and gives everyone a different look', () => {
+  it('has a maximum and lets everyone be who they chose, even if repeated', () => {
     const room = new Room(world);
-    const looks = Array.from({ length: MAX_PLAYERS }, (_, i) => room.join(`j${i}`, 'x', foot(0))!.look);
-    expect(new Set(looks).size).toBe(MAX_PLAYERS);
-    expect(room.join('otro', 'x', foot(0))).toBeNull();
+    const looks = Array.from({ length: MAX_PLAYERS }, (_, i) => room.join(`j${i}`, 'x', i % 3, foot(0))!.look);
+    expect(looks).toEqual(looks.map((_, i) => i % 3));
+    expect(room.join('otro', 'x', 0, foot(0))).toBeNull();
   });
 });
 
 describe('messages', () => {
-  const hello = { t: 'hello', v: 1, name: ' Ana\n\u202e  ', token: 'x'.repeat(20), state: foot(1) };
+  const hello = { t: 'hello', v: VERSION, name: ' Ana\n\u202e  ', look: 2, token: 'x'.repeat(20), state: foot(1) };
   it('accepts good ones and cleans the name', () => {
-    expect(parseClientMessage(JSON.stringify(hello))).toMatchObject({ t: 'hello', name: 'Ana' });
+    expect(parseClientMessage(JSON.stringify(hello))).toMatchObject({ t: 'hello', name: 'Ana', look: 2 });
     expect(parseClientMessage(JSON.stringify({ t: 'state', state: bike(1), drop: { x: 1, y: 2 } }))).not.toBeNull();
     expect(cleanName('🏖️'.repeat(30)).length).toBeLessThan(60);
   });
+  it('still understands the greeting of older versions, to ask them to reload', () => {
+    expect(parseClientMessage(JSON.stringify({ ...hello, v: 1, look: undefined }))).toMatchObject({ t: 'hello', v: 1 });
+  });
   it('rejects bad ones', () => {
     const bad: unknown[] = [
-      null, 3, 'hola', { t: 'nada' }, { ...hello, token: 'corto' }, { ...hello, name: 7 }, { ...hello, state: null },
+      null, 3, 'hola', { t: 'nada' }, { ...hello, token: 'corto' }, { ...hello, name: 7 }, { ...hello, look: undefined }, { ...hello, look: -1 }, { ...hello, look: 'a' }, { ...hello, state: null },
       ...[{ x: 1.5 }, { x: -1 }, { y: '3' }, { facing: 'norte' }, { travel: 'avion' }, { ride: 3 }, { boost: 100 }, { ghost: 1 }]
         .map((wrong) => ({ t: 'state', state: { ...foot(1), ...wrong } })),
       { t: 'state', state: foot(1), drop: { x: 'a', y: 1 } },

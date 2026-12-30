@@ -16,6 +16,7 @@ import { HogueraView } from './hoguera-view.ts';
 import type { Input } from './input.ts';
 import { Net } from './net.ts';
 import { Others } from './others.ts';
+import { StartScreen } from './start-screen.ts';
 
 const data = mapData as unknown as MapData;
 
@@ -65,9 +66,13 @@ export class WorldScene extends Phaser.Scene {
     this.net.onChange = (moved) => {
       if (moved) return this.others.get(moved.id)?.apply(moved.state);
       this.others.sync(this.net.others);
-      this.playerView.wear(this.net.look);
       friends.render();
     };
+    new StartScreen((look) => {
+      this.net.look = look;
+      this.playerView.wear(look);
+      void friends.start();
+    });
     this.scale.on('resize', this.fitZoom, this);
     this.fitZoom();
     this.follow();

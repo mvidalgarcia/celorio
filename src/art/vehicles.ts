@@ -31,15 +31,15 @@ export function drawVehicle(
     drawCharacter(c, ox + x, oy + y, dir, 0, rider);
     c.restore();
   };
-  if (kind === 'bike') bike(r, dir, frame, person);
+  if (kind === 'bike') bike(r, dir, frame, rider, person);
   else boat(r, dir, frame, !!rider, person);
 }
 
 type Person = (x: number, y: number, rows: number) => void;
 
-const BIKE = { tyre: '#302838', rim: '#b8b8c8', frame: '#d84048', metal: '#686878', saddle: '#483028', jeans: '#405898', shoe: '#483028' };
+const BIKE = { tyre: '#302838', rim: '#b8b8c8', frame: '#d84048', metal: '#686878', saddle: '#483028', shoe: '#483028' };
 
-function bike(r: Rect, dir: Direction, frame: number, person: Person) {
+function bike(r: Rect, dir: Direction, frame: number, rider: Look | null, person: Person) {
   if (dir === 'left' || dir === 'right') {
     r('rgba(32,32,64,.28)', 3, 26, 21, 2);
     for (const x of [1, 15]) {
@@ -67,9 +67,9 @@ function bike(r: Rect, dir: Direction, frame: number, person: Person) {
     person(6, 0, 16);
     const down = frame === 1 ? 3 : 0;
     r(BIKE.metal, 12, 21, 2, 3);
-    if (frame >= 0) {
+    if (rider && frame >= 0) {
       r(BIKE.tyre, 11, 15, 5, 5 + down);
-      r(BIKE.jeans, 12, 15, 3, 4 + down);
+      r(rider.trousers, 12, 15, 3, 4 + down);
       r(BIKE.shoe, 10, 19 + down, 5, 2);
     }
     return;
@@ -80,11 +80,11 @@ function bike(r: Rect, dir: Direction, frame: number, person: Person) {
   person(5, 0, 16);
   r(BIKE.tyre, 11, 16, 4, 11);
   r(BIKE.rim, 12, frame === 1 ? 18 : 20, 2, 5);
-  if (frame >= 0) {
+  if (rider && frame >= 0) {
     const [l, rr] = frame === 0 ? [1, 1] : frame === 1 ? [3, 0] : [0, 3];
     for (const [x, d] of [[7, l], [16, rr]]) {
       r(BIKE.tyre, x - 1, 15, 5, 5 + d);
-      r(BIKE.jeans, x, 15, 3, 4 + d);
+      r(rider.trousers, x, 15, 3, 4 + d);
       r(BIKE.shoe, x, 19 + d, 3, 2);
     }
   }

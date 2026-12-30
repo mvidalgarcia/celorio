@@ -29,6 +29,7 @@ export class Net {
   /** Why the player was taken out, when it was not on purpose. */
   problem = '';
   id = '';
+  /** The character chosen by the player. */
   look = 0;
   readonly others = new Map<string, Player>();
   /** Reports any change in the room. `state` only for movements. */
@@ -72,7 +73,6 @@ export class Net {
     this.disconnect();
     this.status = 'solo';
     this.problem = '';
-    this.look = 0;
     this.others.clear();
     this.fleet.exit(this.player);
     this.onChange();
@@ -110,7 +110,7 @@ export class Net {
     const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/room/${this.room}`);
     this.socket = socket;
     this.heardAt = performance.now();
-    socket.onopen = () => this.send({ t: 'hello', v: VERSION, name: this.name, token: token(), state: this.state() });
+    socket.onopen = () => this.send({ t: 'hello', v: VERSION, name: this.name, look: this.look, token: token(), state: this.state() });
     socket.onmessage = (e) => {
       this.heardAt = performance.now();
       if (e.data !== 'pong') this.receive(JSON.parse(e.data as string) as ServerMessage);
@@ -158,7 +158,6 @@ export class Net {
         this.status = 'online';
         this.retries = 0;
         this.id = m.id;
-        this.look = m.look;
         this.others.clear();
         for (const p of m.players) this.others.set(p.id, p);
         this.fleet.enter(m.id);

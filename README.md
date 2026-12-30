@@ -12,6 +12,7 @@ around without zigzagging.
 
 ## What you can do
 
+- Choose one of three characters. The game remembers your last choice.
 - Walk the streets and beaches around Palombina and the convent, an area of about 480 × 530 m.
 - Come across real places: the church and its hoguera, La Rotonda kiosk, El Tábanu, the Palombina beach bar, the Peñamesada supermarket…
 - Ride a bike or row a boat. When you are next to one, a button appears to take it or leave it.

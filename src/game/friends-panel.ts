@@ -49,11 +49,10 @@ export class FriendsPanel {
       history.replaceState(null, '', location.pathname);
       this.render();
     });
-    void this.start();
   }
 
-  /** Not offered when there is no server (GitHub Pages, for example). */
-  private async start() {
+  /** Call it once the player has a character. Not offered when there is no server (GitHub Pages, for example). */
+  async start() {
     try {
       const reply = await fetch('/api/status');
       if (!((await reply.json()) as { celorio?: number }).celorio) return;
@@ -114,7 +113,7 @@ export class FriendsPanel {
   private row(name: string, look: number, id: string | null) {
     const item = document.createElement('li');
     const color = document.createElement('i');
-    color.style.background = LOOKS[look % LOOKS.length].stripe;
+    color.style.background = LOOKS[look % LOOKS.length].badge;
     const text = document.createElement('span');
     text.textContent = id ? name : `${name} (tú)`;
     item.append(color, text);

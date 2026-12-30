@@ -74,11 +74,11 @@ export class RoomServer extends DurableObject<Env> {
           await this.leave(old);
           old.close(CLOSE.replaced, 'Joined from elsewhere');
         }
-      const player = this.room.join(crypto.randomUUID().slice(0, 8), message.name, message.state);
+      const player = this.room.join(crypto.randomUUID().slice(0, 8), message.name, message.look, message.state);
       if (!player) return socket.close(CLOSE.full, 'Room full');
       this.save(socket, { token: message.token, player });
       const others = [...this.room.players.values()].filter((p) => p !== player);
-      this.send(socket, { t: 'welcome', id: player.id, look: player.look, players: others, vehicles: this.room.vehicles });
+      this.send(socket, { t: 'welcome', id: player.id, players: others, vehicles: this.room.vehicles });
       this.broadcast({ t: 'join', player }, socket);
       await this.vehiclesChanged();
       return;

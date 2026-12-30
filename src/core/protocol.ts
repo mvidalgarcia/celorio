@@ -3,7 +3,7 @@ import type { Direction } from './actor.ts';
 import type { Travel, Vehicle } from './fleet.ts';
 
 /** Bump it when messages change: anyone with an old version open is told to reload. */
-export const VERSION = 1;
+export const VERSION = 2;
 export const MAX_PLAYERS = 16;
 export const NAME_LENGTH = 16;
 export const ROOM_CODE = /^[a-z0-9]{8,24}$/;
@@ -30,13 +30,13 @@ export type State = {
 export type Player = { id: string; name: string; look: number; state: State };
 
 export type ClientMessage =
-  | { t: 'hello'; v: number; name: string; token: string; state: State }
+  | { t: 'hello'; v: number; name: string; look: number; token: string; state: State }
   /** `drop`: where the player left what they were using, if they just got off. */
   | { t: 'state'; state: State; drop?: { x: number; y: number } }
   | { t: 'reset' };
 
 export type ServerMessage =
-  | { t: 'welcome'; id: string; look: number; players: Player[]; vehicles: Vehicle[] }
+  | { t: 'welcome'; id: string; players: Player[]; vehicles: Vehicle[] }
   | { t: 'join'; player: Player }
   | { t: 'state'; id: string; state: State }
   | { t: 'leave'; id: string }
@@ -86,5 +86,6 @@ export function parseClientMessage(text: string): ClientMessage | null {
   }
   if (m.t !== 'hello' || typeof m.v !== 'number' || typeof m.name !== 'string' || typeof m.token !== 'string') return null;
   if (m.token.length < 16 || m.token.length > 64) return null;
-  return { t: 'hello', v: m.v, name: cleanName(m.name) || 'Sin nombre', token: m.token, state };
+  if (m.v === VERSION && !isCell(m.look)) return null;
+  return { t: 'hello', v: m.v, name: cleanName(m.name) || 'Sin nombre', look: isCell(m.look) ? m.look : 0, token: m.token, state };
 }

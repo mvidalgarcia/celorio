@@ -14,11 +14,8 @@ export class Room {
   }
 
   /** Null if it is full. */
-  join(id: string, name: string, state: State): Player | null {
+  join(id: string, name: string, look: number, state: State): Player | null {
     if (this.players.size >= MAX_PLAYERS) return null;
-    const used = new Set([...this.players.values()].map((p) => p.look));
-    let look = 0;
-    while (used.has(look)) look++;
     const player: Player = { id, name, look, state: this.onMap(state) };
     this.players.set(id, player);
     this.settle(player);
