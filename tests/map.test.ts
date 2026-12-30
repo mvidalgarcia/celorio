@@ -185,6 +185,35 @@ describe('Celorio map', () => {
     for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) if (dx || dy) expect(world.terrain(b.x + dx, b.y + dy)).toBe('Q');
   });
 
+  it('the red house and the yellow one look over the beach, one above the other', () => {
+    const [red, yellow] = ['redhouse', 'yellowhouse'].map((k) => data.buildings.find((o) => o.kind === k)!);
+    expect([red.rows[0].length, red.rows.length]).toEqual([9, 10]); // the size they are drawn for
+    expect([yellow.rows[0].length, yellow.rows.length]).toEqual([8, 10]);
+    expect(yellow.y).toBeGreaterThan(red.y + red.rows.length);
+    for (const b of [red, yellow])
+      b.rows.forEach((row, dy) => [...row].forEach((_, dx) => expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false)));
+  });
+
+  it('only a fence and a strip of grass separate the beach from the street, with the old wall across', () => {
+    for (let x = 124; x < 156; x++) {
+      expect(world.terrain(x, 165), `${x}`).toBe('.');
+      expect(world.terrain(x, 166), `${x}`).toBe('f');
+      expect(isStreet(world.terrain(x, 168)), `${x}`).toBe(true);
+    }
+    for (let x = 127; x < 162; x++) expect(data.buildings[world.buildingIndex(x, 172)]?.kind, `${x}`).toBe('rampart');
+  });
+
+  it('tall trees stand along the back of the beach, with sand in their shade', () => {
+    const trees = data.buildings.filter((o) => o.kind === 'talltree');
+    expect(trees.length).toBe(5);
+    const cells = reachable();
+    for (const { x, y } of trees) {
+      expect(world.isWalkable(x, y)).toBe(false);
+      expect(cells.has((y - 7) * data.width + x), `${x},${y}`).toBe(true);
+      expect(world.terrain(x, y - 7)).toBe('.');
+    }
+  });
+
   it('the promenade is fenced off from the beach, except for the stairs and the ramp', () => {
     const ways = new Set<string>();
     for (let y = 85; y < 158; y++)

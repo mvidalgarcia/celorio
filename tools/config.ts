@@ -41,6 +41,9 @@ export const config = {
     { id: 1088896441, lat: 43.427695, lon: -4.809463, wide: 19, high: 9, pavement: false }, // row of houses beside the Chiki Bar
     { id: 563457281, lat: 43.428464, lon: -4.805548, wide: 11, high: 9, pavement: false, kind: 'ruin' }, // house without a roof, at the bend of Corrazones street
     { id: 563482554, lat: 43.432702, lon: -4.810150, wide: 13, high: 9, pavement: false, kind: 'tabanu' }, // El Tábanu, over Palombina beach
+    // The two houses over the east end of the beach, with their garden walls. They really face it, to the west.
+    { id: 563478865, lat: 43.431434, lon: -4.807274, wide: 9, high: 10, pavement: false, kind: 'redhouse' },
+    { id: 563478866, lat: 43.431285, lon: -4.807274, wide: 8, high: 10, pavement: false, kind: 'yellowhouse' },
     // Las Cancelas, with its front garden. It really faces the south-west.
     { id: 563482572, lat: 43.431042, lon: -4.809983, wide: 14, high: 12, pavement: false, kind: 'cancelas' },
   ] as { id: number; lat: number; lon: number; wide: number; high: number; pavement: boolean; kind?: BuildingKind }[],
@@ -126,6 +129,20 @@ export const config = {
     { kind: 'cross', lat: 43.42915, lon: -4.8072, wide: 3, high: 3 }, // where El Bosque and Güengüeyu streets split
     { kind: 'kiosk', lat: 43.431245, lon: -4.809055, wide: 6, high: 4, pavement: 2 }, // La Rotonda, across from the stairs to the beach
     { kind: 'hoguera', lat: 43.431015, lon: -4.807106, wide: 1, high: 1 }, // in the church square
+    // Tall trees behind the beach, which shade the sand
+    { kind: 'talltree', lat: 43.431069, lon: -4.808034, wide: 1, high: 1 },
+    { kind: 'talltree', lat: 43.431069, lon: -4.807904, wide: 1, high: 1 },
+    { kind: 'talltree', lat: 43.431069, lon: -4.807774, wide: 1, high: 1 },
+    { kind: 'talltree', lat: 43.431069, lon: -4.807645, wide: 1, high: 1 },
+    { kind: 'talltree', lat: 43.431069, lon: -4.807533, wide: 1, high: 1 },
+    // The old wall on the other side of the street, in stretches
+    { kind: 'rampart', lat: 43.431002, lon: -4.808034, wide: 5, high: 3 },
+    { kind: 'rampart', lat: 43.431002, lon: -4.807941, wide: 5, high: 3 },
+    { kind: 'rampart', lat: 43.431002, lon: -4.807849, wide: 5, high: 3 },
+    { kind: 'rampart', lat: 43.431002, lon: -4.807756, wide: 5, high: 3 },
+    { kind: 'rampart', lat: 43.431002, lon: -4.807663, wide: 5, high: 3 },
+    { kind: 'rampart', lat: 43.431002, lon: -4.80757, wide: 5, high: 3 },
+    { kind: 'rampart', lat: 43.431002, lon: -4.807478, wide: 5, high: 3 },
     // Palombina beach bar. It really backs onto the hillside, but façades are only seen from the south.
     { kind: 'beachbar', lat: 43.432176, lon: -4.809315, wide: 6, high: 3, pavement: 5 },
     { kind: 'table', lat: 43.432081, lon: -4.809315, wide: 1, high: 1 },
@@ -189,6 +206,7 @@ export const config = {
     { lat: 43.432149, lon: -4.809333, wide: 11, high: 1 }, // the platform; its west end is level with the sand of Palombina
     { lat: 43.432135, lon: -4.809148, wide: 16, high: 19 }, // from there to the bend
     { lat: 43.431893, lon: -4.808888, wide: 36, high: 51 }, // beach of Las Cámaras, down to the end of La Rotonda
+    { lat: 43.431245, lon: -4.80822, wide: 9, high: 12 }, // and around it, to the street
   ],
   /** Stairs down to the beach, heading north, or east if `across`. Those with a `landing` start from a street on their left. */
   stairs: [
@@ -201,6 +219,25 @@ export const config = {
    * terrain in tiles, from the top-left tile of the place; the later ones go over the earlier ones.
    */
   layouts: [
+    {
+      // The beach reaches almost to the street, with only a fence and a strip of grass between them
+      lat: 43.431339, lon: -4.808591,
+      instead: [],
+      parts: [
+        [Terrain.Sand, 0, 0, 60, 5],
+        [Terrain.Sand, 13, 5, 47, 2],
+        [Terrain.Sand, 20, 7, 40, 2],
+        [Terrain.Sand, 21, 9, 39, 3],
+        [Terrain.Sand, 22, 12, 37, 2],
+        [Terrain.Sand, 23, 14, 36, 1],
+        [Terrain.Sand, 24, 15, 35, 1],
+        [Terrain.Sand, 25, 16, 34, 2],
+        [Terrain.Sand, 26, 18, 33, 1],
+        [Terrain.Grass, 26, 19, 35, 2],
+        [Terrain.Fence, 26, 19, 35, 1],
+        [Terrain.Grass, 29, 24, 37, 1],
+      ],
+    },
     {
       lat: 43.428869, lon: -4.808888,
       instead: [42030422, 42030420, 1313606761, 143308421],

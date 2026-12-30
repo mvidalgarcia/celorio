@@ -1,5 +1,6 @@
 /** Draws the map as original pixel art, cell by cell. */
 import { drawBeachBar, drawTable } from './beachbar.ts';
+import { drawRedHouse, drawYellowHouse } from './beachhouses.ts';
 import { drawCancelas } from './cancelas.ts';
 import { drawChurch } from './church.ts';
 import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
@@ -11,7 +12,9 @@ import { drawMarket } from './market.ts';
 import { drawBench, drawFrame, drawRubber, drawSpringer } from './playground.ts';
 import { drawPumping } from './pumping.ts';
 import { drawBarrier, drawNoEntry } from './barrier.ts';
+import { drawRampart } from './rampart.ts';
 import { drawRuin } from './ruin.ts';
+import { drawTallTreeBase } from './talltree.ts';
 import { drawParasol, drawTabanu } from './tabanu.ts';
 import { doorOf, insideIsland, isSand, isStreet, Terrain, type BuildingKind, type Island, type WorldMap } from '../core/map.ts';
 
@@ -33,7 +36,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8,
 };
 
 function base(t: Terrain): string {
@@ -327,6 +330,21 @@ function wall(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number)
   rect(c, '#887c74', px + 10, py + 8, 1, 4);
 }
 
+/** Posts with two rails between them. */
+function fence(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {
+  const joins = (dx: number) => w.terrain(x + dx, y) === Terrain.Fence;
+  const [x0, x1] = [joins(-1) ? 0 : 6, joins(1) ? TILE : 10];
+  rect(c, 'rgba(40,40,72,.22)', px + x0, py + 13, x1 - x0, 2);
+  for (const bar of [4, 9]) {
+    rect(c, '#4c3424', px + x0, py + bar, x1 - x0, 3);
+    rect(c, '#8c6440', px + x0, py + bar, x1 - x0, 1);
+  }
+  if (x % 2 && joins(-1) && joins(1)) return;
+  rect(c, '#4c3424', px + 5, py + 1, 5, 13);
+  rect(c, '#785438', px + 6, py + 1, 3, 12);
+  rect(c, '#a07850', px + 6, py + 1, 1, 12);
+}
+
 /** Is there beach below this stretch of railing, or grass? */
 const overSand = (w: WorldMap, x: number, y: number) =>
   [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => isSand(w.terrain(x + dx, y + dy))));
@@ -458,11 +476,12 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross, hoguera: drawHogueraBase, beachbar: drawBeachBar, table: drawTable,
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
-  chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry,
+  chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry']);
+const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
@@ -537,6 +556,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   if (round) curb(c, w, round, x, y, px, py);
   else edges(c, w, t, x, y, px, py, frame);
   if (t === Terrain.Wall) wall(c, w, x, y, px, py);
+  if (t === Terrain.Fence) fence(c, w, x, y, px, py);
   if (t === Terrain.Railing) railing(c, w, x, y, px, py);
   islands(c, w, x, y, px, py);
 

@@ -381,6 +381,7 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
 // ---------- Places laid out by hand ----------
 
 const lawn = new Set<string>(); // only the trees set by hand, no bushes
+const raked = new Set<string>(); // sand set by hand, without loose rocks
 const courts: Court[] = [];
 for (const { lat, lon, parts } of config.layouts) {
   const [x0, y0] = project(lat, lon).map(Math.floor);
@@ -389,6 +390,7 @@ for (const { lat, lon, parts } of config.layouts) {
     eachCell({ x0: x0 + dx, y0: y0 + dy, x1: x0 + dx + wide, y1: y0 + dy + high }, (x, y) => {
       grid[y][x] = tile;
       if (natural.has(tile)) lawn.add(`${x},${y}`);
+      if (isSand(tile)) raked.add(`${x},${y}`);
     });
   }
 }
@@ -762,7 +764,7 @@ function nearCliff(x: number, y: number): boolean {
 // Loose rocks on the beach, keeping the ways down from the street clear.
 for (const key of rocks) {
   const [x, y] = key.split(',').map(Number);
-  if (!inside(x, y) || !isSand(grid[y][x])) continue;
+  if (!inside(x, y) || !isSand(grid[y][x]) || raked.has(key)) continue;
   let access = false;
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) access ||= isStreet(grid[y + dy]?.[x + dx] ?? '');
   if (!access) grid[y][x] = Terrain.Boulder;
