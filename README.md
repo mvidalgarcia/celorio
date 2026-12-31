@@ -49,11 +49,15 @@ Every push to the default branch is tested, built and deployed to GitHub Pages (
 
 The server is a Cloudflare Worker with one Durable Object per room (`server/worker.ts`), and it also serves the game.
 To try it locally, run `npm run build && npm run server` and open http://localhost:8787. The «Amigos» (friends) button
-creates a room for up to 16 players and gives you a link to share; without a server, as on GitHub Pages, it stays hidden.
+creates a room for up to 16 players and gives you a link to share; without a server, it stays hidden.
 There are no accounts, and nothing is kept once a room is empty.
 
 To deploy it, run `npm run deploy`, or import this repository as a Worker in the Cloudflare dashboard with
 `npm run build` as the build command and `npx wrangler deploy` as the deploy command.
+
+The game on GitHub Pages uses that same server: its address goes in the `SERVER_URL` variable of the repository, which
+the build receives as `VITE_SERVER`. The server only accepts players from its own site and from those in `SITES`
+(`wrangler.jsonc`). It is not deployed by a push: if you change `server/`, `src/core/` or the map, deploy it again.
 
 Each browser only sends a message when its player starts, turns, stops or changes vehicle, plus an occasional refresh
 while moving; the others simulate the walk with the same rules. If you change the messages in `src/core/protocol.ts`,

@@ -4,6 +4,7 @@
   "main": "server/worker.ts",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "vars": { "SITES": "https://mvidalgarcia.github.io" },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomServer" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomServer"] }]
 }
