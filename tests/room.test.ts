@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Actor, type Direction } from '../src/core/actor.ts';
 import { Fleet } from '../src/core/fleet.ts';
 import { WorldMap } from '../src/core/map.ts';
-import { cleanName, MAX_PLAYERS, parseClientMessage, type State, VERSION } from '../src/core/protocol.ts';
+import { cleanName, HEARING, HEARING_MARGIN, MAX_PLAYERS, parseClientMessage, SAY_LENGTH, type State, VERSION, within } from '../src/core/protocol.ts';
 import { RemoteActor } from '../src/core/remote.ts';
 import { Room } from '../src/core/room.ts';
 
@@ -49,6 +49,17 @@ describe('room', () => {
     expect(room.vehicles[1].by).toBe('ahora');
   });
 
+  it('only those nearby might hear what someone says', () => {
+    const room = new Room(world);
+    room.join('ana', 'Ana', 0, foot(0));
+    room.join('leo', 'Leo', 0, foot(HEARING));
+    room.join('eva', 'Eva', 0, foot(HEARING + HEARING_MARGIN + 1));
+    expect([...room.near('ana')]).toEqual(['leo']);
+    expect([...room.near('nadie')]).toEqual([]);
+    expect(within(HEARING, foot(0), foot(HEARING))).toBe(true);
+    expect(within(HEARING, foot(0), foot(HEARING + 1))).toBe(false);
+  });
+
   it('has a maximum and lets everyone be who they chose, even if repeated', () => {
     const room = new Room(world);
     const looks = Array.from({ length: MAX_PLAYERS }, (_, i) => room.join(`j${i}`, 'x', i % 3, foot(0))!.look);
@@ -66,6 +77,12 @@ describe('messages', () => {
   });
   it('still understands the greeting of older versions, to ask them to reload', () => {
     expect(parseClientMessage(JSON.stringify({ ...hello, v: 1, look: undefined }))).toMatchObject({ t: 'hello', v: 1 });
+  });
+  it('cleans and shortens what is said, and drops it if nothing is left', () => {
+    const said = (text: unknown) => parseClientMessage(JSON.stringify({ t: 'say', text }));
+    expect(said(' hola\n  Leo\u202e ')).toEqual({ t: 'say', text: 'hola Leo' });
+    expect(said('a'.repeat(300))).toEqual({ t: 'say', text: 'a'.repeat(SAY_LENGTH) });
+    for (const nothing of ['', ' \n ', 7, null, undefined]) expect(said(nothing)).toBeNull();
   });
   it('rejects bad ones', () => {
     const bad: unknown[] = [

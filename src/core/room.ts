@@ -1,6 +1,6 @@
 import type { Vehicle } from './fleet.ts';
 import type { WorldMap } from './map.ts';
-import { MAX_PLAYERS, type Player, type State } from './protocol.ts';
+import { HEARING, HEARING_MARGIN, MAX_PLAYERS, within, type Player, type State } from './protocol.ts';
 
 /** A room: who is in it and who is using each bike or boat. It knows nothing about connections. */
 export class Room {
@@ -37,6 +37,13 @@ export class Room {
     this.players.delete(id);
     player.state = { ...player.state, ride: null };
     return this.settle(player);
+  }
+
+  /** Who else might hear that player. */
+  near(id: string): Set<string> {
+    const from = this.players.get(id);
+    const others = from ? [...this.players.values()].filter((p) => p !== from && within(HEARING + HEARING_MARGIN, p.state, from.state)) : [];
+    return new Set(others.map((p) => p.id));
   }
 
   /** After a restart, releases whatever belonged to someone who is no longer here. */

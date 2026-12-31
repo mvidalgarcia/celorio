@@ -3,9 +3,19 @@ import type { Direction } from './actor.ts';
 import type { Travel, Vehicle } from './fleet.ts';
 
 /** Bump it when messages change: anyone with an old version open is told to reload. */
-export const VERSION = 2;
+export const VERSION = 3;
 export const MAX_PLAYERS = 16;
 export const NAME_LENGTH = 16;
+export const SAY_LENGTH = 100;
+/** Shortest time between two things said by the same player. */
+export const SAY_EVERY_MS = 600;
+/** How far a voice carries, in tiles. */
+export const HEARING = 10;
+/**
+ * The server passes on what is said a bit further than that: it only knows where someone who keeps walking was
+ * a moment ago. Each browser then leaves out what is really too far away.
+ */
+export const HEARING_MARGIN = 20;
 export const ROOM_CODE = /^[a-z0-9]{8,24}$/;
 
 /** Reasons for the server to close the connection for which there is no point in retrying. */
@@ -33,13 +43,15 @@ export type ClientMessage =
   | { t: 'hello'; v: number; name: string; look: number; token: string; state: State }
   /** `drop`: where the player left what they were using, if they just got off. */
   | { t: 'state'; state: State; drop?: { x: number; y: number } }
-  | { t: 'reset' };
+  | { t: 'reset' }
+  | { t: 'say'; text: string };
 
 export type ServerMessage =
   | { t: 'welcome'; id: string; players: Player[]; vehicles: Vehicle[] }
   | { t: 'join'; player: Player }
   | { t: 'state'; id: string; state: State }
   | { t: 'leave'; id: string }
+  | { t: 'say'; id: string; text: string }
   | { t: 'vehicles'; vehicles: Vehicle[] };
 
 const DIRECTIONS: unknown[] = ['up', 'down', 'left', 'right'];
@@ -59,10 +71,16 @@ function parseState(s: unknown): State | null {
   return { x, y, facing, want, travel, ride, boost, ghost };
 }
 
-export function cleanName(name: string): string {
-  const visible = name.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
-  return [...visible].slice(0, NAME_LENGTH).join('').trim();
+/** In a straight line, whatever is in between. */
+export const within = (reach: number, a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.hypot(a.x - b.x, a.y - b.y) <= reach;
+
+function clean(text: string, length: number): string {
+  const visible = text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
+  return [...visible].slice(0, length).join('').trim();
 }
+export const cleanName = (name: string) => clean(name, NAME_LENGTH);
+export const cleanSaid = (text: string) => clean(text, SAY_LENGTH);
 
 /** Message from a browser, or null if it is not valid. */
 export function parseClientMessage(text: string): ClientMessage | null {
@@ -75,6 +93,10 @@ export function parseClientMessage(text: string): ClientMessage | null {
   }
   if (!isObject(m)) return null;
   if (m.t === 'reset') return { t: 'reset' };
+  if (m.t === 'say') {
+    const text = typeof m.text === 'string' ? cleanSaid(m.text) : '';
+    return text ? { t: 'say', text } : null;
+  }
   const state = parseState(m.state);
   if (!state) return null;
   if (m.t === 'state') {

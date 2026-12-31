@@ -6,6 +6,7 @@ import mapData from '../map.json';
 import { Fleet } from '../core/fleet.ts';
 import { ActionButton } from './action-button.ts';
 import { ActorView, FleetView } from './actor-view.ts';
+import { Chat } from './chat.ts';
 import { DebugMap } from './debug-map.ts';
 import { DebugPanel } from './debug-panel.ts';
 import { FriendsPanel } from './friends-panel.ts';
@@ -37,6 +38,7 @@ export class WorldScene extends Phaser.Scene {
   private action!: ActionButton;
   private net!: Net;
   private others!: Others;
+  private chat!: Chat;
   private debugMap!: DebugMap;
   private debugPanel!: DebugPanel;
 
@@ -60,6 +62,7 @@ export class WorldScene extends Phaser.Scene {
     this.action = new ActionButton(fleet, this.player);
     this.net = new Net(this.player, fleet);
     this.others = new Others(this, world);
+    this.chat = new Chat(this.net, this.player, this.others);
     this.debugMap = new DebugMap(world, this.player, fleet);
     this.debugPanel = new DebugPanel(this, world, this.player, fleet, this.debugMap, this.net);
     const friends = new FriendsPanel(this.net, (id) => {
@@ -100,6 +103,7 @@ export class WorldScene extends Phaser.Scene {
     this.tallTrees.update(this.playerView.center, delta);
     this.debugPanel.update(view);
     this.others.placeNames(view, this.cameras.main.zoom);
+    this.chat.update(view, this.cameras.main.zoom, this.playerView.center, !this.debugMap.isOpen);
   }
 
   private fitZoom() {

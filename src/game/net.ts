@@ -39,6 +39,9 @@ export class Net {
   /** Reports any change in the room. `state` only for movements. */
   onChange: (moved?: { id: string; state: State }) => void = () => {};
 
+  /** Something said by another player, near or not so near. */
+  onSay: (id: string, text: string) => void = () => {};
+
   private socket: WebSocket | null = null;
   private room = '';
   private name = '';
@@ -93,6 +96,12 @@ export class Net {
     this.sent = key;
     this.sentAt = performance.now();
     this.send({ t: 'state', state, drop: this.fleet.takeDrop() });
+  }
+
+  say(text: string) {
+    this.sent = '';
+    this.track(this.want); // first, where it is said from
+    this.send({ t: 'say', text });
   }
 
   resetVehicles() {
@@ -174,6 +183,9 @@ export class Net {
       case 'leave':
         this.others.delete(m.id);
         break;
+      case 'say':
+        if (this.others.has(m.id)) this.onSay(m.id, m.text);
+        return;
       case 'vehicles':
         this.fleet.sync(m.vehicles, this.player);
         return;

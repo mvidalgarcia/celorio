@@ -21,6 +21,7 @@ around without zigzagging.
 |---|---|---|
 | Move | Arrow keys or WASD | On-screen D-pad |
 | Take or leave a bike or boat | E, Space or Enter | Yellow button |
+| Talk to those nearby (in a room) | T | «Hablar» button |
 | Debug panel | P | «Debug» button |
 | Whole map | M | Inside the debug panel |
 
@@ -29,7 +30,7 @@ around without zigzagging.
 - [x] Map generated from real data, with trees and roofs detected in aerial photos
 - [x] Walking, bikes, boats and touch controls
 - [x] Multiplayer: rooms with an invite link
-- [ ] Proximity chat
+- [x] Proximity chat
 - [ ] More of the village
 
 ## Development
@@ -52,6 +53,9 @@ The server is a Cloudflare Worker with one Durable Object per room (`server/work
 To try it locally, run `npm run build && npm run server` and open http://localhost:8787. The «Amigos» (friends) button
 creates a room for up to 16 players and gives you a link to share; without a server, it stays hidden.
 There are no accounts, and nothing is kept once a room is empty.
+
+What a player says appears in a bubble above them, and only those within 10 tiles (`HEARING`) see it. The server passes it
+on without storing it.
 
 To deploy it by hand, run `npm run deploy`.
 

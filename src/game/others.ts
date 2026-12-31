@@ -3,6 +3,7 @@ import type { WorldMap } from '../core/map.ts';
 import type { Player } from '../core/protocol.ts';
 import { RemoteActor } from '../core/remote.ts';
 import { ActorView } from './actor-view.ts';
+import { say, stayOnScreen } from './bubble.ts';
 
 type Seen = { remote: RemoteActor; view: ActorView; label: HTMLElement };
 type View = { x: number; y: number };
@@ -35,10 +36,17 @@ export class Others {
       if (this.seen.has(p.id)) continue;
       const remote = new RemoteActor(this.world, p.state);
       const label = document.createElement('div');
-      label.textContent = p.name;
+      const name = document.createElement('span');
+      name.textContent = p.name;
+      label.append(name);
       this.layer.append(label);
       this.seen.set(p.id, { remote, label, view: new ActorView(this.scene, remote.actor, p.look) });
     }
+  }
+
+  say(id: string, text: string) {
+    const seen = this.seen.get(id);
+    if (seen) say(seen.label, text);
   }
 
   update(seconds: number) {
@@ -52,7 +60,7 @@ export class Others {
     for (const { remote, view, label } of this.seen.values()) {
       const above = remote.actor.travel === 'bike' ? 20 : 15;
       const { x, y } = view.center;
-      label.style.transform = `translate(${Math.round((x - camera.x) * zoom)}px, ${Math.round((y - above - camera.y) * zoom)}px) translate(-50%, -100%)`;
+      stayOnScreen(label, Math.round((x - camera.x) * zoom), Math.round((y - above - camera.y) * zoom));
     }
   }
 }

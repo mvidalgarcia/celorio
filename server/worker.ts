@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { WorldMap, type MapData } from '../src/core/map.ts';
 import type { Vehicle } from '../src/core/fleet.ts';
 import {
-  CLOSE, MAX_PLAYERS, parseClientMessage, ROOM_CODE, VERSION, type Player, type ServerMessage,
+  CLOSE, MAX_PLAYERS, parseClientMessage, ROOM_CODE, SAY_EVERY_MS, VERSION, type Player, type ServerMessage,
 } from '../src/core/protocol.ts';
 import { Room } from '../src/core/room.ts';
 import mapData from '../src/map.json';
@@ -37,6 +37,7 @@ const MESSAGES_PER_SECOND = 40;
 
 export class RoomServer extends DurableObject<Env> {
   private room = new Room(world);
+  private readonly saidAt = new WeakMap<WebSocket, number>();
   private readonly rate = new WeakMap<WebSocket, { second: number; count: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -87,6 +88,15 @@ export class RoomServer extends DurableObject<Env> {
     if (message.t === 'reset') {
       this.room.reset();
       return this.vehiclesChanged();
+    }
+    if (message.t === 'say') {
+      // Some slack: the network can bunch up messages that were sent apart.
+      if (Date.now() - (this.saidAt.get(socket) ?? 0) < SAY_EVERY_MS / 2) return;
+      this.saidAt.set(socket, Date.now());
+      const near = this.room.near(seat.player.id);
+      for (const other of this.ctx.getWebSockets())
+        if (near.has(this.seat(other)?.player.id ?? '')) this.send(other, { t: 'say', id: seat.player.id, text: message.text });
+      return;
     }
     const changed = this.room.update(seat.player.id, message.state, message.drop);
     const player = this.room.players.get(seat.player.id)!;

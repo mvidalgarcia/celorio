@@ -49,6 +49,13 @@
         <button id="friends-leave" type="button">Salir de la sala</button>
       </div>
     </section>
+    <button id="chat-button" type="button" title="Hablar (T)" aria-expanded="false" aria-controls="chat" hidden>Hablar</button>
+    <form id="chat" aria-label="Hablar con quien esté cerca" autocomplete="off" hidden>
+      <input id="chat-text" type="text" maxlength="100" enterkeyhint="send" aria-label="Mensaje" placeholder="Di algo…" />
+      <button type="submit">Decir</button>
+      <p id="chat-near" role="status"></p>
+    </form>
+    <div id="chat-log" role="log" aria-label="Lo que se ha dicho cerca"></div>
     <button id="action" type="button" hidden><span id="action-label"></span><kbd>E</kbd></button>
     <button id="debug-button" type="button" title="Panel de debug (P)" aria-expanded="false" aria-controls="debug-panel">Debug</button>
     <section id="debug-panel" aria-label="Panel de debug" hidden>

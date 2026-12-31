@@ -250,6 +250,7 @@ body {
 
 #debug-button,
 #debug-close,
+#chat-button,
 #friends-button {
   position: fixed;
   left: calc(8px + env(safe-area-inset-left));
@@ -434,12 +435,112 @@ body {
   position: absolute;
   top: 0;
   left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: max-content;
+}
+
+#names span {
   padding: 1px 6px;
   font: 600 12px/1.4 system-ui, sans-serif;
   white-space: nowrap;
   color: #fff;
   background: rgb(28 28 40 / 0.75);
   border-radius: 5px;
+}
+
+#names p {
+  position: relative;
+  box-sizing: border-box;
+  max-width: min(240px, 100vw - 12px);
+  margin: 0;
+  padding: 6px 10px;
+  font: 600 14px/1.3 system-ui, sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: #1c1c28;
+  background: #fff;
+  border: 2px solid #1c1c28;
+  border-radius: 10px;
+}
+
+/* Several in a row: together, and only the last one points at the player */
+#names p:has(+ p) {
+  margin-bottom: -4px;
+}
+
+#names p:not(:has(+ p))::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 7px;
+  height: 7px;
+  margin-left: -5px;
+  background: inherit;
+  border: solid #1c1c28;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Talking. At the top, where the keyboard of a phone does not cover it */
+#chat-button {
+  left: auto;
+  right: calc(8px + env(safe-area-inset-right));
+  padding: 0 14px;
+}
+
+#chat {
+  position: fixed;
+  right: calc(8px + env(safe-area-inset-right));
+  top: calc(60px + env(safe-area-inset-top));
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  width: min(360px, 100vw - 16px);
+  padding: 10px;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: #fff;
+  background: rgb(28 28 40 / 0.92);
+  border-radius: 10px;
+}
+
+#chat input {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  font: 16px system-ui, sans-serif; /* any smaller and the iPhone zooms in while typing */
+  color: #1c1c28;
+  background: #fff;
+  border: 0;
+  border-radius: 6px;
+}
+
+#chat button {
+  padding: 0 14px;
+  font: 600 14px system-ui, sans-serif;
+  color: #1c1c28;
+  background: #ffd84a;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#chat p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #c8c8d8;
+}
+
+#chat-log {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 #friends-panel p {
