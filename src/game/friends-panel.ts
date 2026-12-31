@@ -2,7 +2,6 @@ import { cleanName, ROOM_CODE } from '../core/protocol.ts';
 import { LOOKS } from '../art/character.ts';
 import { copy } from './copy.ts';
 import type { Net } from './net.ts';
-import { SERVER } from './server.ts';
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -55,7 +54,7 @@ export class FriendsPanel {
   /** Call it once the player has a character. Not offered when there is no server. */
   async start() {
     try {
-      const reply = await fetch(`${SERVER}/api/status`);
+      const reply = await fetch('/api/status');
       if (!((await reply.json()) as { celorio?: number }).celorio) return;
     } catch {
       return;

@@ -11,14 +11,6 @@ import mapData from '../src/map.json';
 interface Env {
   ROOMS: DurableObjectNamespace<RoomServer>;
   ASSETS: Fetcher;
-  /** Other sites that serve the game and can use the rooms, separated by spaces. */
-  SITES: string;
-}
-
-/** The game's own site, or one of those allowed: no other page can use the rooms. */
-function trusted(origin: string | null, url: URL, env: Env): origin is string {
-  if (!origin || !URL.canParse(origin)) return false;
-  return new URL(origin).host === url.host || env.SITES.split(' ').includes(origin);
 }
 
 const world = new WorldMap(mapData as unknown as MapData);
@@ -26,16 +18,14 @@ const world = new WorldMap(mapData as unknown as MapData);
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const origin = request.headers.get('Origin');
-    if (url.pathname === '/api/status') {
-      const headers = { Vary: 'Origin', ...(trusted(origin, url, env) && { 'Access-Control-Allow-Origin': origin }) };
-      return Response.json({ celorio: VERSION }, { headers });
-    }
+    if (url.pathname === '/api/status') return Response.json({ celorio: VERSION });
     const code = url.pathname.match(/^\/api\/room\/([^/]+)$/)?.[1];
     if (!code) return url.pathname.startsWith('/api/') ? new Response(null, { status: 404 }) : env.ASSETS.fetch(request);
     if (!ROOM_CODE.test(code)) return new Response('Invalid room', { status: 400 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
-    if (!trusted(origin, url, env)) return new Response(null, { status: 403 });
+    // Only from the game's own site: no other page can use the rooms.
+    const origin = request.headers.get('Origin');
+    if (!origin || !URL.canParse(origin) || new URL(origin).host !== url.host) return new Response(null, { status: 403 });
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
   },
 } satisfies ExportedHandler<Env>;

@@ -1,7 +1,6 @@
 import type { Actor, Direction } from '../core/actor.ts';
 import type { Fleet } from '../core/fleet.ts';
 import { CLOSE, VERSION, type ClientMessage, type Player, type ServerMessage, type State } from '../core/protocol.ts';
-import { SERVER } from './server.ts';
 
 export type Status = 'solo' | 'connecting' | 'online' | 'lost';
 
@@ -112,7 +111,7 @@ export class Net {
     this.disconnect();
     this.status = this.retries ? 'lost' : 'connecting';
     this.problem = '';
-    const socket = new WebSocket(`${SERVER.replace(/^http/, 'ws')}/api/room/${this.room}`);
+    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/room/${this.room}`);
     this.socket = socket;
     this.heardAt = performance.now();
     socket.onopen = () => this.send({ t: 'hello', v: VERSION, name: this.name, look: this.look, token: token(), state: this.state() });

@@ -6,7 +6,7 @@ A small top-down web game with a retro look, set in Celorio, a seaside village i
 The map is generated from real OpenStreetMap data and aerial imagery, with the streets straightened so you can walk
 around without zigzagging.
 
-**[Play it in your browser](https://mvidalgarcia.github.io/celorio/)** (desktop or phone; the game is in Spanish)
+**[Play it in your browser](https://celorio.mvidalgarcia.workers.dev/)** (desktop or phone; the game is in Spanish)
 
 ![A character walks past the kiosk, down to the beach, through the terrace of El Tábanu, the church square, the Palombina beach bar and the supermarket, rows a boat around an islet and rides a bike](docs/celorio.gif)
 
@@ -43,8 +43,8 @@ npm test
 npm run build    # static site in dist/
 ```
 
-Every push to the default branch is tested and built; then the server is deployed to Cloudflare and the game to GitHub
-Pages (`.github/workflows/pages.yml`).
+Every push to the default branch is tested, built and deployed to Cloudflare (`.github/workflows/deploy.yml`). The
+workflow uses the `CLOUDFLARE_API_TOKEN` secret, made from Cloudflare's «Edit Cloudflare Workers» template.
 
 ### Multiplayer
 
@@ -54,11 +54,6 @@ creates a room for up to 16 players and gives you a link to share; without a ser
 There are no accounts, and nothing is kept once a room is empty.
 
 To deploy it by hand, run `npm run deploy`.
-
-The game on GitHub Pages uses that same server: its address goes in the `SERVER_URL` variable of the repository, which
-the build receives as `VITE_SERVER`. The server only accepts players from its own site and from those in `SITES`
-(`wrangler.jsonc`). To deploy it, the workflow uses the `CLOUDFLARE_API_TOKEN` secret, made from Cloudflare's «Edit
-Cloudflare Workers» template.
 
 Each browser only sends a message when its player starts, turns, stops or changes vehicle, plus an occasional refresh
 while moving; the others simulate the walk with the same rules. If you change the messages in `src/core/protocol.ts`,
