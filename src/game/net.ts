@@ -35,6 +35,8 @@ export class Net {
   id = '';
   /** The character chosen by the player. */
   look = 0;
+  /** Milliseconds the server's clock is ahead of this one. */
+  clock = 0;
   readonly others = new Map<string, Player>();
   /** Reports any change in the room. `state` only for movements. */
   onChange: (moved?: { id: string; state: State }) => void = () => {};
@@ -60,7 +62,10 @@ export class Net {
     setInterval(() => this.beat(), PING_MS);
     // The game stops while the tab is hidden: do not let others see the player walking on their own.
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.track(null);
+      if (document.hidden) {
+        this.player.wave = false;
+        this.track(null);
+      }
       else if (this.status === 'lost') this.open();
       else this.beat();
     });
@@ -111,9 +116,9 @@ export class Net {
   }
 
   private state(): State {
-    const { x, y, facing, boost, ghost } = this.player;
+    const { x, y, facing, boost, ghost, wave } = this.player;
     const { riding } = this.fleet;
-    return { x, y, facing, want: this.want, travel: riding?.kind ?? 'foot', ride: riding?.id ?? null, boost, ghost };
+    return { x, y, facing, want: this.want, travel: riding?.kind ?? 'foot', ride: riding?.id ?? null, boost, ghost, wave };
   }
 
   private open() {
@@ -171,6 +176,7 @@ export class Net {
         this.status = 'online';
         this.retries = 0;
         this.id = m.id;
+        this.clock = m.now - Date.now();
         this.others.clear();
         for (const p of m.players) this.others.set(p.id, p);
         this.fleet.enter(m.id);

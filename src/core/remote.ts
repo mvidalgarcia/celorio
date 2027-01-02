@@ -24,6 +24,7 @@ export class RemoteActor {
     actor.facing = state.facing;
     actor.boost = state.boost;
     actor.ghost = state.ghost;
+    actor.wave = state.wave;
     this.want = state.want;
   }
 

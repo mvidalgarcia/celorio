@@ -4,12 +4,14 @@ import { drawRedHouse, drawYellowHouse } from './beachhouses.ts';
 import { drawCancelas } from './cancelas.ts';
 import { drawChurch } from './church.ts';
 import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
+import { CONVENT_FRONT, drawConvent } from './convent.ts';
 import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
 import { drawHogueraBase } from './hoguera.ts';
 import { drawKiosk } from './kiosk.ts';
 import { drawMarket } from './market.ts';
 import { drawBench, drawFrame, drawRubber, drawSpringer } from './playground.ts';
+import { drawConcrete, drawDinghy, drawMoored, drawSlip } from './port.ts';
 import { drawPumping } from './pumping.ts';
 import { drawBarrier, drawNoEntry } from './barrier.ts';
 import { drawRampart } from './rampart.ts';
@@ -36,7 +38,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8,
 };
 
 function base(t: Terrain): string {
@@ -53,6 +55,8 @@ function base(t: Terrain): string {
     case Terrain.Island:
     case Terrain.Bulb:
     case Terrain.Asphalt: return '#a8a8b4';
+    case Terrain.Concrete: return '#d4ccbc';
+    case Terrain.Slip: return '#c8c0b0';
     case Terrain.Paved: return '#dccdb0';
     case Terrain.Path: return '#d8b070';
     case Terrain.Steps:
@@ -205,6 +209,15 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
     case Terrain.Asphalt:
       speckles(c, '#9c9ca8', x, y, px, py, 2);
       break;
+    case Terrain.Concrete:
+      drawConcrete(c, x, y, px, py, TILE, is(0, 1, Terrain.Sea));
+      break;
+    case Terrain.Slip: {
+      let depth = 0;
+      while (is(0, depth + 1, t)) depth++;
+      drawSlip(c, x, px, py, TILE, depth);
+      break;
+    }
     case Terrain.Path:
       speckles(c, '#c09858', x, y, px, py, 3);
       break;
@@ -261,13 +274,14 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
  * Diagonal lines come out stepped on the grid. If two adjacent sides of a cell
  * touch a higher-layer terrain, that corner is filled with it as a triangle.
  */
-function corner(w: WorldMap, x: number, y: number): { dx: number; dy: number; fill: Terrain } | null {
+export function corner(w: WorldMap, x: number, y: number): { dx: number; dy: number; fill: Terrain } | null {
   const layer = LAYER[w.terrain(x, y)];
   let found = null;
   for (const dy of [-1, 1])
     for (const dx of [-1, 1]) {
       const v = w.terrain(x, y + dy);
       if (LAYER[v] <= layer || LAYER[v] !== LAYER[w.terrain(x + dx, y)]) continue;
+      if (layer === 0 && (v === Terrain.Concrete || v === Terrain.Slip)) continue; // the quay has square corners
       if (found) return null; // narrow gap: better left straight
       found = { dx, dy, fill: v };
     }
@@ -292,6 +306,7 @@ function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number
       strip('#a8d8f8', 0, 4 + frame);
       strip('#f8f8f8', 1 + frame, 2);
     } else if (isPaving(t) && !isPaving(n)) {
+      if (n === Terrain.Sea && dy > 0 && (t === Terrain.Concrete || t === Terrain.Slip)) continue; // they draw it themselves
       strip('#8c8478', 0, 1);
       strip('#f4ecdc', 1, 1);
     } else if (LAYER[t] === 4 && LAYER[n] < 4) strip('#60a048', 0, 2);
@@ -465,9 +480,8 @@ const SLATES: Palette[] = [
   { roof: '#707c8c', light: '#8c98a8', dark: '#4c5668', wall: '#f8f4e8', shade: '#d0c8b8' },
   { roof: '#788088', light: '#949ca4', dark: '#525a64', wall: '#f8e8c8', shade: '#d4bc94' },
 ];
-const STONE = { wall: '#d8c8a0', shade: '#a89470' };
 const SPECIAL: Partial<Record<BuildingKind, Palette>> = {
-  convent: { roof: '#c06040', light: '#d88458', dark: '#8c4030', ...STONE },
+  convent: { roof: '#c06040', light: '#d88458', dark: '#8c4030', wall: '#f4d49c', shade: '#d8b078' },
   hotel: { ...TILES_ROOF, wall: '#f8d888', shade: '#d0a858' },
 };
 
@@ -477,13 +491,25 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart']);
+const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
+  const b = w.data.buildings[index];
+  plainBuilding(c, w, index, x, y, px, py);
+  if (b.kind !== 'convent') return;
+  c.save();
+  c.beginPath();
+  c.rect(px, py, TILE, TILE);
+  c.clip();
+  drawConvent(c, b, px - (x - b.x) * TILE, py - (y - b.y) * TILE, TILE, x - b.x, y - b.y);
+  c.restore();
+}
+
+function plainBuilding(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
   const drawWhole = DRAWN_WHOLE[b.kind];
   if (drawWhole) {
@@ -504,7 +530,7 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
   let above = 0;
   while (same(0, -above - 1)) above++;
   const length = above + below + 1;
-  const stories = b.kind === 'convent' ? 3 : b.kind === 'shed' ? 1 : 2;
+  const stories = b.kind === 'convent' ? CONVENT_FRONT : b.kind === 'shed' ? 1 : 2;
   const facade = Math.min(stories, Math.floor(length / 2));
 
   if (below < facade) {
@@ -513,9 +539,8 @@ function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: 
     const atGround = below === 0;
     const door = doorOf(b);
     if (atGround && y === door.y && x === door.x && b.kind !== 'shed') {
-      const tall = b.kind === 'convent';
-      rect(c, '#583828', px + 2, py + (tall ? 0 : 2), 12, tall ? 16 : 14);
-      rect(c, '#986040', px + 4, py + (tall ? 2 : 4), 8, 12);
+      rect(c, '#583828', px + 2, py + 2, 12, 14);
+      rect(c, '#986040', px + 4, py + 4, 8, 12);
       rect(c, '#f8d860', px + 10, py + 9, 1, 2);
     } else if ((x - b.x) % 2 === 1 || b.kind === 'shed') {
       rect(c, '#506078', px + 3, py + 4, 10, 8);

@@ -6,11 +6,12 @@ export type Vehicle = { id: number; kind: VehicleKind; x: number; y: number; by:
 export type Travel = 'foot' | VehicleKind;
 
 /** Reach, in tiles, for boarding something parked or hopping from the boat to land. */
-const REACH: Record<VehicleKind, number> = { bike: 1, boat: 2 };
+const REACH: Record<VehicleKind, number> = { bike: 1, boat: 2, surf: 1 };
+const TAKE: Record<VehicleKind, string> = { bike: 'Coger la bici', boat: 'Subir a la barca', surf: 'Coger la tabla' };
 
 type Action = { label: string; run: () => void };
 
-/** The bikes and boats on the map, and the rules for this browser's player to take and leave them. */
+/** The bikes, boats and surfboards on the map, and the rules for this browser's player to take and leave them. */
 export class Fleet {
   private vehicles: Vehicle[];
   /** This player's id in the room; irrelevant when playing alone. */
@@ -41,6 +42,8 @@ export class Fleet {
   /** What the character can do where it stands, or null. */
   action(actor: Actor): Action | null {
     if (actor.travel === 'bike') return { label: 'Dejar la bici', run: () => this.leave(actor, actor.x, actor.y) };
+    if (actor.travel === 'surf')
+      return actor.afloat ? null : { label: 'Dejar la tabla', run: () => this.leave(actor, actor.x, actor.y) };
     if (actor.travel === 'boat') {
       const shore = this.world.nearest(actor.x, actor.y, 'foot', REACH.boat);
       return shore && { label: 'Bajar a tierra', run: () => this.leave(actor, shore.x, shore.y) };
@@ -51,7 +54,7 @@ export class Fleet {
       .sort((a, b) => a.away - b.away)[0]?.v;
     if (!near) return null;
     return {
-      label: near.kind === 'bike' ? 'Coger la bici' : 'Subir a la barca',
+      label: TAKE[near.kind],
       run: () => {
         near.by = this.me;
         actor.hop(near.x, near.y, near.kind);
@@ -69,7 +72,7 @@ export class Fleet {
     const { riding } = this;
     if (!riding) return;
     // Going through walls can lead somewhere nobody could reach it.
-    Object.assign(riding, { by: null }, this.world.nearest(actor.x, actor.y, riding.kind));
+    Object.assign(riding, { by: null }, this.world.parking(actor.x, actor.y, riding.kind));
     this.dropped = { x: riding.x, y: riding.y };
   }
 

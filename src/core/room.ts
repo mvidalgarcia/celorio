@@ -2,15 +2,16 @@ import type { Vehicle } from './fleet.ts';
 import type { WorldMap } from './map.ts';
 import { HEARING, HEARING_MARGIN, MAX_PLAYERS, within, type Player, type State } from './protocol.ts';
 
-/** A room: who is in it and who is using each bike or boat. It knows nothing about connections. */
+/** A room: who is in it and who is using each bike, boat or surfboard. It knows nothing about connections. */
 export class Room {
   readonly players = new Map<string, Player>();
   vehicles: Vehicle[];
   private readonly world: WorldMap;
 
-  constructor(world: WorldMap, vehicles?: Vehicle[]) {
+  /** `saved`: how things were before a restart; anything new on the map since then is at its place. */
+  constructor(world: WorldMap, saved?: Vehicle[]) {
     this.world = world;
-    this.vehicles = vehicles ?? world.vehicles();
+    this.vehicles = world.vehicles().map((v) => saved?.find((s) => s.id === v.id) ?? v);
   }
 
   /** Null if it is full. */
@@ -22,7 +23,7 @@ export class Room {
     return player;
   }
 
-  /** Returns whether any bike or boat has changed hands. */
+  /** Returns whether any bike, boat or surfboard has changed hands. */
   update(id: string, state: State, drop?: { x: number; y: number }): boolean {
     const player = this.players.get(id);
     if (!player) return false;
@@ -67,7 +68,7 @@ export class Room {
     let changed = false;
     for (const v of this.vehicles) {
       if (v.by !== player.id || v.id === player.state.ride) continue;
-      Object.assign(v, { by: null }, this.world.nearest(Math.min(drop.x, this.world.data.width - 1), Math.min(drop.y, this.world.data.height - 1), v.kind));
+      Object.assign(v, { by: null }, this.world.parking(Math.min(drop.x, this.world.data.width - 1), Math.min(drop.y, this.world.data.height - 1), v.kind));
       changed = true;
     }
     if (player.state.ride === null) return changed;

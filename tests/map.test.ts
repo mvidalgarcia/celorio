@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doorOf, insideIsland, isStreet, WorldMap, type MapData } from '../src/core/map.ts';
+import { doorOf, insideIsland, isSand, isStreet, WorldMap, type MapData } from '../src/core/map.ts';
 import json from '../src/map.json';
 
 const data = json as unknown as MapData;
@@ -39,7 +39,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -61,7 +61,7 @@ describe('Celorio map', () => {
   });
 
   it('the church square is paved all the way to the convent', () => {
-    for (let y = 170; y < 186; y++)
+    for (let y = 295; y < 311; y++)
       for (let x = 172; world.buildingIndex(x, y) < 0; x++) expect(world.terrain(x, y), `${x},${y}`).toBe('Q');
   });
 
@@ -196,11 +196,11 @@ describe('Celorio map', () => {
 
   it('only a fence and a strip of grass separate the beach from the street, with the old wall across', () => {
     for (let x = 124; x < 156; x++) {
-      expect(world.terrain(x, 165), `${x}`).toBe('.');
-      expect(world.terrain(x, 166), `${x}`).toBe('f');
-      expect(isStreet(world.terrain(x, 168)), `${x}`).toBe(true);
+      expect(world.terrain(x, 290), `${x}`).toBe('.');
+      expect(world.terrain(x, 291), `${x}`).toBe('f');
+      expect(isStreet(world.terrain(x, 293)), `${x}`).toBe(true);
     }
-    for (let x = 127; x < 162; x++) expect(data.buildings[world.buildingIndex(x, 172)]?.kind, `${x}`).toBe('rampart');
+    for (let x = 127; x < 162; x++) expect(data.buildings[world.buildingIndex(x, 297)]?.kind, `${x}`).toBe('rampart');
   });
 
   it('tall trees stand along the back of the beach, with sand in their shade', () => {
@@ -216,15 +216,15 @@ describe('Celorio map', () => {
 
   it('the promenade is fenced off from the beach, except for the stairs and the ramp', () => {
     const ways = new Set<string>();
-    for (let y = 85; y < 158; y++)
+    for (let y = 210; y < 283; y++)
       for (let x = 49; x < 117; x++) {
         if (!'.,'.includes(world.terrain(x, y))) continue;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
           if (isStreet(world.terrain(x + dx, y + dy))) ways.add(world.terrain(x + dx, y + dy) === 'S' ? `stairs ${x},${y}` : `ramp ${y}`);
       }
-    expect([...ways].sort()).toEqual(['ramp 87', 'stairs 82,126', 'stairs 82,147', 'stairs 83,126', 'stairs 83,147', 'stairs 84,147']);
+    expect([...ways].sort()).toEqual(['ramp 212', 'stairs 82,251', 'stairs 82,272', 'stairs 83,251', 'stairs 83,272', 'stairs 84,272']);
     const cells = reachable();
-    for (const [x, y] of [[83, 147], [83, 150], [82, 126], [83, 133]]) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    for (const [x, y] of [[83, 272], [83, 275], [82, 251], [83, 258]]) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
   });
 
   it('the beach bar opens onto the promenade and its tables stand on paving', () => {
@@ -247,9 +247,9 @@ describe('Celorio map', () => {
     for (let x = b.x; x <= right; x++) expect(cells.has(bottom * data.width + x), `${x}`).toBe(true);
     for (let y = b.y; y < bottom; y++) {
       expect(cells.has(y * data.width + right), `${y}`).toBe(true);
-      expect(world.terrain(right + 4, y)).toBe(y === 44 || y === 45 ? 'Z' : '=');
+      expect(world.terrain(right + 4, y)).toBe(y === 169 || y === 170 ? 'Z' : '=');
     }
-    for (const y of [44, 45]) {
+    for (const y of [169, 170]) {
       for (let x = 16; x <= 20; x++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
       expect(world.terrain(20, y)).toBe('.');
     }
@@ -336,7 +336,23 @@ describe('Celorio map', () => {
     for (let x = cross.x; x < cross.x + 72; x++) expect(cells.has((cross.y - 2) * data.width + x), `${x}`).toBe(true);
   });
 
-  it('there are bikes within walking distance and boats on the shore of a single sea', () => {
+  it('the port can be reached on foot, and its slipway and pier go down to calm water', () => {
+    const cells = reachable();
+    const slip = data.terrain.flatMap((row, y) => [...row].flatMap((t, x) => (t === 'p' ? [{ x, y }] : [])));
+    expect(slip.length).toBe(64);
+    for (const { x, y } of slip) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    const bottom = slip.filter(({ x, y }) => world.terrain(x, y + 1) !== 'p');
+    for (const { x, y } of bottom) {
+      expect(world.allows(x, y + 1, 'boat')).toBe(true);
+      expect(world.hasWaves(x, y + 1)).toBe(false);
+    }
+    expect(world.hasWaves(153, 180)).toBe(true); // the surfers' beach
+    // Nobody sails or walks through the boats that are only for show
+    for (const b of data.buildings.filter((o) => o.kind === 'dinghy' || o.kind === 'moored'))
+      for (const travel of ['foot', 'boat'] as const) expect(world.allows(b.x, b.y, travel)).toBe(false);
+  });
+
+  it('there are bikes and surfboards within walking distance and boats on the shore of a single sea', () => {
     const land = reachable();
     const boats = data.vehicles.filter((v) => v.kind === 'boat');
     const sea = new Set([boats[0].y * data.width + boats[0].x]);
@@ -345,7 +361,10 @@ describe('Celorio map', () => {
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
         if (world.allows(x + dx, y + dy, 'boat')) sea.add((y + dy) * data.width + x + dx);
     }
-    expect(boats.length).toBe(3);
+    expect(boats.length).toBe(5);
+    const boards = data.vehicles.filter((v) => v.kind === 'surf');
+    expect(boards.length).toBe(6);
+    for (const b of boards) expect(isSand(world.terrain(b.x, b.y)), `${b.x},${b.y}`).toBe(true);
     for (const v of data.vehicles) expect((v.kind === 'boat' ? sea : land).has(v.y * data.width + v.x)).toBe(true);
     for (const p of data.places) expect(land.has(p.y * data.width + p.x)).toBe(true);
   });

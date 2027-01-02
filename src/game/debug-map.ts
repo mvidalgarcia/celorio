@@ -35,7 +35,7 @@ export class DebugMap {
       const x = Math.floor(((e.clientX - box.left) / box.width) * width);
       const y = Math.floor(((e.clientY - box.top) / box.height) * height);
       const { travel } = this.player;
-      this.fleet.place(this.player, x, y, this.world.allows(x, y, 'boat') ? 'boat' : travel === 'boat' ? 'foot' : travel);
+      this.fleet.place(this.player, x, y, travel !== 'surf' && this.world.allows(x, y, 'boat') ? 'boat' : travel === 'boat' ? 'foot' : travel);
       this.toggle();
     });
   }

@@ -13,7 +13,7 @@ const world = new WorldMap({
   vehicles: [{ kind: 'bike', x: 1, y: 3 }, { kind: 'boat', x: 5, y: 1 }],
 });
 const foot = (x: number, y = 3): State =>
-  ({ x, y, facing: 'down', want: null, travel: 'foot', ride: null, boost: 1, ghost: false });
+  ({ x, y, facing: 'down', want: null, travel: 'foot', ride: null, boost: 1, ghost: false, wave: false });
 const bike = (x: number): State => ({ ...foot(x), travel: 'bike', ride: 0 });
 
 describe('room', () => {
@@ -65,6 +65,33 @@ describe('room', () => {
     const looks = Array.from({ length: MAX_PLAYERS }, (_, i) => room.join(`j${i}`, 'x', i % 3, foot(0))!.look);
     expect(looks).toEqual(looks.map((_, i) => i % 3));
     expect(room.join('otro', 'x', 0, foot(0))).toBeNull();
+  });
+});
+
+describe('surfboards in a room', () => {
+  const surfing = (x: number, y: number): State => ({ ...foot(x, y), travel: 'surf', ride: 2, wave: true });
+  const beach = new WorldMap({ ...world.data, vehicles: [...world.data.vehicles, { kind: 'surf', x: 7, y: 2 }] });
+
+  it('when a surfer leaves, the board washes ashore', () => {
+    const room = new Room(beach);
+    room.join('ana', 'Ana', 0, surfing(9, 0));
+    expect(room.vehicles[2].by).toBe('ana');
+    room.leave('ana');
+    expect(room.vehicles[2]).toMatchObject({ by: null, x: 9, y: 2 });
+  });
+
+  it('a room saved before there were surfboards gets them', () => {
+    const saved = world.vehicles().map((v) => ({ ...v, x: v.x + 1 }));
+    expect(new Room(beach, saved).vehicles).toEqual([...saved, beach.vehicles()[2]]);
+  });
+
+  it('others see the surfer go with the wave, and only on a surfboard', () => {
+    const remote = new RemoteActor(beach, surfing(9, 0));
+    for (let i = 0; i < 60; i++) remote.update(1 / 60);
+    expect([remote.actor.x, remote.actor.y, remote.actor.wave]).toEqual([9, 1, false]);
+    const sent = (state: object) => parseClientMessage(JSON.stringify({ t: 'state', state })) as { state: State };
+    expect(sent(surfing(9, 0)).state.wave).toBe(true);
+    expect(sent({ ...foot(1), wave: true }).state.wave).toBe(false);
   });
 });
 

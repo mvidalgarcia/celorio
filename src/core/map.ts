@@ -38,10 +38,14 @@ export const Terrain = {
   Island: 'i',
   /** Round end of a street, with the pavement that surrounds it. */
   Bulb: 'c',
+  /** Concrete quay of the port. */
+  Concrete: 'q',
+  /** Slipway, down into the water. */
+  Slip: 'p',
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */
@@ -86,7 +90,7 @@ export function insideIsland(i: Island, px: number, py: number, inset = 0): bool
   return ahead >= radius * sin && ahead <= tip && aside <= ((tip - ahead) * sin) / Math.sqrt(1 - sin * sin);
 }
 
-export type VehicleKind = 'bike' | 'boat';
+export type VehicleKind = 'bike' | 'boat' | 'surf';
 
 export type MapData = {
   width: number;
@@ -99,7 +103,7 @@ export type MapData = {
   buildings: Building[];
   islands: Island[];
   courts: Court[];
-  /** Where bikes and boats are waiting. */
+  /** Where bikes, boats and surfboards are waiting. */
   vehicles: { kind: VehicleKind; x: number; y: number }[];
   /** A tile of each rock where seagulls live. */
   gulls: { x: number; y: number }[];
@@ -117,6 +121,8 @@ const STREETS = new Set<string>([
   Terrain.Parking,
   Terrain.SideParking,
   Terrain.Bulb,
+  Terrain.Concrete,
+  Terrain.Slip,
 ]);
 
 export const isStreet = (t: string) => STREETS.has(t);
@@ -128,6 +134,9 @@ export function doorOf(b: Building): { x: number; y: number } {
   const front = b.rows[b.rows.length - 1];
   return { x: b.x + Math.floor((front.indexOf('#') + front.lastIndexOf('#')) / 2), y: b.y + b.rows.length - 1 };
 }
+
+/** Tiles of calm water south of any land: the waves come from the north. */
+const SHELTER = 30;
 
 export class WorldMap {
   readonly data: MapData;
@@ -144,7 +153,7 @@ export class WorldMap {
     );
   }
 
-  /** Bikes and boats at their initial place. */
+  /** Bikes, boats and surfboards at their initial place. */
   vehicles(): Vehicle[] {
     return this.data.vehicles.map((v, id) => ({ id, ...v, by: null }));
   }
@@ -184,9 +193,21 @@ export class WorldMap {
     return this.inside(x, y) && this.buildingIndex(x, y) < 0 && isWalkableTerrain(this.terrain(x, y));
   }
 
-  /** Can you be there on foot, by bike or by boat? */
+  /** Can you be there on foot, by bike or by boat? With a surfboard, both on land and at sea. */
   allows(x: number, y: number, travel: 'foot' | VehicleKind): boolean {
-    return travel === 'boat' ? this.inside(x, y) && this.terrain(x, y) === Terrain.Sea : this.isWalkable(x, y);
+    const sea = this.inside(x, y) && this.terrain(x, y) === Terrain.Sea && this.buildingIndex(x, y) < 0;
+    return travel === 'boat' ? sea : (travel === 'surf' && sea) || this.isWalkable(x, y);
+  }
+
+  /** Is it open sea, where waves reach? */
+  hasWaves(x: number, y: number): boolean {
+    for (let d = 0; d <= SHELTER; d++) if (this.terrain(x, y - d) !== Terrain.Sea) return false;
+    return true;
+  }
+
+  /** Where something left there ends up. Surfboards wash ashore: at sea nobody could get to them. */
+  parking(x: number, y: number, kind: VehicleKind): { x: number; y: number } | null {
+    return this.nearest(x, y, kind === 'surf' ? 'foot' : kind);
   }
 
   /** Nearest valid tile, at most `reach` tiles away. */

@@ -6,6 +6,7 @@ import type { WorldMap } from '../core/map.ts';
 import { copy } from './copy.ts';
 import type { DebugMap } from './debug-map.ts';
 import type { Net } from './net.ts';
+import { toast } from './toast.ts';
 import { isTyping } from './typing.ts';
 
 type View = { x: number; y: number; width: number; height: number };
@@ -19,8 +20,6 @@ export class DebugPanel {
   private readonly info = find('debug-info');
   private readonly travels = [...document.querySelectorAll<HTMLInputElement>('input[name=travel]')];
   private readonly overlay: Phaser.GameObjects.Graphics;
-  private readonly toast = find('toast');
-  private toastTimer = 0;
   private showCells = false;
   private readonly scene: Phaser.Scene;
   private readonly world: WorldMap;
@@ -92,10 +91,7 @@ export class DebugPanel {
     const text = `Celorio · tile ${tile} · terreno ${terrain} · ≈ ${real}`;
     const copied = await copy(text);
     // If copying failed, the text stays on screen longer so it can be copied by hand.
-    this.toast.textContent = copied ? `Copiado: ${text}` : text;
-    this.toast.hidden = false;
-    clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => (this.toast.hidden = true), copied ? 2500 : 15000);
+    toast(copied ? `Copiado: ${text}` : text, copied ? 2500 : 15000);
   }
 
   private toggle() {

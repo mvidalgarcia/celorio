@@ -1,5 +1,5 @@
 import type { VehicleKind, WorldMap } from './map.ts';
-import { isSand } from './map.ts';
+import { isSand, Terrain } from './map.ts';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -10,7 +10,11 @@ export const DELTA: Record<Direction, { x: number; y: number }> = {
   right: { x: 1, y: 0 },
 };
 
-const TILES_PER_SECOND = { foot: 6, bike: 12, boat: 8 };
+/** With a surfboard, on land: under the arm. */
+const TILES_PER_SECOND = { foot: 6, bike: 12, boat: 8, surf: 6 };
+const PADDLING = 4.5;
+/** Waves roll towards the south, and whoever rides one goes with it. */
+export const WAVE_SPEED = 6;
 /** A bike is slower on sand, but always faster than walking. */
 const BIKE_ON_SAND = 9;
 /** A quick tap only turns the character, as in the classics. */
@@ -33,6 +37,10 @@ export class Actor {
   boost = 1;
   /** Goes through everything. For the debug panel. */
   ghost = false;
+  /** Riding a wave: it carries the surfer, who can only steer. See `Swell`. */
+  wave = false;
+  /** Slight correction to stay level with the wave. */
+  pace = 1;
   /** Steps taken; used to alternate feet. */
   steps = 0;
   /** Jumps made: changes every time it moves without walking. */
@@ -52,6 +60,16 @@ export class Actor {
     return this.progress < 1;
   }
 
+  /** On a surfboard in the water. */
+  get afloat(): boolean {
+    return this.travel === 'surf' && this.world.terrain(this.x, this.y) === Terrain.Sea;
+  }
+
+  /** Where a wave can pick them up. */
+  get inWaves(): boolean {
+    return this.afloat && this.world.hasWaves(this.x, this.y);
+  }
+
   /** Position in fractional tiles, for drawing. */
   get position(): { x: number; y: number } {
     const left = 1 - this.progress;
@@ -63,6 +81,7 @@ export class Actor {
     this.x = x;
     this.y = y;
     this.travel = travel;
+    this.wave = false;
     this.progress = 1;
     this.jumps++;
   }
@@ -72,6 +91,7 @@ export class Actor {
     const [dx, dy] = [x - this.position.x, y - this.position.y];
     if (dx || dy) this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
     this.slide(x, y);
+    this.wave = false;
     this.travel = travel;
   }
 
@@ -86,8 +106,29 @@ export class Actor {
   }
 
   private get speed(): number {
+    if (this.wave) return WAVE_SPEED * this.pace;
+    if (this.afloat) return PADDLING * this.boost;
     const slow = this.travel === 'bike' && isSand(this.world.terrain(this.x, this.y));
     return (slow ? BIKE_ON_SAND : TILES_PER_SECOND[this.travel]) * this.boost;
+  }
+
+  /** One more tile with the wave, straight or diagonally. False if the ride is over. */
+  private ride(want: Direction | null): boolean {
+    if (want === 'up') return false;
+    const aside = want ? DELTA[want].x : 0;
+    const dx = [aside, 0].find((d) => this.world.allows(this.x + d, this.y + 1, 'boat'));
+    if (dx === undefined) return false;
+    this.facing = (dx && want) || 'down';
+    this.step(dx, 1);
+    return true;
+  }
+
+  private step(dx: number, dy: number): void {
+    this.from = { x: this.x, y: this.y };
+    this.x += dx;
+    this.y += dy;
+    this.progress = 0;
+    this.steps++;
   }
 
   update(seconds: number, want: Direction | null): void {
@@ -103,6 +144,10 @@ export class Actor {
         time -= needed;
         // When chaining steps it turns without pausing.
         if (want) this.facing = want;
+      }
+      if (this.wave) {
+        if (this.ride(want)) continue;
+        this.wave = false;
       }
       if (!want) {
         this.turning = 0;
@@ -121,11 +166,7 @@ export class Actor {
       const d = DELTA[want];
       const next = { x: this.x + d.x, y: this.y + d.y };
       if (!(this.ghost ? this.world.inside(next.x, next.y) : this.world.allows(next.x, next.y, this.travel))) return;
-      this.from = { x: this.x, y: this.y };
-      this.x += d.x;
-      this.y += d.y;
-      this.progress = 0;
-      this.steps++;
+      this.step(d.x, d.y);
     }
   }
 }

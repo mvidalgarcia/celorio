@@ -574,7 +574,7 @@ for (const { kind, lat, lon, wide, high, pavement = 0 } of config.added) {
   const [x0, y0] = project(lat, lon).map(Math.floor);
   eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
     occupied.set(`${x},${y}`, -1);
-    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall'].includes(kind)) return; // stands on what is there
+    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'moored'].includes(kind)) return; // stands on what is there
     if (kind !== 'hoguera' && isStreet(grid[y][x])) throw new Error(`The ${kind} at ${x0},${y0} covers a street`);
     grid[y][x] = Terrain.Grass;
   });
@@ -821,9 +821,9 @@ function closest(cells: Pt[], place: { lat: number; lon: number }): { x: number;
   const [x, y] = cells.reduce((best, p) => (away(p) < away(best) ? p : best));
   return { x, y };
 }
-// Shores: sea touching sand that can be reached on foot.
+// Shores: sea touching sand, or the slipway, that can be reached on foot.
 const shore = areas[0]
-  .filter(([x, y]) => isSand(grid[y][x]))
+  .filter(([x, y]) => isSand(grid[y][x]) || grid[y][x] === Terrain.Slip)
   .flatMap(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]): Pt => [x + dx, y + dy]))
   .filter(([x, y]) => inside(x, y) && grid[y][x] === Terrain.Sea);
 const places = config.places.map((p) => ({ name: p.name, ...closest(areas[0], p) }));

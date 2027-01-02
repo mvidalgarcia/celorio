@@ -4,6 +4,7 @@ import { Actor } from '../core/actor.ts';
 import { WorldMap, type MapData } from '../core/map.ts';
 import mapData from '../map.json';
 import { Fleet } from '../core/fleet.ts';
+import { Swell } from '../core/swell.ts';
 import { ActionButton } from './action-button.ts';
 import { ActorView, FleetView } from './actor-view.ts';
 import { Chat } from './chat.ts';
@@ -18,7 +19,9 @@ import type { Input } from './input.ts';
 import { Net } from './net.ts';
 import { Others } from './others.ts';
 import { StartScreen } from './start-screen.ts';
+import { SurfHint } from './surf-hint.ts';
 import { TallTreesView } from './tall-trees-view.ts';
+import { WavesView } from './waves-view.ts';
 
 const data = mapData as unknown as MapData;
 
@@ -32,6 +35,9 @@ export class WorldScene extends Phaser.Scene {
   private gulls!: GullsView;
   private hoguera!: HogueraView;
   private tallTrees!: TallTreesView;
+  private readonly swell = new Swell();
+  private readonly surfHint = new SurfHint();
+  private waves!: WavesView;
   private player!: Actor;
   private playerView!: ActorView;
   private fleetView!: FleetView;
@@ -51,6 +57,7 @@ export class WorldScene extends Phaser.Scene {
     const world = new WorldMap(data);
     const { spawn } = data;
     this.ground = new Ground(this, world);
+    this.waves = new WavesView(this, world, this.swell);
     this.fumes = new FumesView(this, world);
     this.gulls = new GullsView(this, world);
     this.hoguera = new HogueraView(this, world);
@@ -88,15 +95,19 @@ export class WorldScene extends Phaser.Scene {
     // After a long pause (hidden tab) lost time is not caught up.
     const direction = this.debugMap.isOpen ? null : this.controls.direction;
     const seconds = Math.min(delta, 100) / 1000;
+    this.swell.setTime(Date.now() + this.net.clock);
+    this.swell.carry(this.player, direction);
     this.net.track(direction);
     this.player.update(seconds, direction);
     this.others.update(seconds);
+    this.surfHint.update(this.player);
     this.playerView.update();
     this.fleetView.update();
     this.action.update(!this.debugMap.isOpen);
     this.follow();
     const view = this.view();
     this.ground.update(view, time);
+    this.waves.update(view, time);
     this.fumes.update(view, time);
     this.gulls.update(view, time);
     this.hoguera.update(time);

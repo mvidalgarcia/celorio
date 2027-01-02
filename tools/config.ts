@@ -1,11 +1,11 @@
-import { Terrain, type BuildingKind } from '../src/core/map.ts';
+import { Terrain, type BuildingKind, type VehicleKind } from '../src/core/map.ts';
 
 /** Terrain, x, y, width and height. */
 type Part = [tile: Terrain, x: number, y: number, wide: number, high: number];
 
 /** Real-world area that becomes the map. To grow the game, grow `bounds`. */
 export const config = {
-  bounds: { south: 43.4275, west: -4.8104, north: 43.43333, east: -4.80446 },
+  bounds: { south: 43.4275, west: -4.8104, north: 43.4350172, east: -4.80446 },
   metersPerTile: 1.5,
   /** La Rotonda promenade, facing the beach. Snaps to the nearest walkable tile. */
   spawn: { lat: 43.4312, lon: -4.80884 },
@@ -26,6 +26,7 @@ export const config = {
     { name: 'Chiki Bar', lat: 43.427641, lon: -4.809945 },
     { name: 'Parque infantil', lat: 43.427911, lon: -4.80937 },
     { name: 'Cancha polideportiva', lat: 43.428194, lon: -4.809333 },
+    { name: 'Puerto de Celorio', lat: 43.434241, lon: -4.808127 },
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
@@ -178,6 +179,15 @@ export const config = {
     { kind: 'table', lat: 43.432675, lon: -4.810205, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432797, lon: -4.810094, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432702, lon: -4.810094, wide: 1, high: 1 },
+    // Boats of the port, on the quay and at anchor
+    { kind: 'dinghy', lat: 43.434255, lon: -4.808405, wide: 3, high: 2 },
+    { kind: 'dinghy', lat: 43.434255, lon: -4.808313, wide: 3, high: 2 },
+    { kind: 'dinghy', lat: 43.434255, lon: -4.808146, wide: 3, high: 2 },
+    { kind: 'dinghy', lat: 43.434255, lon: -4.808053, wide: 3, high: 2 },
+    { kind: 'dinghy', lat: 43.434241, lon: -4.807756, wide: 3, high: 2 },
+    { kind: 'moored', lat: 43.434093, lon: -4.808350, wide: 3, high: 2 },
+    { kind: 'moored', lat: 43.434052, lon: -4.808146, wide: 3, high: 2 },
+    { kind: 'moored', lat: 43.433985, lon: -4.808016, wide: 3, high: 2 },
   ] as { kind: BuildingKind; lat: number; lon: number; wide: number; high: number; pavement?: number }[],
   /** Paved terraces around a building, from their top-left tile. */
   terraces: [
@@ -239,6 +249,24 @@ export const config = {
       ],
     },
     {
+      // Port: the road along the cliff ends in a concrete quay, with a slipway and a short pier sheltered by the rocks
+      lat: 43.434268, lon: -4.809129,
+      instead: [],
+      parts: [
+        [Terrain.Sea, 32, 3, 57, 12],
+        [Terrain.Rock, 79, 0, 6, 12],
+        [Terrain.Rock, 85, 1, 2, 5],
+        [Terrain.Rock, 4, 3, 2, 13],
+        [Terrain.Rock, 6, 5, 1, 4],
+        [Terrain.Rock, 6, 12, 1, 3],
+        [Terrain.Concrete, 32, 0, 47, 6],
+        [Terrain.Concrete, 48, 6, 31, 3],
+        [Terrain.Concrete, 60, 9, 19, 2],
+        [Terrain.Concrete, 74, 11, 5, 6],
+        [Terrain.Slip, 64, 7, 8, 8],
+      ],
+    },
+    {
       lat: 43.428869, lon: -4.808888,
       instead: [42030422, 42030420, 1313606761, 143308421],
       parts: [
@@ -274,7 +302,7 @@ export const config = {
   verges: [{ lat: 43.431191, lon: -4.808851, wide: 25, high: 2, every: 6 }],
   /** Rocks where seagulls live: they stand on the nearest one and fly around it. */
   gulls: [{ lat: 43.43243, lon: -4.80726 }], // the islet off Palombina
-  /** Bikes are left on the nearest walkable tile; boats, on the nearest shore. */
+  /** Bikes and surfboards are left on the nearest walkable tile; boats, on the nearest shore. Players know them by their position in this list. */
   vehicles: [
     { kind: 'bike', lat: 43.4312, lon: -4.80872 },
     { kind: 'bike', lat: 43.43117, lon: -4.807 },
@@ -282,5 +310,13 @@ export const config = {
     { kind: 'boat', lat: 43.4327, lon: -4.8088 },
     { kind: 'boat', lat: 43.4323, lon: -4.8078 },
     { kind: 'boat', lat: 43.4321, lon: -4.8064 },
-  ] as { kind: 'bike' | 'boat'; lat: number; lon: number }[],
+    { kind: 'surf', lat: 43.431609, lon: -4.808758 },
+    { kind: 'surf', lat: 43.431609, lon: -4.808721 },
+    { kind: 'surf', lat: 43.432095, lon: -4.808962 },
+    { kind: 'surf', lat: 43.432378, lon: -4.807682 },
+    { kind: 'surf', lat: 43.432378, lon: -4.807645 },
+    { kind: 'surf', lat: 43.432378, lon: -4.807608 },
+    { kind: 'boat', lat: 43.434066, lon: -4.807923 }, // port
+    { kind: 'boat', lat: 43.434066, lon: -4.807849 }, // port
+  ] as { kind: VehicleKind; lat: number; lon: number }[],
 };

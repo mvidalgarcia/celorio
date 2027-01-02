@@ -3,7 +3,7 @@ import type { Direction } from './actor.ts';
 import type { Travel, Vehicle } from './fleet.ts';
 
 /** Bump it when messages change: anyone with an old version open is told to reload. */
-export const VERSION = 3;
+export const VERSION = 4;
 export const MAX_PLAYERS = 16;
 export const NAME_LENGTH = 16;
 export const SAY_LENGTH = 100;
@@ -31,10 +31,12 @@ export type State = {
   facing: Direction;
   want: Direction | null;
   travel: Travel;
-  /** Id of the bike or boat in use. */
+  /** Id of the bike, boat or surfboard in use. */
   ride: number | null;
   boost: number;
   ghost: boolean;
+  /** Being carried by a wave. */
+  wave: boolean;
 };
 
 export type Player = { id: string; name: string; look: number; state: State };
@@ -47,7 +49,8 @@ export type ClientMessage =
   | { t: 'say'; text: string };
 
 export type ServerMessage =
-  | { t: 'welcome'; id: string; players: Player[]; vehicles: Vehicle[] }
+  /** `now`: the server's clock, so that everyone sees the same waves. */
+  | { t: 'welcome'; id: string; players: Player[]; vehicles: Vehicle[]; now: number }
   | { t: 'join'; player: Player }
   | { t: 'state'; id: string; state: State }
   | { t: 'leave'; id: string }
@@ -55,7 +58,7 @@ export type ServerMessage =
   | { t: 'vehicles'; vehicles: Vehicle[] };
 
 const DIRECTIONS: unknown[] = ['up', 'down', 'left', 'right'];
-const TRAVELS: unknown[] = ['foot', 'bike', 'boat'];
+const TRAVELS: unknown[] = ['foot', 'bike', 'boat', 'surf'];
 const BOOSTS: unknown[] = [1, 2, 4];
 
 type Loose = Record<string, unknown>;
@@ -68,7 +71,7 @@ function parseState(s: unknown): State | null {
   if (!TRAVELS.includes(s.travel) || !BOOSTS.includes(s.boost) || typeof s.ghost !== 'boolean') return null;
   if (s.travel === 'foot' ? s.ride !== null : !isCell(s.ride)) return null;
   const { x, y, facing, want, travel, ride, boost, ghost } = s as State;
-  return { x, y, facing, want, travel, ride, boost, ghost };
+  return { x, y, facing, want, travel, ride, boost, ghost, wave: travel === 'surf' && s.wave === true };
 }
 
 /** In a straight line, whatever is in between. */

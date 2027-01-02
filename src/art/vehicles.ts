@@ -1,9 +1,10 @@
 /** Bike and boat, on their own or with the character on board. */
 import type { Direction } from '../core/actor.ts';
-import type { VehicleKind } from '../core/map.ts';
 import { CHARACTER, drawCharacter, type Look } from './character.ts';
 
-export const VEHICLE_SIZE: Record<VehicleKind, { width: number; height: number }> = {
+type Kind = 'bike' | 'boat';
+
+export const VEHICLE_SIZE: Record<Kind, { width: number; height: number }> = {
   bike: { width: 26, height: 28 },
   boat: { width: 40, height: 36 },
 };
@@ -13,7 +14,7 @@ type Rect = (color: string, x: number, y: number, w: number, h: number) => void;
 
 /** Draws inside a `VEHICLE_SIZE` frame. Without a `rider`, the parked vehicle. */
 export function drawVehicle(
-  c: Ctx, kind: VehicleKind, ox: number, oy: number, dir: Direction, frame: number, rider: Look | null,
+  c: Ctx, kind: Kind, ox: number, oy: number, dir: Direction, frame: number, rider: Look | null,
 ) {
   const { width } = VEHICLE_SIZE[kind];
   const mirror = dir === 'right';

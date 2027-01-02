@@ -13,14 +13,16 @@ around without zigzagging.
 ## What you can do
 
 - Choose one of three characters. The game remembers your last choice.
-- Walk the streets and beaches around Palombina and the convent, an area of about 480 × 650 m.
+- Walk the streets and beaches around Palombina and the convent, an area of about 480 × 835 m.
 - Come across real places: the church and its hoguera, La Rotonda kiosk, El Tábanu, the Palombina beach bar, the Peñamesada supermarket, the sports court, the Chiki Bar, a house in ruins…
+- Go down the road to the port, with its slipway and its boats.
 - Ride a bike or row a boat. When you are next to one, a button appears to take it or leave it.
+- Take a surfboard from the beach, paddle out and turn towards the shore when a wave comes: it carries you. Steer sideways to run along it, or up to let it go.
 
 | Action | Keyboard | Phone |
 |---|---|---|
 | Move | Arrow keys or WASD | On-screen D-pad |
-| Take or leave a bike or boat | E, Space or Enter | Yellow button |
+| Take or leave a bike, boat or surfboard | E, Space or Enter | Yellow button |
 | Talk to those nearby (in a room) | T | «Hablar» button |
 | Debug panel | P | «Debug» button |
 | Whole map | M | Inside the debug panel |
@@ -31,6 +33,7 @@ around without zigzagging.
 - [x] Walking, bikes, boats and touch controls
 - [x] Multiplayer: rooms with an invite link
 - [x] Proximity chat
+- [x] Waves and surfing
 - [ ] More of the village
 
 ## Development
@@ -61,13 +64,13 @@ To deploy it by hand, run `npm run deploy`.
 
 Each browser only sends a message when its player starts, turns, stops or changes vehicle, plus an occasional refresh
 while moving; the others simulate the walk with the same rules. If you change the messages in `src/core/protocol.ts`,
-bump `VERSION`.
+bump `VERSION`. The waves (`src/core/swell.ts`) depend only on the server's clock, so everyone in a room sees the same ones.
 
 ### Debug panel
 
-It shows your position (press C to copy it) and lets you switch between walking, cycling and rowing, change the speed,
+It shows your position (press C to copy it) and lets you switch between walking, cycling, rowing and surfing, change the speed,
 go through everything, see where you can walk and jump to known places. On the whole map, tap any point to appear there.
-Known places, parking spots for bikes and boats, buildings pinned to an exact spot, landmarks missing from OpenStreetMap, terraces, garden hedges, railings, stairs to the beach, grass verges, car parks, the sports court and the playground, rocks with seagulls, streets forced to be straight and houses moved along with them are set in `tools/config.ts`.
+Known places, parking spots for bikes, boats and surfboards, buildings pinned to an exact spot, landmarks missing from OpenStreetMap, terraces, garden hedges, railings, stairs to the beach, grass verges, car parks, the sports court and the playground, rocks with seagulls, streets forced to be straight and houses moved along with them are set in `tools/config.ts`.
 
 ### Growing the map
 
