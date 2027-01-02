@@ -572,6 +572,11 @@ export const config = {
   ] as { lat: number; lon: number; instead: number[]; parts: Part[] }[],
   /** Grass between the promenade and the parked cars, crossed by a path every `every` tiles. */
   verges: [{ lat: 43.431191, lon: -4.808851, wide: 25, high: 2, every: 6 }],
+  /** Stretches of street with a pavement and, behind it, a stone wall; `side` is where the gardens are. Ways in stay open. */
+  stoneWalls: [ // Llagu de Mesto
+    { lat: 43.430016, lon: -4.808869, wide: 35, side: -1 },
+    { lat: 43.429935, lon: -4.808869, wide: 79, side: 1 },
+  ],
   /** Rocks where seagulls live: they stand on the nearest one and fly around it. */
   gulls: [{ lat: 43.43243, lon: -4.80726 }], // the islet off Palombina
   /** Bikes and surfboards are left on the nearest walkable tile; boats, on the nearest shore. Players know them by their position in this list. */

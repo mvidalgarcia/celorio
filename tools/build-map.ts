@@ -972,6 +972,18 @@ for (const b of gardens) {
 }
 for (const [x, y] of walled) if (grid[y][x] === Terrain.GardenWall && hash(x >> 3, y >> 2) < 0.55) for (const [dx, dy] of BESIDE) hedgeAt(x + dx, y + dy);
 
+// The stone walls of Llagu de Mesto, with their pavement in front and a hedge behind some stretches
+for (const { side, ...at } of config.stoneWalls) {
+  eachTileOf({ ...at, high: 1 }, (x, y, dx) => {
+    const covered = buildings.some((b) => b.kind !== 'lamp' && x >= b.x && x < b.x + b.rows[0].length && y - side >= b.y && y - side < b.y + b.rows.length);
+    if (!covered && (natural.has(grid[y - side][x]) || grid[y - side][x] === Terrain.Pool)) grid[y - side][x] = Terrain.Pavement;
+    const way = dx % 13 === 9;
+    if (isStreet(grid[y][x]) || (occupied.has(`${x},${y}`) && grid[y][x] !== Terrain.Wall)) return;
+    grid[y][x] = way ? Terrain.Paved : Terrain.StoneWall;
+    if (!way && hash(x >> 2, y) < 0.5) hedgeAt(x, y + side);
+  });
+}
+
 // What people have in their gardens: more or less the same everywhere, in a different place in each one
 const YARD = [['laundry', 3, 1], ['flowerbed', 2, 1], ['barbecue', 1, 1], ['kitchen', 3, 2], ['logs', 2, 1], ['trampoline', 2, 2]] as const;
 /** The walls of the convent and the cemetery: nobody hangs out washing there. */

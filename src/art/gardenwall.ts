@@ -1,4 +1,6 @@
 /** Garden walls of El Bosque: a stone base with a white concrete lattice on top, between whitewashed pillars. */
+import { hash } from '../core/route.ts';
+
 type Ctx = CanvasRenderingContext2D;
 
 const C = {
@@ -76,4 +78,33 @@ export function drawGate(c: Ctx, ox: number, oy: number, tile: number, first: bo
     r(C.ironLight, 0, y, tile, 1);
   }
   r(C.iron, first ? tile - 1 : 0, 2, 1, 13); // where the two leaves meet
+}
+
+/** Stone wall of Llagu de Mesto: brown stones under a concrete cap, and pillars with a white globe. */
+export function drawStoneWall(c: Ctx, x: number, y: number, ox: number, oy: number, tile: number, left: boolean, right: boolean) {
+  const r = (color: string, dx: number, dy: number, w: number, h: number) => {
+    c.fillStyle = color;
+    c.fillRect(ox + dx, oy + dy, w, h);
+  };
+  r(C.shadow, 0, 15, tile, 1);
+  r('#7c6450', 0, 5, tile, 10);
+  for (let v = 0; v < 3; v++)
+    for (let u = 0; u < 3; u++) {
+      const from = Math.max(0, u * 6 - (v % 2) * 3);
+      const tone = Math.floor(hash(x * 3 + u, y * 3 + v) * 4);
+      r(['#b09474', '#9c8060', '#c4a888', '#a88c78'][tone], from, 5 + v * 3 + 1, Math.min(tile, u * 6 - (v % 2) * 3 + 5) - from, 2);
+    }
+  r('#dcd8cc', 0, 2, tile, 3);
+  r('#b0aca0', 0, 5, tile, 1);
+  if (left && right && x % 6) return;
+  // At an opening the pillar stands right at its edge
+  const at = !left ? 0 : !right ? 8 : 4;
+  r(C.shadow, at + 8, 6, 2, 10);
+  r('#c8b498', at, 1, 8, 14);
+  r('#a08c74', at + 6, 1, 2, 14);
+  r('#a08c74', at, 7, 8, 1);
+  r('#e4e0d4', at - (at ? 1 : 0), 0, 9, 2);
+  r('#b8bcc8', at + 1, -5, 6, 6);
+  r('#fcfcfc', at + 1, -5, 5, 5);
+  r('#ffffff', at + 2, -6, 3, 1);
 }
