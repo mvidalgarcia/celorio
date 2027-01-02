@@ -116,6 +116,8 @@ export const config = {
   ] as { from: number; to: number; by: [number, number][]; end?: [number, number] }[],
   /** Areas whose roads and steps are paved with small slabs, from their top-left tile: the ramp from the beach to the church. */
   slabs: [{ lat: 43.431474, lon: -4.807459, wide: 14, high: 44 }],
+  /** Streets with a pavement on both sides and street lamps, by OpenStreetMap id: the one from the supermarket to La Rotonda, and on to the beach. */
+  pavements: [363467721, 34993312, 42031208],
   /** What is around these points, given where they really are, moves this many tiles to the east. */
   shifted: [
     {

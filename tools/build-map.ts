@@ -318,12 +318,14 @@ function roadTile(tags: Tags): string {
 fillWhere('amenity', 'parking', Terrain.Parking);
 for (const s of shapes) if (s.tags.highway && s.tags.area === 'yes') fill(s, Terrain.Square);
 
+/** Tiles of the streets with pavements. */
+const avenue = new Set<string>();
 // Narrow ones first, so the main street wins at crossings.
 roads
   .map((w, i) => ({ id: w.id, tags: w.tags!, parts: straight.lines[i] }))
   .filter(({ id }) => !replaced.has(id))
   .sort((a, b) => METERS[a.tags.highway] - METERS[b.tags.highway])
-  .forEach(({ tags, parts }) => {
+  .forEach(({ id, tags, parts }) => {
     const tile = roadTile(tags);
     const wide = Math.max(2, Math.round(METERS[tags.highway] / metersPerTile));
     const before = Math.floor(wide / 2);
@@ -339,6 +341,7 @@ roads
             // A parking aisle does not overwrite the car park itself or a square.
             const keep = grid[y][x] === Terrain.Square || (grid[y][x] === Terrain.Parking && tags.highway === 'service');
             if (!keep) grid[y][x] = tile;
+            if (config.pavements.includes(id)) avenue.add(`${x},${y}`);
           });
         }
       }
@@ -796,6 +799,30 @@ for (const island of islands) {
     }
   }
 }
+
+// ---------- Pavements ----------
+
+const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy]));
+const paved: Pt[] = [];
+eachCell({ x0: 1, y0: 1, x1: width - 1, y1: height - 1 }, (x, y) => {
+  const free = natural.has(grid[y][x]) && !occupied.has(`${x},${y}`);
+  // Where another street joins lengthwise, the roadway is one tile wider than its own
+  const ours = [1, 2].some((far) => AROUND.some(([dx, dy]) => avenue.has(`${x + dx * far},${y + dy * far}`)));
+  if (free && ours && AROUND.some(([dx, dy]) => grid[y + dy][x + dx] === Terrain.Asphalt)) paved.push([x, y]);
+});
+for (const [x, y] of paved) grid[y][x] = Terrain.Pavement;
+// Street lamps just behind them
+const LAMPS_APART = 16;
+const lamps: Pt[] = config.added.filter((a) => a.kind === 'lamp').map((a) => project(a.lat, a.lon).map(Math.floor) as Pt);
+for (const [x, y] of paved)
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const [lx, ly] = [x + dx, y + dy];
+    if (!natural.has(grid[ly][lx]) || occupied.has(`${lx},${ly}`) || lamps.some(([ox, oy]) => Math.hypot(ox - lx, oy - ly) < LAMPS_APART)) continue;
+    lamps.push([lx, ly]);
+    occupied.set(`${lx},${ly}`, -1);
+    grid[ly][lx] = Terrain.Grass;
+    buildings.push({ id: 0, kind: 'lamp', roof: 'slate', x: lx, y: ly, rows: ['#'] });
+  }
 
 // ---------- Garden walls ----------
 

@@ -470,6 +470,21 @@ describe('Celorio map', () => {
         if (world.terrain(x, y) === 'g' && isSand(world.terrain(x, y - 1))) expect(world.steps({ x, y }, { x, y: y - 1 }, 'foot')).toBe(false);
   });
 
+  it('a narrow way, with its gate open, runs between the walls of two chalets', () => {
+    const cells = reachable();
+    for (let x = 175; x <= 184; x++) {
+      expect(cells.has(369 * data.width + x), `${x}`).toBe(true);
+      if (x !== 179) expect(world.isWalkable(x, 368), `${x}`).toBe(false);
+      expect(world.isWalkable(x, 370), `${x}`).toBe(false);
+    }
+  });
+
+  it('street lamps never stand in the way', () => {
+    const lamps = data.buildings.filter((b) => b.kind === 'lamp');
+    expect(lamps.length).toBeGreaterThan(10);
+    for (const { x, y } of lamps) expect(world.terrain(x, y), `${x},${y}`).not.toBe('A');
+  });
+
   it('a paved ramp goes straight from the beach up to the square of the church', () => {
     const cells = reachable();
     for (let y = 277; y <= 287; y++) expect([world.terrain(158, y), cells.has(y * data.width + 158)], `${y}`).toEqual(['.', true]);
