@@ -35,4 +35,5 @@ Every step rereads the whole conversation, so the number of steps is what costs 
 - Street View: `preview_open` with `reuseExistingTab: false` and `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=H&fov=80&pitch=0`, wait 9 s, `preview_snapshot` with `includeImage: true`, then `t3_preview_close`.
 - Before publishing: `npx vitest run`, `npx tsc --noEmit`, `npx tsc --noEmit -p server`, `npm run build`.
 - Publishing is pushing to `claude/funny-cori-tedccn` (the default branch): CI deploys it. Check with `gh run list -L 1`.
+- In a worktree: run `npm ci` first. `show.sh` starts a server of its own there and prints its port; at the end stop only that one. To publish: commit, `git fetch`, `git rebase origin/claude/funny-cori-tedccn`, and if `src/map.json` conflicts solve the other files by hand, run `npm run map:build` again and add it. Then repeat the tests and `git push origin HEAD:claude/funny-cori-tedccn`; if it is rejected, start again from the fetch. Never force.
 - Session usage: `(cd /private/tmp; claude -p "/usage" </dev/null | grep session:)`.
