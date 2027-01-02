@@ -27,6 +27,7 @@ export const config = {
     { name: 'Parque infantil', lat: 43.427911, lon: -4.80937 },
     { name: 'Cancha polideportiva', lat: 43.428194, lon: -4.809333 },
     { name: 'Puerto de Celorio', lat: 43.434241, lon: -4.808127 },
+    { name: 'Torreón del embarcadero', lat: 43.431569, lon: -4.806828 },
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
@@ -179,6 +180,8 @@ export const config = {
     { kind: 'table', lat: 43.432675, lon: -4.810205, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432797, lon: -4.810094, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432702, lon: -4.810094, wide: 1, high: 1 },
+    // Ruined tower of the old landing place. It really faces the sea, to the north, a few metres further back
+    { kind: 'keep', lat: 43.431690, lon: -4.806865, wide: 6, high: 8 },
     // Boats of the port, on the quay and at anchor
     { kind: 'dinghy', lat: 43.434255, lon: -4.808405, wide: 3, high: 2 },
     { kind: 'dinghy', lat: 43.434255, lon: -4.808313, wide: 3, high: 2 },
@@ -246,6 +249,17 @@ export const config = {
         [Terrain.Grass, 26, 19, 35, 2],
         [Terrain.Fence, 26, 19, 35, 1],
         [Terrain.Grass, 29, 24, 37, 1],
+      ],
+    },
+    {
+      // Rocks at the foot of the ruined tower
+      lat: 43.431623, lon: -4.806902,
+      instead: [],
+      parts: [
+        [Terrain.Boulder, 1, 0, 1, 2],
+        [Terrain.Boulder, 0, 2, 2, 1],
+        [Terrain.Boulder, 8, 1, 1, 2],
+        [Terrain.Boulder, 9, 2, 1, 1],
       ],
     },
     {

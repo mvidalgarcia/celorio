@@ -8,6 +8,7 @@ import { CONVENT_FRONT, drawConvent } from './convent.ts';
 import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
 import { drawHogueraBase } from './hoguera.ts';
+import { drawKeep } from './keep.ts';
 import { drawKiosk } from './kiosk.ts';
 import { drawMarket } from './market.ts';
 import { drawBench, drawFrame, drawRubber, drawSpringer } from './playground.ts';
@@ -281,6 +282,7 @@ export function corner(w: WorldMap, x: number, y: number): { dx: number; dy: num
     for (const dx of [-1, 1]) {
       const v = w.terrain(x, y + dy);
       if (LAYER[v] <= layer || LAYER[v] !== LAYER[w.terrain(x + dx, y)]) continue;
+      if (v === Terrain.Boulder && w.terrain(x + dx, y) === Terrain.Boulder) continue; // loose rocks are not a patch of sand
       if (layer === 0 && (v === Terrain.Concrete || v === Terrain.Slip)) continue; // the quay has square corners
       if (found) return null; // narrow gap: better left straight
       found = { dx, dy, fill: v };
@@ -491,7 +493,7 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */

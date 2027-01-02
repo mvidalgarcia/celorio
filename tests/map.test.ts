@@ -336,6 +336,14 @@ describe('Celorio map', () => {
     for (let x = cross.x; x < cross.x + 72; x++) expect(cells.has((cross.y - 2) * data.width + x), `${x}`).toBe(true);
   });
 
+  it('one can walk all around the ruined tower on the beach', () => {
+    const cells = reachable();
+    const b = data.buildings.find((o) => o.kind === 'keep')!;
+    const [wide, high] = [b.rows[0].length, b.rows.length];
+    for (let x = b.x; x < b.x + wide; x++) for (const y of [b.y - 1, b.y + high]) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    for (const x of [b.x - 3, b.x + wide + 4]) for (let y = b.y; y < b.y + high; y++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+  });
+
   it('the port can be reached on foot, and its slipway and pier go down to calm water', () => {
     const cells = reachable();
     const slip = data.terrain.flatMap((row, y) => [...row].flatMap((t, x) => (t === 'p' ? [{ x, y }] : [])));
