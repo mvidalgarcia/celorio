@@ -27,6 +27,12 @@ export function roadMarkings(c: CanvasRenderingContext2D, w: WorldMap, x: number
     return;
   }
   const [across, along] = [run(w, x, y, 1, 0), run(w, x, y, 0, 1)];
+  // Diagonal stretches are as wide as they are high; the dashes go from corner to corner
+  if (across.size === 5 && along.size === 5 && across.before === 2 && along.before === 2 && x % 4 < 2) {
+    const down = w.terrain(x - 2, y - 2) === Terrain.Asphalt && w.terrain(x + 2, y + 2) === Terrain.Asphalt;
+    for (let i = 0; i < tile; i++) c.fillRect(px + (down ? i : tile - 1 - i), py + i, 2, 1);
+    return;
+  }
   const upright = across.size < along.size;
   const { before, size } = upright ? across : along;
   const length = (upright ? along : across).size;

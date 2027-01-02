@@ -20,6 +20,8 @@ export const STREETS: Options = { simplify: 4, merge: 4, spread: 22, jog: 24, lo
 /** For whatever borders the streets: follows their shape more closely. */
 export const FENCES: Options = { simplify: 2, merge: 2, spread: 8, jog: 10, loop: 0 };
 
+export type Bend = { from: number; to: number; by: Pt[]; end?: Pt };
+
 export type Straightened = {
   /** One per input line; each with its segments already straight, on whole cells. */
   lines: Pt[][][];
@@ -133,10 +135,12 @@ function connect(a: Pt, b: Pt, maxJog: number): Pt[] {
 /**
  * `level`: pairs of points whose street has to come out horizontal however much it slants.
  * `upright`: points that go in a vertical line, all at that `x`.
+ * `bends`: streets between two crossings whose way is given, diagonals included; `end`, if any, is where the last one goes.
  */
 export function straighten(
   source: number[][], position: (id: number) => Pt, options: Options,
   level: [number, number][] = [], upright: { x: number; nodes: number[] }[] = [],
+  bends: Bend[] = [],
 ): Straightened {
   // A closed loop starts where it joins the rest, not at an arbitrary point.
   const shared = (id: number) => source.filter((l) => l.includes(id)).length > 1;
@@ -151,7 +155,7 @@ export function straighten(
   for (const line of input)
     line.forEach((id, i) => uses.set(id, (uses.get(id) ?? 0) + (i === 0 || i === line.length - 1 ? 2 : 1)));
 
-  type Piece = { line: number; ids: number[] };
+  type Piece = { line: number; ids: number[]; by?: Pt[] };
   const pieces: Piece[] = [];
   const rings: Piece[] = [];
   const loops: Piece[] = [];
@@ -163,6 +167,11 @@ export function straighten(
       start = i;
       if (chain[0] === chain.at(-1)) {
         rings.push({ line, ids: chain });
+        continue;
+      }
+      const bend = bends.find((b) => b.from === chain[0] && b.to === chain.at(-1));
+      if (bend) {
+        pieces.push({ line, ids: chain, by: bend.by });
         continue;
       }
       const pts = chain.map(position);
@@ -179,7 +188,7 @@ export function straighten(
   const ends = new Set([...pieces, ...rings, ...loops].flatMap((p) => [p.ids[0], p.ids.at(-1)!]));
   const xs = new Shared(ends, options.spread, (id) => position(id)[0]);
   const ys = new Shared(ends, options.spread, (id) => position(id)[1]);
-  const links = pieces.map(({ ids }) => {
+  const links = pieces.filter((p) => !p.by).map(({ ids }) => {
     const [a, b] = [ids[0], ids.at(-1)!];
     const [pa, pb] = [position(a), position(b)];
     return { a, b, dx: Math.abs(pa[0] - pb[0]), dy: Math.abs(pa[1] - pb[1]) };
@@ -197,11 +206,18 @@ export function straighten(
     xs.fix(nodes[0], x);
   }
 
+  for (const { to, end } of bends) {
+    if (!end) continue;
+    xs.fix(to, end[0]);
+    ys.fix(to, end[1]);
+  }
+
   const result: Straightened = { lines: input.map(() => []), loops: [], controls: [] };
   const moved = (id: number): Pt => [xs.get(id), ys.get(id)];
-  for (const { line, ids } of pieces) {
+  for (const { line, ids, by } of pieces) {
     const from = ids.map(position);
-    const to = connect(moved(ids[0]), moved(ids.at(-1)!), options.jog);
+    const [start, end] = [moved(ids[0]), moved(ids.at(-1)!)];
+    const to = by ? [start, ...by, end] : connect(start, end, options.jog);
     result.lines[line].push(to);
     const [fromAcc, toAcc] = [lengths(from), lengths(to)];
     const steps = Math.max(1, Math.ceil(fromAcc.at(-1)! / 3));

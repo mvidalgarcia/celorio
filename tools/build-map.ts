@@ -61,7 +61,9 @@ const roads = [...ways.values()].filter(
 const roadNodes = roads.map((w) => w.nodes.filter((id) => original.has(id)));
 const real = (id: number) => original.get(id)!;
 const upright = config.upright.map(({ lon, nodes }) => ({ x: Math.floor(project(bounds.north, lon)[0]), nodes }));
-const straight = straighten(roadNodes, real, STREETS, config.level, upright);
+const tileAt = ([lat, lon]: [number, number]): Pt => project(lat, lon).map(Math.floor) as Pt;
+const bends = config.bends.map(({ from, to, by, end }) => ({ from, to, by: by.map(tileAt), end: end && tileAt(end) }));
+const straight = straighten(roadNodes, real, STREETS, config.level, upright, bends);
 for (const id of config.lateTurns) {
   const line = straight.lines[roads.findIndex((w) => w.id === id)].at(-1)!;
   const [a, b, c] = line.slice(-3);
@@ -324,12 +326,18 @@ roads
     const before = Math.floor(wide / 2);
     for (const pts of parts)
       for (let i = 1; i < pts.length; i++) {
-        const b = bbox([pts[i - 1], pts[i]]);
-        eachCell({ x0: b.x0 - before, y0: b.y0 - before, x1: b.x1 - before + wide, y1: b.y1 - before + wide }, (x, y) => {
-          // A parking aisle does not overwrite the car park itself or a square.
-          const keep = grid[y][x] === Terrain.Square || (grid[y][x] === Terrain.Parking && tags.highway === 'service');
-          if (!keep) grid[y][x] = tile;
-        });
+        // A diagonal goes tile by tile; the rest, in one go
+        const [[x0, y0], [x1, y1]] = [pts[i - 1], pts[i]];
+        const steps = x0 !== x1 && y0 !== y1 ? Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) : 1;
+        const at = (n: number): Pt => [Math.round(x0 + ((x1 - x0) * n) / steps), Math.round(y0 + ((y1 - y0) * n) / steps)];
+        for (let n = 0; n < steps; n++) {
+          const b = bbox(steps > 1 ? [at(n)] : [pts[i - 1], pts[i]]);
+          eachCell({ x0: b.x0 - before, y0: b.y0 - before, x1: b.x1 - before + wide, y1: b.y1 - before + wide }, (x, y) => {
+            // A parking aisle does not overwrite the car park itself or a square.
+            const keep = grid[y][x] === Terrain.Square || (grid[y][x] === Terrain.Parking && tags.highway === 'service');
+            if (!keep) grid[y][x] = tile;
+          });
+        }
       }
   });
 
@@ -785,6 +793,9 @@ for (const island of islands) {
 const NEAR_WALL = 9;
 const gardens = buildings.filter((b) => b.kind === 'chalet');
 const besideStreet = (x: number, y: number) => [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => grid[y + dy]?.[x + dx] === Terrain.Asphalt));
+/** Open country begins where the street turns off the grid. */
+const leaving = (x: number, y: number) =>
+  bends.some(({ by }) => by.slice(1).some((to, i) => distToSegment(x, y, by[i], to) < 5));
 const walled: Pt[] = [];
 for (let y = 1; y < height - 1; y++)
   for (let x = 1; x < width - 1; x++) {
@@ -792,7 +803,7 @@ for (let y = 1; y < height - 1; y++)
     const near = gardens.some((b) => x >= b.x - NEAR_WALL && x < b.x + b.rows[0].length + NEAR_WALL && y >= b.y - NEAR_WALL && y < b.y + b.rows.length + NEAR_WALL);
     // Not where there is a wall already
     const other = [-2, -1, 0, 1, 2].some((dy) => [-2, -1, 0, 1, 2].some((dx) => grid[y + dy]?.[x + dx] === Terrain.Wall));
-    if (near && !other) walled.push([x, y]);
+    if (near && !other && !leaving(x, y)) walled.push([x, y]);
   }
 for (const [x, y] of walled) grid[y][x] = Terrain.GardenWall;
 for (const b of gardens) {
@@ -1017,7 +1028,7 @@ roads.forEach(({ id, tags }, i) => {
   for (const pts of straight.lines[i])
     for (let n = 1; n < pts.length; n++) {
       const [[x0, y0], [x1, y1]] = [pts[n - 1], pts[n]];
-      const size = Math.abs(x1 - x0) + Math.abs(y1 - y0);
+      const size = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); // in a diagonal, both at once
       for (let d = 0; d < size; d++) {
         const at = (k: number) => stop(x0 + Math.sign(x1 - x0) * k, y0 + Math.sign(y1 - y0) * k);
         const [a, b] = [at(d), at(d + 1)];

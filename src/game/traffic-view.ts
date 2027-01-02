@@ -2,11 +2,19 @@ import type Phaser from 'phaser';
 import { CAR, CARS, drawCar } from '../art/cars.ts';
 import { DIRECTIONS } from '../art/character.ts';
 import { TILE } from '../art/tiles.ts';
-import type { Traffic } from '../core/traffic.ts';
+import { DELTA } from '../core/actor.ts';
+import type { Car, Traffic } from '../core/traffic.ts';
 import { say, stayOnScreen } from './bubble.ts';
 
 /** Seconds a driver waits before using the horn, and between one time and the next. */
 const PATIENCE = 2.5;
+
+/** On a slanting street, how much it is turned from the nearest of the four directions. */
+function slant(car: Car): number {
+  const d = DELTA[car.facing];
+  const turn = Math.atan2(d.x * car.dy - d.y * car.dx, d.x * car.dx + d.y * car.dy);
+  return Math.abs(turn) < 0.01 ? 0 : turn;
+}
 
 /** Draws the cars, and their horn when somebody is in the way. */
 export class TrafficView {
@@ -27,7 +35,7 @@ export class TrafficView {
     this.cars = traffic.cars.map(() => {
       const label = document.createElement('div');
       layer.append(label);
-      return { image: scene.add.image(0, 0, 'cars').setOrigin(0), label, beeps: 0 };
+      return { image: scene.add.image(0, 0, 'cars'), label, beeps: 0 };
     });
   }
 
@@ -40,7 +48,7 @@ export class TrafficView {
       shown.label.hidden = !near;
       if (!near) return;
       const upright = car.facing === 'up' || car.facing === 'down';
-      shown.image.setFrame(`${car.id % CARS.length}-${car.facing}`).setPosition(x, y).setDepth(car.y + (upright ? 1 : 0.5));
+      shown.image.setFrame(`${car.id % CARS.length}-${car.facing}`).setPosition(x + CAR.width / 2, y + CAR.height / 2).setRotation(slant(car)).setDepth(car.y + (upright ? 1 : 0.5));
       const beeps = Math.floor(car.waiting / PATIENCE);
       if (beeps > shown.beeps) say(shown.label, beeps % 2 ? '¡Piiii!' : '¡Pi, piiii!');
       shown.beeps = beeps;

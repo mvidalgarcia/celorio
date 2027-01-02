@@ -68,7 +68,7 @@ export const config = {
     // Peñamesada supermarket. It really faces the street to the east, but façades are only seen from the south.
     { id: 563485035, lat: 43.429206, lon: -4.808962, wide: 11, high: 12, pavement: true, kind: 'market' },
     { id: 1088896441, lat: 43.427695, lon: -4.809463, wide: 19, high: 9, pavement: false }, // row of houses beside the Chiki Bar
-    { id: 563457281, lat: 43.428464, lon: -4.805548, wide: 11, high: 9, pavement: false, kind: 'ruin' }, // house without a roof, at the bend of Corrazones street
+    { id: 563457281, lat: 43.428707, lon: -4.805548, wide: 11, high: 9, pavement: false, kind: 'ruin' }, // house without a roof, at the bend of Corrazones street
     { id: 563482554, lat: 43.432702, lon: -4.810150, wide: 13, high: 9, pavement: false, kind: 'tabanu' }, // El Tábanu, over Palombina beach
     // The two houses over the east end of the beach, with their garden walls. They really face it, to the west.
     { id: 563478865, lat: 43.431434, lon: -4.807274, wide: 9, high: 10, pavement: false, kind: 'redhouse' },
@@ -101,6 +101,15 @@ export const config = {
     // Caleya Dibujante Falo, straight down from the street beside the playground
     { lon: -4.808795, nodes: [1695936123, 1695936162] },
   ],
+  /**
+   * Streets that do not follow the grid, between two crossings given by their OpenStreetMap ids: the tiles they turn
+   * at, with 45° diagonals, and the one where the last crossing goes.
+   */
+  bends: [
+    // Corrazones street, from the way into El Bosque down to the bend of the house in ruins, and on to the next crossing
+    { from: 521632259, to: 521632271, by: [[43.429085, -4.805845], [43.428842, -4.805511]], end: [43.428802, -4.805511] },
+    { from: 521632271, to: 504038486, by: [[43.428599, -4.805511], [43.428221, -4.804991]] },
+  ] as { from: number; to: number; by: [number, number][]; end?: [number, number] }[],
   /** What is around these points, given where they really are, moves this many tiles to the east. */
   shifted: [
     {

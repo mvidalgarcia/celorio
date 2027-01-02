@@ -1,4 +1,4 @@
-import { type Direction, DELTA } from './actor.ts';
+import type { Direction } from './actor.ts';
 import type { Drive, WorldMap } from './map.ts';
 import { hash, Route } from './route.ts';
 
@@ -20,6 +20,9 @@ export type Car = {
   x: number;
   y: number;
   facing: Direction;
+  /** Where it is heading, which on a slanting street is between two directions. */
+  dx: number;
+  dy: number;
   /** Is it on its way, or waiting for its next trip? */
   out: boolean;
   /** Seconds it has been stopped by someone in front. */
@@ -31,18 +34,32 @@ export function laneOf(drive: Drive): Route {
   const points: { x: number; y: number }[] = [];
   const sides = drive.slice(1).map(([x, y], i) => {
     const [fx, fy, wide] = drive[i];
-    const [dx, dy] = [Math.sign(x - fx), Math.sign(y - fy)];
+    const size = Math.hypot(x - fx, y - fy);
+    const [dx, dy] = [(x - fx) / size, (y - fy) / size];
     // The line of a street three tiles wide goes through the middle of a tile; if it is four, between two
     const middle = wide % 2 ? 0.5 : 0;
-    return { upright: dx === 0, x: fx + middle - (dy * wide) / 4, y: fy + middle + (dx * wide) / 4 };
+    return { dx, dy, x: fx + middle - (dy * wide) / 4, y: fy + middle + (dx * wide) / 4 };
   });
+  /** Point of the lane closest to another. */
+  const beside = (s: (typeof sides)[number], x: number, y: number) => {
+    const d = (x - s.x) * s.dx + (y - s.y) * s.dy;
+    return { x: s.x + s.dx * d, y: s.y + s.dy * d };
+  };
   drive.forEach(([x, y], i) => {
     const [before, after] = [sides[i - 1], sides[i]];
     if (!before || !after) {
       const s = before ?? after;
-      points.push(s.upright ? { x: s.x, y: y ? y + 1 : 0 } : { x: x ? x + 1 : 0, y: s.y });
-    } else if (before.upright === after.upright) points.push(before.upright ? { x: before.x, y } : { x, y: before.y }, before.upright ? { x: after.x, y } : { x, y: after.y });
-    else points.push(before.upright ? { x: before.x, y: after.y } : { x: after.x, y: before.y });
+      points.push(s.dx === 0 ? { x: s.x, y: y ? y + 1 : 0 } : { x: x ? x + 1 : 0, y: s.y });
+      return;
+    }
+    const cross = before.dx * after.dy - before.dy * after.dx;
+    if (Math.abs(cross) < 1e-6) {
+      points.push(beside(before, x, y), beside(after, x, y));
+      return;
+    }
+    // Where both lanes meet
+    const d = ((after.x - before.x) * after.dy - (after.y - before.y) * after.dx) / cross;
+    points.push({ x: before.x + before.dx * d, y: before.y + before.dy * d });
   });
   return new Route(points);
 }
@@ -60,7 +77,7 @@ export class Traffic {
   constructor(world: WorldMap, count: number) {
     this.lanes = world.data.drives.map(laneOf);
     this.cycle = Math.max(0, ...this.lanes.map((l) => l.length)) / SPEED + REST;
-    this.cars = Array.from({ length: this.lanes.length ? count : 0 }, (_, id) => ({ id, x: 0, y: 0, facing: 'down', out: false, waiting: 0 }));
+    this.cars = Array.from({ length: this.lanes.length ? count : 0 }, (_, id) => ({ id, x: 0, y: 0, facing: 'down', dx: 0, dy: 1, out: false, waiting: 0 }));
     this.state = this.cars.map(() => ({ trip: NaN, late: 0, speed: SPEED }));
   }
 
@@ -87,24 +104,21 @@ export class Traffic {
   /** Would someone standing on that tile be under a car? */
   covers(x: number, y: number): boolean {
     return this.cars.some((c) => {
-      const upright = DELTA[c.facing].x === 0;
-      const [w, h] = upright ? [HALF.wide, HALF.long] : [HALF.long, HALF.wide];
-      return c.out && Math.abs(x + 0.5 - c.x) < w + 0.3 && Math.abs(y + 0.5 - c.y) < h + 0.3;
+      const [x0, y0] = [x + 0.5 - c.x, y + 0.5 - c.y];
+      return c.out && Math.abs(x0 * c.dx + y0 * c.dy) < HALF.long + 0.3 && Math.abs(x0 * c.dy - y0 * c.dx) < HALF.wide + 0.3;
     });
   }
 
   private ahead(car: Car, p: { x: number; y: number }, sight = SIGHT): boolean {
-    const d = DELTA[car.facing];
-    const front = (p.x - car.x) * d.x + (p.y - car.y) * d.y;
-    const aside = Math.abs((p.x - car.x) * d.y) + Math.abs((p.y - car.y) * d.x);
+    const front = (p.x - car.x) * car.dx + (p.y - car.y) * car.dy;
+    const aside = Math.abs((p.x - car.x) * car.dy - (p.y - car.y) * car.dx);
     return front > 0.5 && front < sight && aside < ASIDE;
   }
 
   /** Keeps its distance from the car in front, and at a junction the one with the higher number waits. */
   private givesWay(car: Car, other: Car): boolean {
     if (car.facing === other.facing) return this.ahead(car, other, SIGHT + 0.4);
-    const [a, b] = [DELTA[car.facing], DELTA[other.facing]];
-    const facing = a.x * b.x + a.y * b.y < 0;
+    const facing = car.dx * other.dx + car.dy * other.dy < -0.1;
     return !facing && other.id < car.id && this.ahead(car, other, SIGHT + 1);
   }
 }
