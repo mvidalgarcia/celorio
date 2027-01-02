@@ -43,7 +43,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'harbourhouse', 'boatrack', 'bluerack', 'davit', 'bollard', 'buoy', 'parked', 'parkedside', 'whitecar', 'gravelcar', 'recycling', 'gardenvan', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'noentry', 'bins'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'harbourhouse', 'boatrack', 'bluerack', 'davit', 'bollard', 'buoy', 'parked', 'parkedside', 'whitecar', 'gravelcar', 'recycling', 'gardenvan', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'noentry', 'bins', 'greybins'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);

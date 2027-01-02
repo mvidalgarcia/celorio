@@ -45,9 +45,11 @@ export function drawPole(c: Ctx) {
 }
 
 /** Two containers with their lids, the ordinary one and the one for packaging. 2×1 tiles. */
-export function drawBins(c: Ctx, _b: Building, ox: number, oy: number) {
+export function drawBins(c: Ctx, b: Building, ox: number, oy: number) {
   const r = brush(c, ox, oy);
-  for (const [x, body, light, dark] of [[1, C.green, C.greenLight, C.greenDark], [17, C.yellow, '#f4d058', C.yellowDark]] as const) {
+  // The pair of the teardrop is green and grey
+  const second = b.kind === 'greybins' ? (['#b4b0a4', '#d4d0c4', '#84806f'] as const) : ([C.yellow, '#f4d058', C.yellowDark] as const);
+  for (const [x, body, light, dark] of [[1, C.green, C.greenLight, C.greenDark], [17, ...second]] as const) {
     r(C.shadow, x + 2, 13, 13, 2);
     r(C.rim, x, 0, 14, 5);
     r(light, x + 1, 0, 12, 1);

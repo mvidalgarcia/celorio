@@ -279,6 +279,10 @@ export const config = {
     { kind: 'pole', ...spot(168, 409), wide: 1, high: 1 },
     { kind: 'pole', ...spot(168, 425), wide: 1, high: 1 },
     { kind: 'islet', ...spot(173, 402), wide: 3, high: 3 },
+    // The teardrop of El Bosque: two bins beside its island, and a lamp on each side of the bulb
+    { kind: 'greybins', ...spot(251, 377), wide: 2, high: 1 },
+    { kind: 'lamp', ...spot(248, 383), wide: 1, high: 1 },
+    { kind: 'lamp', ...spot(258, 381), wide: 1, high: 1 },
     { kind: 'cross', lat: 43.42915, lon: -4.8072, wide: 3, high: 3 }, // where El Bosque and Güengüeyu streets split
     { kind: 'kiosk', lat: 43.431245, lon: -4.809055, wide: 6, high: 4, pavement: 2 }, // La Rotonda, across from the stairs to the beach
     { kind: 'hoguera', lat: 43.431015, lon: -4.807106, wide: 1, high: 1 }, // in the church square
