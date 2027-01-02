@@ -116,6 +116,8 @@ export const config = {
       ],
     },
   ] as { east: number; points: [number, number][] }[],
+  /** Buildings with their own drawing that stand where OpenStreetMap says, by its ids. */
+  drawn: { 563480084: 'rotonda' } as Record<number, BuildingKind>,
   /** Buildings with paving instead of grass to their north and west, up to the street, by OpenStreetMap id. */
   aprons: [563480084], // the curved one of La Rotonda
   /**

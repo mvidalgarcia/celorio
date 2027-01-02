@@ -42,7 +42,7 @@ describe('Celorio map', () => {
     for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
-          if (c === '#') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
+          if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
         }),
       );
   });
@@ -344,6 +344,13 @@ describe('Celorio map', () => {
     expect(chalets.filter((b) => b.half === 'right').length).toBe(lefts.length);
     for (const b of lefts)
       expect(chalets.some((o) => o.half === 'right' && o.x === b.x + b.rows[0].length && o.y === b.y && o.rows.length === b.rows.length)).toBe(true);
+  });
+
+  it('the curved block of La Rotonda stands between its pavement and its lawn', () => {
+    const b = data.buildings.find((o) => o.kind === 'rotonda')!;
+    expect(b.id).toBe(563480084);
+    b.rows.forEach((row, dy) => expect(['Q', 'P'], `row ${dy}`).toContain(world.terrain(b.x + row.indexOf('#') - 1, b.y + dy)));
+    expect(reachable().has((doorOf(b).y + 1) * data.width + doorOf(b).x)).toBe(true);
   });
 
   it('the garden walls of El Bosque leave a way in to the doors, and their gates are closed', () => {

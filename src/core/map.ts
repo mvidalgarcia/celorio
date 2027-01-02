@@ -49,7 +49,7 @@ export const Terrain = {
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored' | 'keep' | 'chalet';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored' | 'keep' | 'chalet' | 'rotonda';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */

@@ -541,7 +541,7 @@ function place(block: Shape[], blockId: number) {
       rows[c.y - y0][c.x - x0] = '#';
       occupied.set(`${c.x},${c.y}`, blockId);
     }
-    buildings.push({ id: shape.id, kind: kindOf(shape.tags, cells.length), roof: ortho.roofs[shape.id] ?? 'tile', x: x0, y: y0, rows: rows.map((r) => r.join('')) });
+    buildings.push({ id: shape.id, kind: config.drawn[shape.id] ?? kindOf(shape.tags, cells.length), roof: ortho.roofs[shape.id] ?? 'tile', x: x0, y: y0, rows: rows.map((r) => r.join('')) });
   }
 }
 
@@ -633,6 +633,12 @@ for (const id of config.aprons) {
     if (!open(x, y)) continue;
     grid[y][x] = Terrain.Square;
     for (const [dx, dy] of SIDES) pending.push([x + dx, y + dy]);
+  }
+  // Also under its own outline on that side, because its drawing cuts the corners of the steps
+  for (let depth = 0; depth < 2; depth++) {
+    const rim = b.rows.flatMap((row, dy) => [...row].flatMap((c, dx): Pt[] => (c === '#' ? [[b.x + dx, b.y + dy]] : [])))
+      .filter(([x, y]) => grid[y][x - 1] === Terrain.Square || grid[y - 1][x] === Terrain.Square);
+    for (const [x, y] of rim) grid[y][x] = Terrain.Square;
   }
 }
 
