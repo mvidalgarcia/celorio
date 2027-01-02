@@ -91,7 +91,7 @@ export class DebugPanel {
     const text = `Celorio · tile ${tile} · terreno ${terrain} · ≈ ${real}`;
     const copied = await copy(text);
     // If copying failed, the text stays on screen longer so it can be copied by hand.
-    toast(copied ? `Copiado: ${text}` : text, copied ? 2500 : 15000);
+    toast(copied ? `Copiado: ${text}` : text, copied ? 2500 : 15000, !copied);
   }
 
   private toggle() {

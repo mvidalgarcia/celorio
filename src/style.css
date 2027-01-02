@@ -1,3 +1,18 @@
+/* It is a game: two quick taps, or a long one, neither zoom in nor select anything */
+* {
+  touch-action: pan-x pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 html,
 body {
   margin: 0;
@@ -85,7 +100,7 @@ body {
 #start-looks label {
   position: relative;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 
 #start-looks input {
@@ -145,7 +160,7 @@ body {
   border: 3px solid #1c1c28;
   border-radius: 14px;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 
 #start button:active {
@@ -212,7 +227,7 @@ body {
   border: 3px solid #1c1c28;
   border-radius: 14px;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -255,6 +270,10 @@ body {
   color: #fff;
   background: rgb(28 28 40 / 0.95);
   border-radius: 8px;
+}
+
+/* When it could not be copied, so that it can be done by hand */
+#toast.selectable {
   user-select: all;
   -webkit-user-select: all;
 }
@@ -440,7 +459,7 @@ body {
   aspect-ratio: var(--ratio);
   background: #4a90e0;
   cursor: crosshair;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 
 #debug-sheet canvas {

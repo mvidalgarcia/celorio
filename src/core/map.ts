@@ -1,4 +1,5 @@
 /** Map format and queries on it. No dependency on the engine or the browser. */
+import type { Herd } from './herds.ts';
 import type { Interior } from './interiors.ts';
 import type { Vehicle } from './fleet.ts';
 
@@ -135,6 +136,8 @@ export type MapData = {
   bathers: { x: number; y: number }[];
   /** Where bikes, boats and surfboards are waiting. */
   vehicles: { kind: VehicleKind; x: number; y: number }[];
+  /** Where there are cows and sheep grazing. */
+  herds: Herd[];
   /** A tile of each rock where seagulls live. */
   gulls: { x: number; y: number }[];
   /** Known places, for the debug panel. */

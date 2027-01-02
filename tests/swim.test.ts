@@ -7,7 +7,7 @@ import { WorldMap } from '../src/core/map.ts';
 const world = new WorldMap({
   width: 6, height: 8, metersPerTile: 1, origin: { lat: 0, lon: 0 }, spawn: { x: 0, y: 6 },
   terrain: [...Array<string>(5).fill('~~~~~~'), '...QQQ', '...QQQ', '...QQQ'],
-  buildings: [], islands: [], outdoors: 1e4, interiors: [], courts: [], crossings: [], drives: [], strolls: [], sunbathers: [], bathers: [], gulls: [], places: [],
+  buildings: [], islands: [], outdoors: 1e4, interiors: [], courts: [], crossings: [], drives: [], strolls: [], sunbathers: [], bathers: [], gulls: [], herds: [], places: [],
   vehicles: [{ kind: 'boat', x: 5, y: 0 }],
 });
 

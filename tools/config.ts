@@ -32,6 +32,15 @@ export const config = {
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
+  /** Cows and sheep in the meadows: around where, and how many. */
+  herds: [
+    { lat: 43.428734, lon: -4.809556, kind: 'cow', count: 7 },
+    { lat: 43.428599, lon: -4.810057, kind: 'cow', count: 4 },
+    { lat: 43.430219, lon: -4.809500, kind: 'cow', count: 5 },
+    { lat: 43.428694, lon: -4.806828, kind: 'sheep', count: 8 },
+    { lat: 43.428194, lon: -4.805455, kind: 'sheep', count: 7 },
+    { lat: 43.431299, lon: -4.805975, kind: 'sheep', count: 6 },
+  ],
   /** How many groups there are on the sand, and how many people in the water. */
   beach: { sunbathers: 46, bathers: 16 },
   /** Streets some cars go through on their way from one end of the map to another. */

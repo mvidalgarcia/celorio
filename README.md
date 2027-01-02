@@ -18,6 +18,7 @@ around without zigzagging.
 - Go down the road to the port, with its slipway and its boats.
 - Meet the neighbours out for a walk, some with their dog: they stop and say hello.
 - Go into the church: walk up to its door. Inside are the painted vault, the altarpieces and the pulpit. The Chiki Bar and the supermarket can be entered too.
+- Walk among the cows and sheep that graze in the meadows.
 - Cross the lawns and meadows too, and go into the grounds of the convent: their gate, on the square, opens when you walk up to it.
 - Mind the traffic: cars cross the village, stop if you stand in front of them, and lose their patience.
 - Go for a swim: walk into the sea from the sand. In a boat, far from land, you can jump in.

@@ -3,10 +3,11 @@ import { Terrain, type WorldMap } from '../core/map.ts';
 import type { Sky } from './sky.ts';
 import { isTyping } from './typing.ts';
 
-/** Tiles from which the sea, the gulls and the bells can be heard. */
+/** Tiles from which the sea, the gulls, the bells and the cows can be heard. */
 const SEA_REACH = 48;
 const GULLS_REACH = 45;
 const BELLS_REACH = 190;
+const COWS_REACH = 26;
 /** How often the distance to the sea is measured again. */
 const LISTEN_MS = 400;
 const VOLUME = 0.5;
@@ -23,6 +24,7 @@ export class Sounds {
   private muted = localStorage.getItem('sound') === 'off';
   private listenAt = 0;
   private cryAt = 0;
+  private clankAt = 0;
   private stroke: number | null = null;
 
   constructor(world: WorldMap) {
@@ -56,8 +58,8 @@ export class Sounds {
     void (this.muted || document.hidden ? context.suspend() : context.resume()).catch(() => {});
   }
 
-  /** `at` is where the player is, in tiles. */
-  update(sky: Sky, now: number, time: number, at: { x: number; y: number }) {
+  /** `at` is where the player is, in tiles, and `cows` where the cows are. */
+  update(sky: Sky, now: number, time: number, at: { x: number; y: number }, cows: { x: number; y: number }[]) {
     const stroke = strokeAt(now);
     const struck = stroke !== null && stroke !== this.stroke;
     this.stroke = stroke;
@@ -80,6 +82,11 @@ export class Sounds {
       const far = Math.hypot(this.church.x - from.x, this.church.y - from.y);
       const volume = Math.max(0.03, 1 - far / BELLS_REACH) ** 2;
       bell(context, out, volume * 0.5);
+    }
+    if (time >= this.clankAt) {
+      this.clankAt = time + 500 + Math.random() * 2600;
+      const far = Math.min(COWS_REACH, ...cows.map((b) => Math.hypot(b.x - at.x, b.y - at.y)));
+      if (!inside && far < COWS_REACH) clank(context, out, 0.09 * (1 - far / COWS_REACH));
     }
     if (time >= this.cryAt) {
       this.cryAt = time + 2500 + Math.random() * 9000;
@@ -144,6 +151,21 @@ function bell(context: AudioContext, out: AudioNode, volume: number) {
     gain.gain.linearRampToValueAtTime(volume * strength, now + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
     const tone = new OscillatorNode(context, { frequency: 392 * ratio });
+    tone.connect(gain).connect(out);
+    tone.start(now);
+    tone.stop(now + seconds);
+  }
+}
+
+/** A cowbell: short and a bit out of tune. */
+function clank(context: AudioContext, out: AudioNode, volume: number) {
+  const now = context.currentTime;
+  const pitch = 560 + Math.random() * 180;
+  for (const [ratio, strength, seconds] of [[1, 1, 0.5], [1.48, 0.7, 0.35], [2.71, 0.4, 0.15]]) {
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(volume * strength, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    const tone = new OscillatorNode(context, { type: 'triangle', frequency: pitch * ratio });
     tone.connect(gain).connect(out);
     tone.start(now);
     tone.stop(now + seconds);

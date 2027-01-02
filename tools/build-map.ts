@@ -1013,6 +1013,10 @@ const shore = areas[0]
 const places = config.places.map((p) => ({ name: p.name, ...closest(areas[0], p) }));
 const rockTiles = grid.flatMap((row, y) => row.flatMap((t, x): Pt[] => (t === Terrain.Rock ? [[x, y]] : [])));
 const gulls = config.gulls.map((g) => closest(rockTiles, g));
+const herds = config.herds.map(({ lat, lon, kind, count }) => {
+  const [x, y] = project(lat, lon).map(Math.floor);
+  return { x, y, kind, count };
+});
 const vehicles = config.vehicles.map((v) => ({ kind: v.kind, ...closest(v.kind === 'boat' ? shore : areas[0], v) }));
 
 const head = {
@@ -1225,7 +1229,7 @@ addInterior('market', 'Supermercado Peñamesada', 'Entrar en el supermercado', {
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify({ ...head, height: grid.length, outdoors: height }).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"interiors":${list(interiors)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"sunbathers":${list(sunbathers)},\n"bathers":${list(bathers)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
+  `${JSON.stringify({ ...head, height: grid.length, outdoors: height }).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"interiors":${list(interiors)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"sunbathers":${list(sunbathers)},\n"bathers":${list(bathers)},\n"vehicles":${list(vehicles)},\n"herds":${list(herds)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);

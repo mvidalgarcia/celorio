@@ -1339,6 +1339,14 @@
   {"kind":"boat","x":133,"y":70},
   {"kind":"boat","x":137,"y":70}
 ],
+"herds":[
+  {"x":45,"y":465,"kind":"cow","count":7},
+  {"x":18,"y":475,"kind":"cow","count":4},
+  {"x":48,"y":355,"kind":"cow","count":5},
+  {"x":192,"y":468,"kind":"sheep","count":8},
+  {"x":266,"y":505,"kind":"sheep","count":7},
+  {"x":238,"y":275,"kind":"sheep","count":6}
+],
 "gulls":[
   {"x":172,"y":192}
 ],
