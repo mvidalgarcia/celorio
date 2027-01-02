@@ -51,17 +51,36 @@ export const PLANS: Record<InteriorKind, string[]> = {
     ...Array<string>(3).fill('###################'),
     '#.................#',
     '#.gggggg.gggggg...#', // shelves
-    '#....s............#',
+    '#....u............#', // somebody shopping
     '#.................#',
     '#.gggggg.gggggg...#',
-    '#...........s.....#',
+    '#...........u.....#',
     '#.................#',
     '#.vvvvvv.gggggg...#', // fruit
-    '#...s.............#',
+    '#...u.............#',
     '#..........n......#',
     '#bb.......hhhh....#', // baskets and checkout
     '#.................#',
     '################x##',
+  ],
+};
+
+/** Those who say something when somebody comes near: where they are in the plan, and their phrases. */
+export const TALKERS: Record<InteriorKind, { x: number; y: number; says: string[] }[]> = {
+  church: [
+    { x: 8, y: 6, says: ['La paz sea contigo, fíu.', 'Pasa, pasa, que ta abierta pa toos.', 'Mira pa la bóveda, que tien muncha historia.', 'Apaga’l móvil, anda.'] },
+  ],
+  chiki: [
+    { x: 5, y: 3, says: ['¿Qué te pongo, ho?', '¿Un culín de sidra?', 'Hoy hay fabada, ¡pa chuparse los deos!', 'Siéntate onde quieras, ne.', 'Marchando unos calamarinos.'] },
+    { x: 9, y: 3, says: ['¡Marchando!', 'Esi vasu, hasta’l fondu, que se pierde’l gas.', '¿Café solu o con lleche?', 'Hay cabrales, pero avisu: pica.'] },
+    { x: 4, y: 5, says: ['Otra ronda, que pago yo… mañana.', 'Aquí llevo dende les once.', '¿Viste’l partíu? Meyor nun hablar.'] },
+    { x: 8, y: 5, says: ['La tortilla ta de muerte.', 'Yo vengo pol aire acondicionáu.', 'Ponme lo de siempre.'] },
+  ],
+  market: [
+    { x: 11, y: 12, says: ['¡Buenes! ¿Bolsa vas querer?', '¿Tienes la tarxeta?', 'El pan acaba de llegar, ta calentín.', 'Son tres con cincuenta, guapu.', 'Si nun lo ves, pregúntame, ho.'] },
+    { x: 5, y: 5, says: ['¿Ónde pondríen les galletes?', 'Subió too, ¡meca!', 'Vine a por lleche y mira cómo voy.'] },
+    { x: 12, y: 8, says: ['¿Estes fabes son de les buenes?', 'Siempre cambien too de sitiu.', 'Cuando haya ofertes de sidra, avísame.'] },
+    { x: 4, y: 11, says: ['Estes mazanes son d’aquí, ¿eh?', 'Los tomates, colorinos, colorinos.', 'Nun aprietes la fruta, ho.'] },
   ],
 };
 

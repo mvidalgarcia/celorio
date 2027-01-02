@@ -151,7 +151,6 @@ export class WorldScene extends Phaser.Scene {
     this.player.update(seconds, direction);
     this.others.update(seconds, this.sky.pouring);
     this.surfHint.update(this.player);
-    this.interior.update(this.player);
     this.gates.update(players);
     this.playerView.update(this.sky.pouring && this.player.y < data.outdoors);
     this.fleetView.update();
@@ -159,6 +158,7 @@ export class WorldScene extends Phaser.Scene {
     this.follow();
     const view = this.view();
     this.ground.update(view, time);
+    this.interior.update(this.player, view, this.cameras.main.zoom, time);
     this.waves.update(view, time);
     this.neighboursView.update(view, this.cameras.main.zoom, this.sky.pouring);
     this.trafficView.update(view, this.cameras.main.zoom);

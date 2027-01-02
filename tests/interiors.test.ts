@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Actor } from '../src/core/actor.ts';
+import { isFloor, PLANS, TALKERS } from '../src/core/interiors.ts';
 import { Fleet } from '../src/core/fleet.ts';
 import { WorldMap, type MapData } from '../src/core/map.ts';
 import json from '../src/map.json';
@@ -32,5 +33,9 @@ describe.each(world.data.interiors)('The inside of: $name', (room) => {
     actor.teleport(room.inside.x, room.inside.y);
     fleet.action(actor)!.run();
     expect(world.interiorAt(actor.x, actor.y)).toBeUndefined();
+  });
+
+  it('has people to talk to, who are not in the way', () => {
+    for (const { x, y } of TALKERS[room.kind]) expect(isFloor(PLANS[room.kind][y][x])).toBe(false);
   });
 });

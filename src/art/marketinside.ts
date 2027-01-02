@@ -58,7 +58,7 @@ export function drawMarketInside(c: Ctx) {
       const length = (row.slice(x).match(/^(.)\1*/)?.[0].length ?? 1) * TILE;
       if (cell === 'g' && first) shelves(r, px, py, length);
       if (cell === 'v' && first) fruit(r, px, py, length);
-      if (cell === 's') drawCharacter(c, px, py - 6, 'up', 0, CROWD[(x + y * 3) % CROWD.length]);
+      if (cell === 'u') drawCharacter(c, px, py - 6, 'up', 0, CROWD[(x + y * 3) % CROWD.length]);
       if (cell === 'n') drawCharacter(c, px, py - 1, 'down', 0, { ...CROWD[1], shirt: C.sign, trousers: C.ink });
       if (cell === 'h' && first) checkout(r, px, py, length);
       if (cell === 'b') baskets(r, px, py);
