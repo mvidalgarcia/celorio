@@ -109,7 +109,11 @@ export const config = {
     // Corrazones street, from the way into El Bosque down to the bend of the house in ruins, and on to the next crossing
     { from: 521632259, to: 521632271, by: [[43.429085, -4.805845], [43.428842, -4.805511]], end: [43.428802, -4.805511] },
     { from: 521632271, to: 504038486, by: [[43.428599, -4.805511], [43.428221, -4.804991]] },
+    // From the square of the church straight down to the beach
+    { from: 521632296, to: 521632297, by: [[43.431042, -4.807422], [43.430907, -4.807236]] },
   ] as { from: number; to: number; by: [number, number][]; end?: [number, number] }[],
+  /** Areas whose roads and steps are paved with small slabs, from their top-left tile: the ramp from the beach to the church. */
+  slabs: [{ lat: 43.431474, lon: -4.807459, wide: 14, high: 44 }],
   /** What is around these points, given where they really are, moves this many tiles to the east. */
   shifted: [
     {
@@ -193,7 +197,11 @@ export const config = {
     { kind: 'rampart', lat: 43.431002, lon: -4.807756, wide: 5, high: 3 },
     { kind: 'rampart', lat: 43.431002, lon: -4.807663, wide: 5, high: 3 },
     { kind: 'rampart', lat: 43.431002, lon: -4.80757, wide: 5, high: 3 },
-    { kind: 'rampart', lat: 43.431002, lon: -4.807478, wide: 5, high: 3 },
+    // Hydrangeas along the ramp up to the church
+    { kind: 'hydrangea', lat: 43.431002, lon: -4.807459, wide: 2, high: 2 },
+    { kind: 'hydrangea', lat: 43.430975, lon: -4.807422, wide: 2, high: 2 },
+    { kind: 'hydrangea', lat: 43.430948, lon: -4.807385, wide: 2, high: 2 },
+    { kind: 'hydrangea', lat: 43.430921, lon: -4.807348, wide: 2, high: 2 },
     // Palombina beach bar. It really backs onto the hillside, but façades are only seen from the south.
     // Palombina beach bar: it serves towards the sea, to the north, so what is seen is its back
     { kind: 'beachbar', lat: 43.432068, lon: -4.809315, wide: 6, high: 3 },
@@ -236,6 +244,17 @@ export const config = {
     { kind: 'table', lat: 43.432675, lon: -4.810205, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432797, lon: -4.810094, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432702, lon: -4.810094, wide: 1, high: 1 },
+    // Wall around the grounds of the convent, with the gate that opens on the square, to the west
+    { kind: 'sidewall', lat: 43.430786, lon: -4.806754, wide: 1, high: 6 },
+    { kind: 'portal', lat: 43.430705, lon: -4.806754, wide: 2, high: 4 },
+    { kind: 'sidewall', lat: 43.430651, lon: -4.806754, wide: 1, high: 9 },
+    // Trees of the square: one in the middle, within a ring of stones, and the rest along the walls
+    { kind: 'planter', lat: 43.430813, lon: -4.807106, wide: 3, high: 3 },
+    { kind: 'talltree', lat: 43.430732, lon: -4.806791, wide: 1, high: 1 },
+    { kind: 'talltree', lat: 43.430543, lon: -4.806643, wide: 1, high: 1 },
+    { kind: 'talltree', lat: 43.430543, lon: -4.806865, wide: 1, high: 1 },
+    { kind: 'talltree', lat: 43.430543, lon: -4.807032, wide: 1, high: 1 },
+    { kind: 'talltree', lat: 43.430610, lon: -4.807144, wide: 1, high: 1 },
     // Ruined tower of the old landing place. It really faces the sea, to the north, a few metres further back
     { kind: 'keep', lat: 43.431690, lon: -4.806865, wide: 6, high: 8 },
     // Boats of the port, on the quay and at anchor
@@ -290,6 +309,36 @@ export const config = {
    */
   layouts: [
     {
+      // Square in front of the convent, full of cars, and the wall that closes the grounds, with its drive inside
+      lat: 43.431096, lon: -4.807255,
+      instead: [1313606790, 1313606793],
+      parts: [
+        [Terrain.Grass, 13, 55, 1, 4],
+        [Terrain.Grass, 44, 55, 1, 4],
+        [Terrain.Grass, 16, 56, 11, 1],
+        [Terrain.Grass, -5, 5, 5, 1],
+        [Terrain.Grass, -4, 6, 4, 1],
+        [Terrain.Grass, -3, 7, 3, 1],
+        [Terrain.Grass, -2, 8, 2, 1],
+        [Terrain.Grass, -1, 9, 1, 1],
+        [Terrain.Square, 3, 0, 14, 10],
+        [Terrain.Asphalt, 3, 10, 14, 32],
+        [Terrain.Asphalt, 17, 23, 10, 19],
+        [Terrain.Grass, 27, 23, 11, 20],
+        [Terrain.SideParking, 14, 10, 3, 12],
+        [Terrain.Parking, 19, 23, 6, 3],
+        [Terrain.Parking, 15, 39, 6, 3],
+        [Terrain.Parking, 23, 39, 4, 3],
+        [Terrain.Wall, 4, 42, 24, 1],
+        [Terrain.Wall, 4, 42, 1, 18],
+        [Terrain.Wall, 4, 59, 82, 1],
+        [Terrain.Wall, 51, 0, 50, 1],
+        [Terrain.Asphalt, 28, 21, 36, 2],
+        [Terrain.Asphalt, 29, 30, 13, 2],
+        [Terrain.Asphalt, 42, 23, 2, 10],
+      ],
+    },
+    {
       // The beach reaches almost to the street, with only a fence and a strip of grass between them
       lat: 43.431339, lon: -4.808591,
       instead: [],
@@ -305,7 +354,7 @@ export const config = {
         [Terrain.Sand, 26, 18, 33, 1],
         [Terrain.Grass, 26, 19, 35, 2],
         [Terrain.Fence, 26, 19, 35, 1],
-        [Terrain.Grass, 29, 24, 37, 1],
+        [Terrain.Grass, 29, 24, 32, 1],
       ],
     },
     {

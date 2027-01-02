@@ -1,5 +1,5 @@
 import type { VehicleKind, WorldMap } from './map.ts';
-import { isSand, Terrain } from './map.ts';
+import { isLawn, isSand, Terrain } from './map.ts';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -16,8 +16,8 @@ const PADDLING = 4.5;
 const SWIMMING = 3.2;
 /** Waves roll towards the south, and whoever rides one goes with it. */
 export const WAVE_SPEED = 6;
-/** A bike is slower on sand, but always faster than walking. */
-const BIKE_ON_SAND = 9;
+/** A bike is slower on sand and grass, but always faster than walking. */
+const BIKE_OFF_ROAD = 9;
 /** A quick tap only turns the character, as in the classics. */
 const TURN_SECONDS = 0.09;
 
@@ -117,8 +117,8 @@ export class Actor {
     if (this.wave) return WAVE_SPEED * this.pace;
     if (this.afloat) return PADDLING * this.boost;
     if (this.swimming) return SWIMMING * this.boost;
-    const slow = this.travel === 'bike' && isSand(this.world.terrain(this.x, this.y));
-    return (slow ? BIKE_ON_SAND : TILES_PER_SECOND[this.travel]) * this.boost;
+    const slow = this.travel === 'bike' && [isSand, isLawn].some((soft) => soft(this.world.terrain(this.x, this.y)));
+    return (slow ? BIKE_OFF_ROAD : TILES_PER_SECOND[this.travel]) * this.boost;
   }
 
   /** One more tile with the wave, straight or diagonally. False if the ride is over. */
@@ -178,7 +178,7 @@ export class Actor {
         ? this.world.inside(next.x, next.y)
         : this.swimming
           ? this.world.swims(this, next)
-          : this.world.allows(next.x, next.y, this.travel) || (this.travel === 'foot' && this.world.swims(this, next));
+          : this.world.steps(this, next, this.travel) || (this.travel === 'foot' && this.world.swims(this, next));
       if (!free) return;
       if (!this.ghost && this.obstacle(next.x, next.y) && !this.obstacle(this.x, this.y)) return;
       this.step(d.x, d.y);

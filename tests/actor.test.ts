@@ -4,7 +4,7 @@ import { WorldMap } from '../src/core/map.ts';
 
 const world = new WorldMap({
   width: 5, height: 3, metersPerTile: 1, origin: { lat: 0, lon: 0 }, spawn: { x: 0, y: 0 },
-  terrain: ['AAAA~', 'AgAAA', 'AAAAA'],
+  terrain: ['AAAA~', 'ATAAA', 'AAAAA'],
   buildings: [{ id: 1, kind: 'house', roof: 'tile', x: 2, y: 1, rows: ['##'] }],
   islands: [], outdoors: 1e4, interiors: [], courts: [], crossings: [], drives: [], strolls: [], sunbathers: [], bathers: [], gulls: [], vehicles: [], places: [],
 });
@@ -20,7 +20,7 @@ describe('Actor', () => {
     expect([a.x, a.y, a.moving]).toEqual([3, 0, false]);
   });
 
-  it('does not go through grass, buildings or the edge of the map', () => {
+  it('does not go through trees, buildings or the edge of the map', () => {
     const a = new Actor(world, 0, 1);
     walk(a, 'right', 1);
     expect([a.x, a.y]).toEqual([0, 1]);

@@ -16,8 +16,10 @@ export class TallTreesView {
   constructor(scene: Phaser.Scene, world: WorldMap) {
     const { width, height, foot } = TALL_TREE;
     const spots = world.data.buildings
-      .filter((b) => b.kind === 'talltree')
-      .map((b) => ({ x: b.x * TILE + TILE / 2, y: (b.y + 1) * TILE, row: b.y }));
+      .filter((b) => b.kind === 'talltree' || b.kind === 'planter')
+      // In a planter, it grows in the middle
+      .map((b) => ({ ...b, in: b.kind === 'planter' ? 1 : 0 }))
+      .map((b) => ({ x: (b.x + b.in) * TILE + TILE / 2, y: (b.y + b.in + 1) * TILE, row: b.y + b.in }));
     const texture = scene.textures.createCanvas('talltree', width * LEANS.length, height)!;
     LEANS.forEach((lean, i) => {
       drawTallTree(texture.context, i * width, 0, lean);

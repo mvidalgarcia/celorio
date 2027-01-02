@@ -54,7 +54,7 @@ export const Terrain = {
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside' | 'diningroom' | 'slats' | 'terraced';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside' | 'diningroom' | 'slats' | 'terraced' | 'portal' | 'planter' | 'hydrangea' | 'sidewall';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */
@@ -155,7 +155,8 @@ const STREETS = new Set<string>([
 
 export const isStreet = (t: string) => STREETS.has(t);
 export const isSand = (t: string) => t === Terrain.Sand || t === Terrain.WetSand;
-export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t) || t === Terrain.Pitch || t === Terrain.Rubber || t === Terrain.Floor;
+export const isLawn = (t: string) => t === Terrain.Grass || t === Terrain.Meadow;
+export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t) || isLawn(t) || t === Terrain.Pitch || t === Terrain.Rubber || t === Terrain.Floor;
 
 /** Cell of the front door, on the south-facing façade. */
 export function doorOf(b: Building): { x: number; y: number } {
@@ -168,10 +169,13 @@ const SHELTER = 30;
 
 export class WorldMap {
   readonly data: MapData;
+  /** Gates that open to whoever wants to go through: their row, and the tiles in front of each side. */
+  readonly gates: { y: number; west: number; east: number }[];
   private readonly buildingAtCell: Int16Array;
 
   constructor(data: MapData) {
     this.data = data;
+    this.gates = data.buildings.filter((b) => b.kind === 'portal').map((b) => ({ y: b.y + 1, west: b.x - 1, east: b.x + b.rows[0].length }));
     this.buildingAtCell = new Int16Array(data.width * data.height).fill(-1);
     data.buildings.forEach((b, i) =>
       b.rows.forEach((row, dy) => {
@@ -230,6 +234,22 @@ export class WorldMap {
   allows(x: number, y: number, travel: 'foot' | VehicleKind): boolean {
     const sea = this.inside(x, y) && this.terrain(x, y) === Terrain.Sea && this.buildingIndex(x, y) < 0;
     return travel === 'boat' ? sea : (travel === 'surf' && sea) || this.isWalkable(x, y);
+  }
+
+  /** Can one take that step? The grass stands above the beach: the ways down are the streets and the stairs. */
+  steps(from: { x: number; y: number }, to: { x: number; y: number }, travel: 'foot' | VehicleKind): boolean {
+    const [a, b] = [this.terrain(from.x, from.y), this.terrain(to.x, to.y)];
+    return this.allows(to.x, to.y, travel) && !(isLawn(a) && isSand(b)) && !(isSand(a) && isLawn(b));
+  }
+
+  /** The other side of the gate that is right in front, if there is one, and which way it is. */
+  throughGate(x: number, y: number): { x: number; y: number; way: 'left' | 'right' } | null {
+    for (const g of this.gates) {
+      if (y !== g.y) continue;
+      if (x === g.west) return { x: g.east, y, way: 'right' };
+      if (x === g.east) return { x: g.west, y, way: 'left' };
+    }
+    return null;
   }
 
   /** Can one go there swimming? Into the water from the sand or the slipway, and out of it by the same places. */

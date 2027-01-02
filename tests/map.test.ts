@@ -14,12 +14,15 @@ function at(lat: number, lon: number) {
   };
 }
 
-function reachable(): Set<number> {
+/** `gates`: also through the gates one can open. */
+function reachable(gates = true): Set<number> {
   const seen = new Set([data.spawn.y * data.width + data.spawn.x]);
   for (const cell of seen) {
     const [x, y] = [cell % data.width, Math.floor(cell / data.width)];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
-      if (world.isWalkable(x + dx, y + dy)) seen.add((y + dy) * data.width + x + dx);
+      if (world.steps({ x, y }, { x: x + dx, y: y + dy }, 'foot')) seen.add((y + dy) * data.width + x + dx);
+    const gate = gates && world.throughGate(x, y);
+    if (gate) seen.add(gate.y * data.width + gate.x);
   }
   return seen;
 }
@@ -39,7 +42,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'talltree', 'planter', 'portal', 'sidewall'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -62,7 +65,7 @@ describe('Celorio map', () => {
 
   it('the church square is paved all the way to the convent', () => {
     for (let y = 295; y < 311; y++)
-      for (let x = 172; world.buildingIndex(x, y) < 0; x++) expect(world.terrain(x, y), `${x},${y}`).toBe('Q');
+      for (let x = 172; world.buildingIndex(x, y) < 0; x++) expect(y < 300 ? 'Q' : 'Ak', `${x},${y}`).toContain(world.terrain(x, y));
   });
 
   it('the pumping station faces the street and can be reached on foot', () => {
@@ -210,11 +213,11 @@ describe('Celorio map', () => {
       expect(world.terrain(x, 291), `${x}`).toBe('f');
       expect(isStreet(world.terrain(x, 293)), `${x}`).toBe(true);
     }
-    for (let x = 127; x < 162; x++) expect(data.buildings[world.buildingIndex(x, 297)]?.kind, `${x}`).toBe('rampart');
+    for (let x = 127; x < 157; x++) expect(data.buildings[world.buildingIndex(x, 297)]?.kind, `${x}`).toBe('rampart');
   });
 
   it('tall trees stand along the back of the beach, with sand in their shade', () => {
-    const trees = data.buildings.filter((o) => o.kind === 'talltree');
+    const trees = data.buildings.filter((o) => o.kind === 'talltree' && o.y < 300);
     expect(trees.length).toBe(5);
     const cells = reachable();
     for (const { x, y } of trees) {
@@ -448,5 +451,28 @@ describe('Celorio map', () => {
     for (const b of boards) expect(isSand(world.terrain(b.x, b.y)), `${b.x},${b.y}`).toBe(true);
     for (const v of data.vehicles) expect((v.kind === 'boat' ? sea : land).has(v.y * data.width + v.x)).toBe(true);
     for (const p of data.places) expect(land.has(p.y * data.width + p.x)).toBe(true);
+  });
+
+  it('the grounds of the convent are walled, and one only gets in through their gate', () => {
+    const [gate] = world.gates;
+    expect(world.terrain(gate.west, gate.y)).toBe('A');
+    const garden = (211 + 330 * data.width);
+    expect(reachable(false).has(gate.y * data.width + gate.west)).toBe(true);
+    expect(reachable(false).has(garden)).toBe(false);
+    expect(reachable().has(garden)).toBe(true);
+  });
+
+  it('one can walk on the grass, but not jump from it down to the beach', () => {
+    const cells = [...reachable()].map((c) => world.terrain(c % data.width, Math.floor(c / data.width)));
+    expect(cells.filter((t) => t === 'g').length).toBeGreaterThan(20000);
+    for (let y = 1; y < data.outdoors - 1; y++)
+      for (let x = 1; x < data.width - 1; x++)
+        if (world.terrain(x, y) === 'g' && isSand(world.terrain(x, y - 1))) expect(world.steps({ x, y }, { x, y: y - 1 }, 'foot')).toBe(false);
+  });
+
+  it('a paved ramp goes straight from the beach up to the square of the church', () => {
+    const cells = reachable();
+    for (let y = 277; y <= 294; y++) expect([world.terrain(159, y), cells.has(y * data.width + 159)], `${y}`).toEqual(['P', true]);
+    for (let d = 0; d <= 9; d++) expect(world.terrain(160 + d, 294 + d), `${d}`).toBe('P');
   });
 });

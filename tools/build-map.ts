@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { hash } from '../src/core/route.ts';
 import { type Interior, isFloor, PLANS } from '../src/core/interiors.ts';
-import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Drive, type Island } from '../src/core/map.ts';
+import { doorOf, insideIsland, isSand, isLawn, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Drive, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
@@ -11,6 +11,9 @@ type OsmNode = { type: 'node'; id: number; lat: number; lon: number; tags?: Tags
 type OsmWay = { type: 'way'; id: number; nodes: number[]; tags?: Tags };
 type OsmRelation = { type: 'relation'; id: number; members: { type: string; ref: number; role: string }[]; tags: Tags };
 type Shape = { id: number; tags: Tags; rings: Pt[][]; nodes: number[] };
+
+/** What streets and beaches are made of: one can walk on the grass too, but nothing is laid out counting on it. */
+const firm = (t: string) => isWalkableTerrain(t) && !isLawn(t);
 
 const { bounds, metersPerTile } = config;
 const M_PER_LAT = 111_132;
@@ -394,6 +397,13 @@ eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
   else if (street.length >= 6 && !street.includes(Terrain.Bulb)) grid[y][x] = street[0];
 });
 
+for (const { lat, lon, wide, high } of config.slabs) {
+  const [x0, y0] = tileAt([lat, lon]);
+  eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
+    if (grid[y][x] === Terrain.Asphalt || grid[y][x] === Terrain.Steps) grid[y][x] = Terrain.Paved;
+  });
+}
+
 // ---------- Places laid out by hand ----------
 
 const lawn = new Set<string>(); // only the trees set by hand, no bushes
@@ -525,7 +535,7 @@ function tidy(cells: Spot[], isFree: (x: number, y: number) => boolean): Spot[] 
 
 function place(block: Shape[], blockId: number) {
   const blocked = (x: number, y: number) =>
-    inside(x, y) && (isWalkableTerrain(grid[y][x]) || grid[y][x] === Terrain.Sea || lawn.has(`${x},${y}`) || occupied.has(`${x},${y}`));
+    inside(x, y) && (firm(grid[y][x]) || grid[y][x] === Terrain.Sea || lawn.has(`${x},${y}`) || occupied.has(`${x},${y}`));
   const roomy = isRoomy(block);
   let best = { cost: Infinity, cells: [] as Cell[] };
   // Align it to the grid and, if it lands on a street or another house, nudge it.
@@ -590,7 +600,7 @@ for (const { kind, lat, lon, wide, high, pavement = 0 } of config.added) {
   const [x0, y0] = project(lat, lon).map(Math.floor);
   eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
     occupied.set(`${x},${y}`, -1);
-    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'moored', 'keep'].includes(kind)) return; // stands on what is there
+    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'moored', 'keep', 'portal', 'sidewall', 'planter'].includes(kind) || (kind === 'talltree' && grid[y][x] === Terrain.Asphalt)) return; // stands on what is there
     if (kind !== 'hoguera' && isStreet(grid[y][x])) throw new Error(`The ${kind} at ${x0},${y0} covers a street`);
     grid[y][x] = Terrain.Grass;
   });
@@ -803,7 +813,7 @@ for (let y = 1; y < height - 1; y++)
     const near = gardens.some((b) => x >= b.x - NEAR_WALL && x < b.x + b.rows[0].length + NEAR_WALL && y >= b.y - NEAR_WALL && y < b.y + b.rows.length + NEAR_WALL);
     // Not where there is a wall already
     const other = [-2, -1, 0, 1, 2].some((dy) => [-2, -1, 0, 1, 2].some((dx) => grid[y + dy]?.[x + dx] === Terrain.Wall));
-    if (near && !other && !leaving(x, y)) walled.push([x, y]);
+    if (near && !other && !leaving(x, y) && !lawn.has(`${x},${y}`)) walled.push([x, y]);
   }
 for (const [x, y] of walled) grid[y][x] = Terrain.GardenWall;
 for (const b of gardens) {
@@ -901,7 +911,7 @@ for (const [key, plant] of planted) {
 // ---------- Starting point ----------
 
 const walkable = (x: number, y: number) =>
-  inside(x, y) && isWalkableTerrain(grid[y][x]) && !occupied.has(`${x},${y}`);
+  inside(x, y) && firm(grid[y][x]) && !occupied.has(`${x},${y}`);
 
 /** Connected walkable areas, largest first. */
 function regions(): Pt[][] {
@@ -1105,7 +1115,7 @@ function walked(from: Pt, to: Pt): Pt[] {
       }
       SIDES.forEach(([dx, dy], n) => {
         const [nx, ny] = [x + dx, y + dy];
-        if (inside(nx, ny) && !occupied.has(`${nx},${ny}`) && isWalkableTerrain(grid[ny][nx] as Terrain)) push(id(nx, ny, n), cost.get(key)! + effort(nx, ny) + (n === d ? 0 : 2), key);
+        if (inside(nx, ny) && !occupied.has(`${nx},${ny}`) && firm(grid[ny][nx] as Terrain)) push(id(nx, ny, n), cost.get(key)! + effort(nx, ny) + (n === d ? 0 : 2), key);
       });
     }
   throw new Error(`There is no way to walk from ${from} to ${to}`);

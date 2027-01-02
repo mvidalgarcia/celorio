@@ -20,6 +20,7 @@ import { GullsView } from './gulls-view.ts';
 import { HogueraView } from './hoguera-view.ts';
 import type { Input } from './input.ts';
 import { NeighboursView } from './neighbours-view.ts';
+import { GateView } from './gate-view.ts';
 import { InteriorView } from './interior-view.ts';
 import { Net } from './net.ts';
 import { Others } from './others.ts';
@@ -41,6 +42,7 @@ export class WorldScene extends Phaser.Scene {
   private ground!: Ground;
   private beach!: BeachView;
   private interior!: InteriorView;
+  private gates!: GateView;
   private fleet!: Fleet;
   private fumes!: FumesView;
   private gulls!: GullsView;
@@ -74,6 +76,7 @@ export class WorldScene extends Phaser.Scene {
     this.ground = new Ground(this, world);
     this.waves = new WavesView(this, world, this.swell);
     this.interior = new InteriorView(this, world);
+    this.gates = new GateView(this, world);
     this.beach = new BeachView(this, world);
     this.fumes = new FumesView(this, world);
     this.gulls = new GullsView(this, world);
@@ -131,6 +134,7 @@ export class WorldScene extends Phaser.Scene {
     this.others.update(seconds);
     this.surfHint.update(this.player);
     this.interior.update(this.player);
+    this.gates.update(players);
     this.playerView.update();
     this.fleetView.update();
     this.action.update(!this.debugMap.isOpen);

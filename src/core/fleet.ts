@@ -54,6 +54,8 @@ export class Fleet {
     if (room) return actor.x === room.inside.x && actor.y === room.inside.y ? { label: 'Salir', run: () => this.cross(actor, room) } : null;
     const door = this.world.data.interiors.find((r) => r.outside.x === actor.x && r.outside.y === actor.y);
     if (door) return { label: door.enter, run: () => this.cross(actor, door) };
+    const gate = this.world.throughGate(actor.x, actor.y);
+    if (gate) return { label: 'Abrir la puerta', run: () => actor.hop(gate.x, gate.y, 'foot') };
     const near = this.parked
       .map((v) => ({ v, away: Math.max(Math.abs(v.x - actor.x), Math.abs(v.y - actor.y)) }))
       .filter(({ v, away }) => away <= REACH[v.kind])
@@ -79,10 +81,12 @@ export class Fleet {
   /** Walking into a door also goes through it. */
   push(actor: Actor, want: Direction | null): void {
     if (actor.travel !== 'foot' || actor.moving || !want) return;
+    const gate = this.world.throughGate(actor.x, actor.y);
+    if (gate?.way === want) return actor.hop(gate.x, gate.y, 'foot');
     const inside = this.world.interiorAt(actor.x, actor.y);
     if (inside ? want === 'down' && actor.x === inside.inside.x && actor.y === inside.inside.y : want === 'up') {
       const room = inside ?? this.world.data.interiors.find((r) => r.outside.x === actor.x && r.outside.y === actor.y);
-      if (room) this.cross(actor, room);
+      if (room) return this.cross(actor, room);
     }
   }
 
