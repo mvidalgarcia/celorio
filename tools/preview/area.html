@@ -1,0 +1,15 @@
+<!-- Draws a piece of the map without the game: /tools/preview/area.html#x,y,wide,high,zoom,tide -->
+<body style="margin:0"><canvas id="c" style="image-rendering:pixelated"></canvas><script type="module">
+import { drawCell, TILE } from '/src/art/tiles.ts';
+import { WorldMap } from '/src/core/map.ts';
+import data from '/src/map.json';
+const [x0, y0, w, h, zoom = 1, tide = 0] = location.hash.slice(1).split(',').map(Number);
+const world = new WorldMap(data);
+world.rise(tide);
+const canvas = document.getElementById('c');
+canvas.style.zoom = zoom;
+canvas.width = w * TILE;
+canvas.height = h * TILE;
+const g = canvas.getContext('2d');
+for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) drawCell(g, world, x0 + x, y0 + y, x * TILE, y * TILE, 0);
+</script>
