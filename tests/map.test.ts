@@ -439,6 +439,14 @@ describe('Celorio map', () => {
     }
   });
 
+  it('the blue and white house opens onto its garden, and the terrace of the Villamar can be reached from the street', () => {
+    const cells = reachable();
+    const [house, bar] = ['indiana', 'villamar'].map((k) => data.buildings.find((o) => o.kind === k)!);
+    for (const b of [house, bar]) expect(cells.has((doorOf(b).y + 1) * data.width + doorOf(b).x), b.kind).toBe(true);
+    expect(bar.x).toBeGreaterThan(house.x + 7);
+    expect(data.buildings.some((b) => b.id === 563485042)).toBe(false); // both were one building
+  });
+
   it('the port can be reached on foot, and its slipway and pier go down to calm water', () => {
     const cells = reachable();
     const slip = data.terrain.flatMap((row, y) => [...row].flatMap((t, x) => (t === 'p' ? [{ x, y }] : [])));

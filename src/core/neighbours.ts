@@ -53,7 +53,7 @@ const NEAR: Record<string, string[]> = {
 /** Which places of the map are of each of those kinds. */
 const KIND: [RegExp, string][] = [
   [/playa|chiringuito/i, 'beach'], [/iglesia/i, 'church'], [/puerto/i, 'port'], [/torre/i, 'tower'],
-  [/bar|kiosko|tábanu|cancelas|chiringuito/i, 'bar'],
+  [/bar|villamar|kiosko|tábanu|cancelas|chiringuito/i, 'bar'],
 ];
 /** Tiles around a place where it is talked about. */
 const AROUND = 32;

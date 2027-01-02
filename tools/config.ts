@@ -30,6 +30,8 @@ export const config = {
     { name: 'Puerto de Celorio', lat: 43.434241, lon: -4.808127 },
     { name: 'Torreón del embarcadero', lat: 43.431569, lon: -4.806828 },
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
+    { name: 'Casa indiana', lat: 43.42955, lon: -4.80941 },
+    { name: 'Restaurante Villamar', lat: 43.42970, lon: -4.80925 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
   /** Grassy ground that rises above a beach over a cliff of rock: its middle, and how far it reaches, in tiles. */
@@ -308,6 +310,15 @@ export const config = {
     { kind: 'table', lat: 43.428991, lon: -4.808814, wide: 1, high: 1 },
     { kind: 'table', lat: 43.428923, lon: -4.808851, wide: 1, high: 1 },
     { kind: 'table', lat: 43.428937, lon: -4.808814, wide: 1, high: 1 },
+    // The house of the emigrant who came back from America, and the restaurant Villamar behind it with its terrace
+    { kind: 'indiana', lat: 43.429719, lon: -4.808795, wide: 8, high: 12 },
+    { kind: 'villamar', lat: 43.429746, lon: -4.808628, wide: 11, high: 10 },
+    { kind: 'parasol', lat: 43.429598, lon: -4.808628, wide: 2, high: 2 },
+    { kind: 'parasol', lat: 43.429598, lon: -4.808517, wide: 2, high: 2 },
+    { kind: 'table', lat: 43.429584, lon: -4.808591, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.429598, lon: -4.808554, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.429584, lon: -4.808480, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.429746, lon: -4.808832, wide: 1, high: 1 },
     // Ruined tower of the old landing place, on the grass above the beach. It really faces the sea, to the north
     { kind: 'keep', lat: 43.431636, lon: -4.806828, wide: 6, high: 8 },
     // Boats of the port, on the quay and at anchor
@@ -361,6 +372,21 @@ export const config = {
    * terrain in tiles, from the top-left tile of the place; the later ones go over the earlier ones.
    */
   layouts: [
+    {
+      // OpenStreetMap has the blue and white house and the Villamar as one building. The yard of the restaurant, and the
+      // wall around the long garden, which opens in front of the house
+      lat: 43.429787, lon: -4.808851,
+      instead: [563485042],
+      parts: [
+        [Terrain.Grass, 1, 5, 22, 12],
+        [Terrain.Square, -1, 1, 13, 4],
+        [Terrain.Square, 11, 1, 1, 16],
+        [Terrain.Square, 11, 13, 12, 4],
+        [Terrain.Wall, 0, 5, 1, 39],
+        [Terrain.Wall, 0, 43, 6, 1],
+        [Terrain.Wall, 8, 43, 15, 1],
+      ],
+    },
     {
       // The ramp down to the beach, right at the end of the diagonal, and the garden fence of the yellow house
       lat: 43.431285, lon: -4.807515,

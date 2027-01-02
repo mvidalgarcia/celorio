@@ -34,6 +34,7 @@ import { drawBarbecue, drawFlowerbed, drawKitchenGarden, drawLaundry, drawLogs, 
 import { drawBins, drawLitter, drawPoleBase, drawSeat, drawStopBase } from './furniture.ts';
 import { drawLampBase, drawWicket } from './streetlamp.ts';
 import { drawHotel } from './hotel.ts';
+import { drawIndiana, drawVillamar } from './indiana.ts';
 import { drawHouseCell } from './villagehouse.ts';
 import { drawTwoTone } from './twotone.ts';
 import { drawTallTreeBase } from './talltree.ts';
@@ -529,7 +530,7 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
   redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket, pole: drawPoleBase, bins: drawBins, litter: drawLitter, stop: drawStopBase, seat: drawSeat,
-  laundry: drawLaundry, barbecue: drawBarbecue, logs: drawLogs, kitchen: drawKitchenGarden, flowerbed: drawFlowerbed, trampoline: drawTrampoline,
+  laundry: drawLaundry, barbecue: drawBarbecue, logs: drawLogs, kitchen: drawKitchenGarden, flowerbed: drawFlowerbed, trampoline: drawTrampoline, indiana: drawIndiana, villamar: drawVillamar,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */

@@ -435,7 +435,7 @@ function kindOf(tags: Tags, tiles: number): BuildingKind {
 }
 
 // Buildings that share nodes are attached: treat them as one block.
-const buildingShapes = shapes.filter((s) => s.tags.building && s.rings.length);
+const buildingShapes = shapes.filter((s) => s.tags.building && s.rings.length && !replaced.has(s.id));
 const blocks: Shape[][] = [];
 for (const s of buildingShapes) {
   const ids = new Set(s.nodes);
@@ -996,7 +996,7 @@ for (const b of [...buildings]) {
         occupied.set(`${x + dx},${y + dy}`, -1);
         grid[y + dy][x + dx] = Terrain.Grass;
       }
-    buildings.push({ id: b.id + n, kind, roof: 'slate', x, y, rows: Array<string>(h).fill('#'.repeat(w)) });
+    buildings.push({ id: -(y * width + x), kind, roof: 'slate', x, y, rows: Array<string>(h).fill('#'.repeat(w)) });
   }
 }
 
