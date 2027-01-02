@@ -958,6 +958,48 @@ for (const b of buildings) {
     for (let x = door.x; row[x - b.x] === '#' && (x === door.x || openGround(x, door.y + 1)); x += side) if (openGround(x, door.y + 1)) grid[door.y + 1][x] = ground;
 }
 
+// ---------- Gardens ----------
+
+// A hedge between each two neighbours of El Bosque, and behind many of the walls in front
+const hedgeAt = (x: number, y: number) => {
+  if (openGround(x, y) && !BESIDE.some(([dx, dy]) => isStreet(grid[y + dy]?.[x + dx] ?? ''))) grid[y][x] = Terrain.Hedge;
+};
+for (const b of gardens) {
+  const right = b.x + b.rows[0].length;
+  const bottom = b.y + b.rows.length;
+  const next = gardens.filter((o) => o.x > right && o.x - right <= 9 && Math.abs(o.y + o.rows.length - bottom) <= 5).sort((a, z) => a.x - z.x)[0];
+  if (next && next.x - right >= 2) for (let y = Math.max(b.y, next.y) + 2; y < Math.max(bottom, next.y + next.rows.length) + 5; y++) hedgeAt((right + next.x) >> 1, y);
+}
+for (const [x, y] of walled) if (grid[y][x] === Terrain.GardenWall && hash(x >> 3, y >> 2) < 0.55) for (const [dx, dy] of BESIDE) hedgeAt(x + dx, y + dy);
+
+// What people have in their gardens: more or less the same everywhere, in a different place in each one
+const YARD = [['laundry', 3, 1], ['flowerbed', 2, 1], ['barbecue', 1, 1], ['kitchen', 3, 2], ['logs', 2, 1], ['trampoline', 2, 2]] as const;
+for (const b of [...buildings]) {
+  if (!['house', 'terraced', 'chalet'].includes(b.kind)) continue;
+  const [wide, high] = [b.rows[0].length, b.rows.length];
+  const many = b.kind === 'terraced' ? 3 : 2;
+  for (let n = 0; n < many; n++) {
+    const [kind, w, h] = YARD[Math.floor(hash(b.id + n * 7, 61) * YARD.length)];
+    const spots: Pt[] = [];
+    eachCell({ x0: b.x - 5, y0: b.y + high - 2, x1: b.x + wide + 5, y1: b.y + high + 5 }, (x, y) => {
+      for (let dy = -1; dy <= h; dy++)
+        for (let dx = -1; dx <= w; dx++) {
+          const within = dx >= 0 && dy >= 0 && dx < w && dy < h;
+          if (within ? !openGround(x + dx, y + dy) : occupied.has(`${x + dx},${y + dy}`) || [Terrain.Asphalt, Terrain.Pavement].some((t) => grid[y + dy]?.[x + dx] === t)) return;
+        }
+      spots.push([x, y]);
+    });
+    if (!spots.length) continue;
+    const [x, y] = spots[Math.floor(hash(b.id + n * 7, 62) * spots.length)];
+    for (let dy = 0; dy < h; dy++)
+      for (let dx = 0; dx < w; dx++) {
+        occupied.set(`${x + dx},${y + dy}`, -1);
+        grid[y + dy][x + dx] = Terrain.Grass;
+      }
+    buildings.push({ id: b.id + n, kind, roof: 'slate', x, y, rows: Array<string>(h).fill('#'.repeat(w)) });
+  }
+}
+
 // ---------- Promenade over the beach ----------
 
 for (const verge of config.verges)

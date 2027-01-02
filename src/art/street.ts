@@ -80,6 +80,27 @@ export function asphalt(c: Ctx, w: WorldMap, x: number, y: number, px: number, p
       if (green && hash(i * 50 + k, j + 10) > 0.72) dot(hash(k, j) > 0.5 ? C.weed : C.weedLight, u + 1, v, 2, 1);
     }
   });
+  // In El Bosque a narrow pavement runs along the garden walls, lower where the cars go in
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    const n = w.terrain(x + dx, y + dy);
+    if (n !== Terrain.GardenWall && n !== Terrain.Gate) continue;
+    const gate = n === Terrain.Gate;
+    /** A strip `deep` pixels from the wall. */
+    const strip = (color: string, deep: number, thick: number, from = 0, long = tile) =>
+      dy ? dot(color, from, dy < 0 ? deep : tile - deep - thick, long, thick) : dot(color, dx < 0 ? deep : tile - deep - thick, from, thick, long);
+    strip(C.joint, 0, 7);
+    for (const from of [0, 4, 8, 12]) {
+      const h = hash(x * 4 + from, y * 4 + dx + dy * 2);
+      strip(C.blush[h > 0.5 ? 0 : 1], 0, 3, from, 3);
+      strip(h > 0.8 ? '#dcccbc' : C.blush[h > 0.3 ? 0 : 1], 4, 3, from, 3);
+    }
+    strip(gate ? '#b8b4a8' : C.kerb, 7, 2);
+    if (!gate) {
+      strip(C.kerbLight, 7, 1);
+      strip(C.kerbDark, 8, 1);
+      strip(C.kerbDark, 7, 2, (x + y) % 2 ? 3 : 11, 1);
+    }
+  }
   // Grit and weeds gather along the edges
   const road = (dx: number, dy: number) => ON_ROAD.has(w.terrain(x + dx, y + dy));
   for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
