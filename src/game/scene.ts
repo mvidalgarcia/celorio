@@ -218,6 +218,7 @@ export class WorldScene extends Phaser.Scene {
     this.night.update(this.sky, view, this.playerView.center);
     this.weather.update(this.sky, now, time, seconds, view);
     this.sounds.drive(this.traffic.cars, this.player);
+    this.sounds.outboard([this.player, ...this.others.actors], this.player);
     this.sounds.update(this.sky, now, time, this.player, this.cows);
     this.debugPanel.update(view, this.tide.text);
     this.others.placeNames(view, this.cameras.main.zoom);

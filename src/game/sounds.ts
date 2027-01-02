@@ -11,13 +11,15 @@ const BELLS_REACH = 190;
 const COWS_REACH = 26;
 const HORN_REACH = 30;
 const CAR_REACH = 15;
+const MOTOR_REACH = 22;
 const CHEER_REACH = 32;
 /** How often the distance to the sea is measured again. */
 const LISTEN_MS = 400;
 const VOLUME = 0.8;
 
 type Loop = { gain: GainNode; filter: BiquadFilterNode };
-type Speakers = { context: AudioContext; out: GainNode; sea: Loop; rain: Loop; wind: Loop; road: Loop };
+type Speakers = { context: AudioContext; out: GainNode; sea: Loop; rain: Loop; wind: Loop; road: Loop; motor: Motor };
+type Motor = { gain: GainNode; pitch: AudioParam[]; beat: AudioParam };
 
 /** What can be heard: the sea, the rain, the wind, the gulls and the bells. All of it is made here, without recordings. */
 export class Sounds {
@@ -122,6 +124,24 @@ export class Sounds {
     road.filter.frequency.setTargetAtTime(300 + near * 900, context.currentTime, 0.1);
   }
 
+  /** The outboard motor of the nearest boat that has one and somebody in it: it ticks over when stopped and revs when under way. */
+  outboard(aboard: { x: number; y: number; travel: string; motor: boolean; moving: boolean }[], at: { x: number; y: number }) {
+    if (this.speakers?.context.state !== 'running') return;
+    const { context, motor } = this.speakers;
+    let volume = 0;
+    let revs = 0;
+    for (const a of aboard) {
+      if (a.travel !== 'boat' || !a.motor) continue;
+      const near = Math.max(0, 1 - Math.hypot(a.x - at.x, a.y - at.y) / MOTOR_REACH) ** 2;
+      const loud = near * (a.moving ? 0.22 : 0.09);
+      if (loud > volume) [volume, revs] = [loud, a.moving ? 1 : 0];
+    }
+    const now = context.currentTime;
+    motor.gain.gain.setTargetAtTime(volume, now, 0.12);
+    motor.pitch.forEach((pitch, i) => pitch.setTargetAtTime((revs ? 82 : 44) * (i ? 1.52 : 1), now, 0.25));
+    motor.beat.setTargetAtTime(revs ? 27 : 11, now, 0.25);
+  }
+
   /** `at` is where the player is, in tiles, and `cows` where the cows are. */
   update(sky: Sky, now: number, time: number, at: { x: number; y: number }, cows: { x: number; y: number }[]) {
     const stroke = strokeAt(now);
@@ -208,7 +228,22 @@ function build(): Speakers {
     rain: loop('lowpass', 5200),
     road: loop('lowpass', 300),
     wind: loop('bandpass', 320, { every: 11, depth: 0.4 }),
+    motor: engine(context, out),
   };
+}
+
+/** Two rough tones through a muffled pipe, throbbing with the firing of the cylinder. */
+function engine(context: AudioContext, out: AudioNode): Motor {
+  const gain = new GainNode(context, { gain: 0 });
+  const throb = new GainNode(context, { gain: 0.65 });
+  const pipe = new BiquadFilterNode(context, { type: 'lowpass', frequency: 520, Q: 1.4 });
+  pipe.connect(throb).connect(gain).connect(out);
+  const tones = (['sawtooth', 'square'] as const).map((type, i) => new OscillatorNode(context, { type, frequency: i ? 67 : 44 }));
+  const beat = new OscillatorNode(context, { frequency: 11 });
+  beat.connect(new GainNode(context, { gain: 0.35 })).connect(throb.gain);
+  for (const tone of tones) tone.connect(pipe);
+  for (const node of [...tones, beat]) node.start();
+  return { gain, pitch: tones.map((t) => t.frequency), beat: beat.frequency };
 }
 
 /** One stroke: the partials of a bell, each fading at its own pace. */
