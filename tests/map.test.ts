@@ -336,6 +336,16 @@ describe('Celorio map', () => {
     for (let x = cross.x; x < cross.x + 72; x++) expect(cells.has((cross.y - 2) * data.width + x), `${x}`).toBe(true);
   });
 
+  it('the houses of El Bosque are rectangular, and the halves of each pair go side by side', () => {
+    const chalets = data.buildings.filter((o) => o.kind === 'chalet');
+    expect(chalets.length).toBeGreaterThan(40);
+    for (const b of chalets) for (const row of b.rows) expect(row).toBe('#'.repeat(b.rows[0].length));
+    const lefts = chalets.filter((b) => b.half === 'left');
+    expect(chalets.filter((b) => b.half === 'right').length).toBe(lefts.length);
+    for (const b of lefts)
+      expect(chalets.some((o) => o.half === 'right' && o.x === b.x + b.rows[0].length && o.y === b.y && o.rows.length === b.rows.length)).toBe(true);
+  });
+
   it('one can walk all around the ruined tower on the beach', () => {
     const cells = reachable();
     const b = data.buildings.find((o) => o.kind === 'keep')!;

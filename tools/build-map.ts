@@ -591,6 +591,22 @@ blocks
   .forEach(({ b }, i) => place(b, i));
 buildings.sort((a, b) => a.y - b.y || a.x - b.x);
 
+// The houses of El Bosque have their own drawing, on a rectangle: if there is room, their notches are filled in.
+const chalets = buildings.filter((b) => b.kind === 'house' && ways.get(b.id)?.tags?.['addr:street'] === config.roomy.street && b.rows.length >= 6);
+for (const b of chalets) {
+  const wide = Math.max(...b.rows.map((row) => row.length));
+  const notches = b.rows.flatMap((row, dy) => [...row.padEnd(wide)].flatMap((cell, dx) => (cell === ' ' ? [{ x: b.x + dx, y: b.y + dy }] : [])));
+  if (wide < 5 || !notches.every(({ x, y }) => natural.has(grid[y][x]) && !occupied.has(`${x},${y}`))) continue;
+  for (const { x, y } of notches) occupied.set(`${x},${y}`, -1);
+  b.kind = 'chalet';
+  b.rows = b.rows.map(() => '#'.repeat(wide));
+}
+// Two side by side share the roof
+for (const b of chalets) {
+  const other = chalets.find((o) => o.kind === 'chalet' && o.x === b.x + b.rows[0].length && o.y === b.y && o.rows.length === b.rows.length);
+  if (b.kind === 'chalet' && !b.half && other && !other.half) [b.half, other.half] = ['left', 'right'];
+}
+
 // If there is a square in front of a church, it reaches the door along its full width.
 for (const b of buildings.filter((o) => o.kind === 'church')) {
   const columns = [...b.rows.at(-1)!].flatMap((cell, dx) => (cell === '#' ? [b.x + dx] : []));
@@ -684,7 +700,7 @@ function pathToStreet(start: Spot, others: Set<string>, wanted: (end: Spot) => b
 // Only for houses around a cul-de-sac, as seen in the aerial photo.
 for (const island of islands) {
   const near = buildings
-    .filter((b) => b.kind === 'house')
+    .filter((b) => b.kind === 'house' || b.kind === 'chalet')
     .map((b) => ({ x: doorOf(b).x, y: doorOf(b).y + 1 }))
     .filter((d) => inside(d.x, d.y) && natural.has(grid[d.y][d.x]) && !occupied.has(`${d.x},${d.y}`))
     .map((door) => ({ door, away: Math.hypot(door.x - island.x, door.y - island.y) }))

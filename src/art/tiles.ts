@@ -2,6 +2,7 @@
 import { drawBeachBar, drawTable } from './beachbar.ts';
 import { drawRedHouse, drawYellowHouse } from './beachhouses.ts';
 import { drawCancelas } from './cancelas.ts';
+import { drawChalet } from './chalet.ts';
 import { drawChurch } from './church.ts';
 import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
 import { CONVENT_FRONT, drawConvent } from './convent.ts';
@@ -493,7 +494,7 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
@@ -607,7 +608,8 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   }
   // Shadow a building casts to the east.
   const west = w.data.buildings[w.buildingIndex(x - 1, y)];
-  if (west && !SLIGHT.has(west.kind)) rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
+  const gable = west?.kind === 'chalet' && y < west.y + 2; // its roof slopes down there
+  if (west && !gable && !SLIGHT.has(west.kind)) rect(c, 'rgba(40,40,72,.22)', px, py, 5, TILE);
 }
 
 export const isAnimated = (t: Terrain) => t === Terrain.Sea || t === Terrain.Pool;
