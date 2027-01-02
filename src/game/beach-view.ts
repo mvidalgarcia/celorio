@@ -5,6 +5,7 @@ import type { WorldMap } from '../core/map.ts';
 
 /** People sunbathing, and others in the water, rocked by the sea. */
 export class BeachView {
+  private readonly towels: Phaser.GameObjects.Image[];
   private readonly bathers: { image: Phaser.GameObjects.Image; x: number; y: number }[];
 
   constructor(scene: Phaser.Scene, world: WorldMap) {
@@ -21,14 +22,17 @@ export class BeachView {
     }
     heads.refresh();
     // On a towel: under the feet of whoever walks past it
-    world.data.sunbathers.forEach(({ x, y }, i) =>
+    this.towels = world.data.sunbathers.map(({ x, y }, i) =>
       scene.add.image(x * TILE, (y + 3) * TILE - SPOT.height, 'beach-spots', i % SPOTS).setOrigin(0).setDepth(1 + y + 0.9),
     );
     this.bathers = world.data.bathers.map(({ x, y }, i) => ({ image: scene.add.image(x * TILE, 0, 'beach-bathers', i % BATHERS).setOrigin(0).setDepth(1 + y), x, y }));
   }
 
-  update(time: number) {
+  /** `empty`: everybody goes home when it rains, and at night. */
+  update(time: number, empty: boolean) {
+    for (const towel of this.towels) towel.setVisible(!empty);
     this.bathers.forEach(({ image, x, y }, i) => {
+      image.setVisible(!empty);
       const t = time / 1000 + i * 2.3;
       image.setPosition(Math.round(x * TILE + Math.sin(t * 0.23) * 10), Math.round(y * TILE + Math.sin(t * 1.9) * 1.4));
     });

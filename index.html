@@ -23,7 +23,8 @@
     </form>
     <div id="credits">
       Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a><br />
-      Ortofoto PNOA <a href="https://www.scne.es" target="_blank" rel="noopener">CC BY 4.0 scne.es</a>
+      Ortofoto PNOA <a href="https://www.scne.es" target="_blank" rel="noopener">CC BY 4.0 scne.es</a><br />
+      Tiempo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)
     </div>
     <div id="pad" role="group" aria-label="Cruceta para mover al personaje">
       <svg viewBox="0 0 156 156" aria-hidden="true">
@@ -75,6 +76,18 @@
         <label><input type="radio" name="boost" value="2" /><span>×2</span></label>
         <label><input type="radio" name="boost" value="4" /><span>×4</span></label>
       </fieldset>
+      <label class="check">Tiempo
+        <select id="debug-weather">
+          <option value="">El de Celorio ahora</option><option value="clear">Despejado</option><option value="cloudy">Nublado</option>
+          <option value="drizzle">Orbayu</option><option value="rain">Lluvia</option><option value="storm">Tormenta</option>
+          <option value="snow">Nieve</option><option value="fog">Niebla</option>
+        </select>
+      </label>
+      <label class="check">Luz
+        <select id="debug-sun">
+          <option value="">La de ahora</option><option value="day">Día</option><option value="sunset">Atardecer</option><option value="night">Noche</option>
+        </select>
+      </label>
       <label class="check"><input type="checkbox" id="debug-ghost" /> Atravesar todo</label>
       <label class="check"><input type="checkbox" id="debug-cells" /> Ver por dónde se puede pasar</label>
       <h2>Saltar a</h2>

@@ -6,6 +6,7 @@ import {
   CLOSE, MAX_PLAYERS, parseClientMessage, ROOM_CODE, SAY_EVERY_MS, VERSION, type Player, type ServerMessage,
 } from '../src/core/protocol.ts';
 import { Room } from '../src/core/room.ts';
+import { readWeather, WEATHER_URL } from '../src/core/weather.ts';
 import mapData from '../src/map.json';
 
 interface Env {
@@ -16,9 +17,10 @@ interface Env {
 const world = new WorldMap(mapData as unknown as MapData);
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/status') return Response.json({ celorio: VERSION });
+    if (url.pathname === '/api/weather') return weather(url, ctx);
     const code = url.pathname.match(/^\/api\/room\/([^/]+)$/)?.[1];
     if (!code) return url.pathname.startsWith('/api/') ? new Response(null, { status: 404 }) : env.ASSETS.fetch(request);
     if (!ROOM_CODE.test(code)) return new Response('Invalid room', { status: 400 });
@@ -29,6 +31,30 @@ export default {
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+/** The weather is asked for at most this often, and if there is no answer the last one is good for a while. */
+const FRESH_MS = 10 * 60_000;
+const KEPT_S = 3 * 3600;
+
+async function weather(url: URL, ctx: ExecutionContext): Promise<Response> {
+  const key = new Request(`${url.origin}/api/weather`);
+  const kept = await caches.default.match(key);
+  const answer = (body: string) => new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (kept && Date.now() - Number(kept.headers.get('X-Asked')) < FRESH_MS) return answer(await kept.text());
+  let found = null;
+  try {
+    const reply = await fetch(WEATHER_URL, { signal: AbortSignal.timeout(5000) });
+    if (reply.ok) found = readWeather(await reply.json());
+    else console.error('weather', reply.status);
+  } catch (e) {
+    console.error('weather', e);
+  }
+  if (!found) return kept ? answer(await kept.text()) : new Response(null, { status: 503 });
+  const body = JSON.stringify(found);
+  const copy = new Response(body, { headers: { 'Cache-Control': `max-age=${KEPT_S}`, 'X-Asked': String(Date.now()) } });
+  ctx.waitUntil(caches.default.put(key, copy));
+  return answer(body);
+}
 
 /** Stored with each connection to restore the room if the object hibernates. */
 type Seat = { token: string; player: Player };

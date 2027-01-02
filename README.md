@@ -71,6 +71,12 @@ Each browser only sends a message when its player starts, turns, stops or change
 while moving; the others simulate the walk with the same rules. If you change the messages in `src/core/protocol.ts`,
 bump `VERSION`. The waves (`src/core/swell.ts`) depend only on the server's clock, so everyone in a room sees the same ones.
 
+### Sun and weather
+
+The light follows the real sun (`src/core/daylight.ts`), and the clouds, rain, snow, fog, storms and wind are those of
+Celorio at that moment. The server asks Open-Meteo at most once every ten minutes and passes it on at `/api/weather`, so
+players never contact it. Without a server the sky is clear; the debug panel lets you try out any weather and light.
+
 ### Debug panel
 
 It shows your position (press C to copy it) and lets you switch between walking, cycling, rowing and surfing, change the speed,
@@ -96,5 +102,6 @@ Known places, parking spots for bikes, boats and surfboards, buildings pinned to
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL.
 - Trees and roofs detected in the PNOA orthophoto, [CC BY 4.0 scne.es](https://www.scne.es).
+- Weather by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 These attributions must stay visible in the game. All graphics are original.

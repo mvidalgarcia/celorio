@@ -23,11 +23,17 @@ const ANYWHERE = [
   '¡Buenas!', '¡Buenes, ho!', '¡Meca, cuánto tiempo!', '¿Qué hay, ho?', '¿Qué tal? ¿De paseo?', '¿Y luego? ¿Tú de quién yes?',
   '¡Ye lo que hay!', 'Aquí tamos, tirandín.', 'Home, ¿tú por aquí?', '¡Hala, hasta lueguín!', '¡Vamos tirando!', '¡Cagonmimanto, qué cuesta!',
   'Cuidado con los coches, que van como van.', 'Voy al súper, que me cierran.', 'Esta tarde, una sidrina.', 'Ye prestoso esto, ¿eh?',
-  'Dicen que mañana orbaya.', 'Ta nublao, pero abre, ya verás.', 'Coge una chaquetina, que refresca.', 'Hoy se ven los Picos. Mañana llueve.',
-  'Como en Celorio, en ningún sitio.', 'Qué tranquilo se está aquí.', '¡Qué guapo ta’l día!', 'Préstame muncho verte.', 'Home, claro, ho.',
+  'Coge una chaquetina, que refresca.',
+  'Como en Celorio, en ningún sitio.', 'Qué tranquilo se está aquí.', 'Préstame muncho verte.', 'Home, claro, ho.',
   'Toy fartucu. ¡Vaya fabada!', 'Comí un cachopu como una sábana.', 'Nun te me esmorezas, que ya queda poco.', 'Tengo una fame que nun veo.',
-  'Va por ahí un orbayu finu que cala.', '¡Puxa Asturies!', '¡Ay, fíu, qué vieyu toy!', 'Esi coche ta mal aparcáu.', 'Nun corras tanto, ne.',
+  '¡Puxa Asturies!', '¡Ay, fíu, qué vieyu toy!', 'Esi coche ta mal aparcáu.', 'Nun corras tanto, ne.',
   'Voy pa casa, que se me quema’l pote.', 'A ver si echamos una partida a la llave.', 'En agosto esto ye un fervinchu.',
+];
+/** What they say when it does not rain, and when it does. */
+const DRY = ['Dicen que mañana orbaya.', 'Ta nublao, pero abre, ya verás.', 'Hoy se ven los Picos. Mañana llueve.', '¡Qué guapo ta’l día!'];
+const RAINING = [
+  'Va por ahí un orbayu finu que cala.', '¡Meca, qué manera de llover!', '¿Y el paragües, ho?', 'Esto nun ye llover, ye orbayar.', '¡Vas quedar pingando, ne!',
+  'Por eso ta tan verde, home.', 'Con esta agua, a la sidrería.', 'Escampa, ho, que tengo la ropa tendida.',
 ];
 const MORNING = ['¡Bonos díes!', '¿Ya desayunaste, ho?', 'Voy por el pan, que luego nun queda.', 'Madrugaste, ¿eh?'];
 const AFTERNOON = ['¡Bones tardes!', 'Vengo de echar la siestina.', '¿Merendaste ya?', 'Ya pasó la hora del vermú, pero sidra siempre hay.'];
@@ -52,9 +58,9 @@ const AROUND = 32;
 const MEMORY = 20;
 
 /** What someone could say there, at that hour. What belongs to the place or the hour comes up as often as the rest. */
-export function phrases(near: string[], hour: number, dog: boolean): string[] {
-  const special = [...near.flatMap((n) => NEAR[n] ?? []), ...(hour < 6 || hour >= 21 ? NIGHT : hour < 13 ? MORNING : AFTERNOON), ...(dog ? WITH_DOG : [])];
-  return [...ANYWHERE, ...special, ...special];
+export function phrases(near: string[], hour: number, dog: boolean, raining = false): string[] {
+  const special = [...near.flatMap((n) => NEAR[n] ?? []), ...(hour < 6 || hour >= 21 ? NIGHT : hour < 13 ? MORNING : AFTERNOON), ...(dog ? WITH_DOG : []), ...(raining ? RAINING : [])];
+  return [...ANYWHERE, ...(raining ? [] : DRY), ...special, ...special];
 }
 
 export type Neighbour = {
@@ -77,6 +83,8 @@ export type Neighbour = {
  */
 export class Neighbours {
   readonly people: Neighbour[];
+  /** They talk about it. */
+  raining = false;
   private readonly routes: Route[];
   private readonly state: { late: number; stopped: number; greeted: number }[];
   private readonly world: WorldMap;
@@ -127,7 +135,7 @@ export class Neighbours {
         state.greeted = ms / 1000;
         const near = this.world.data.places.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < AROUND);
         const kinds = KIND.filter(([name]) => near.some((q) => name.test(q.name))).map(([, kind]) => kind);
-        const list = phrases(kinds, new Date(ms).getHours(), !!p.dog).filter((text) => !this.said.includes(text));
+        const list = phrases(kinds, new Date(ms).getHours(), !!p.dog, this.raining).filter((text) => !this.said.includes(text));
         const text = list[Math.floor(hash(i, Math.floor(ms / 1000)) * list.length)];
         this.said = [...this.said, text].slice(-MEMORY);
         hello(p.id, text);

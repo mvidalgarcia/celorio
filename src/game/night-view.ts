@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { LAMP } from '../art/streetlamp.ts';
 import { TILE } from '../art/tiles.ts';
-import { darkness, glow, sunAltitude } from '../core/daylight.ts';
 import { doorOf, type BuildingKind, type WorldMap } from '../core/map.ts';
 import type { Traffic } from '../core/traffic.ts';
 import { hash } from '../core/route.ts';
+import type { Sky } from './sky.ts';
 
 /** Over everything in the village, and below the debug drawings. */
 const DEPTH = 2e5;
@@ -12,6 +12,9 @@ const HOMES = new Set<BuildingKind>(['house', 'chalet', 'terraced', 'redhouse', 
 /** What is left of each colour, in the middle of the night and at sunset. */
 const NIGHT = [0.38, 0.44, 0.72];
 const SUNSET = [1, 0.84, 0.68];
+/** And under a covered sky, and when it pours. */
+const CLOUDY = [0.88, 0.91, 0.95];
+const RAINY = [0.8, 0.86, 0.94];
 
 type Light = { image: Phaser.GameObjects.Image; x: number; y: number; strength: number };
 
@@ -76,13 +79,11 @@ export class NightView {
     this.player = scene.add.image(0, 0, 'light-lamp').setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
   }
 
-  update(now: number, view: { x: number; y: number; width: number; height: number }, player: { x: number; y: number }) {
-    const altitude = sunAltitude(now);
-    const [dark, golden] = [darkness(altitude), glow(altitude)];
+  update({ dark, golden, cloud, rain }: Sky, view: { x: number; y: number; width: number; height: number }, player: { x: number; y: number }) {
     const outside = view.y < this.outdoors;
-    this.veil.setVisible(outside && dark + golden > 0);
+    this.veil.setVisible(outside && dark + golden + cloud + rain > 0);
     if (this.veil.visible) {
-      const [r, g, b] = [0, 1, 2].map((i) => Math.round(255 * (1 - dark * (1 - NIGHT[i])) * (1 - golden * (1 - SUNSET[i]))));
+      const [r, g, b] = [0, 1, 2].map((i) => Math.round(255 * [[dark, NIGHT], [golden, SUNSET], [cloud, CLOUDY], [rain, RAINY]].reduce((left, [much, color]) => left * (1 - (much as number) * (1 - (color as number[])[i])), 1)));
       this.veil.setFillStyle(Phaser.Display.Color.GetColor(r, g, b)).setPosition(view.x - TILE, view.y - TILE).setSize(view.width + 2 * TILE, view.height + 2 * TILE);
     }
     const lit = outside && dark > 0.3;
@@ -91,12 +92,14 @@ export class NightView {
       image.setVisible(seen);
       if (seen) image.setAlpha(strength * dark);
     }
+    // Headlights are also on when it rains
+    const headlights = Math.max(dark > 0.3 ? 0.5 * dark : 0, rain > 0.05 ? 0.22 : 0);
     this.traffic.cars.forEach((car, i) => {
       const [x, y] = [car.x * TILE, car.y * TILE];
-      const seen = lit && car.out && x > view.x - 120 && x < view.x + view.width + 120 && y > view.y - 120 && y < view.y + view.height + 120;
+      const seen = outside && headlights > 0 && car.out && x > view.x - 120 && x < view.x + view.width + 120 && y > view.y - 120 && y < view.y + view.height + 120;
       this.beams[i].setVisible(seen);
       // From the front of the car on
-      if (seen) this.beams[i].setPosition(x + car.dx * 20, y + car.dy * 20).setRotation(Math.atan2(car.dy, car.dx)).setAlpha(0.5 * dark);
+      if (seen) this.beams[i].setPosition(x + car.dx * 20, y + car.dy * 20).setRotation(Math.atan2(car.dy, car.dx)).setAlpha(headlights);
     });
     // Just enough to find oneself
     this.player.setVisible(lit).setPosition(player.x, player.y).setAlpha(0.16 * dark);
