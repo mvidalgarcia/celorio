@@ -20,6 +20,7 @@ import { GullsView } from './gulls-view.ts';
 import { HogueraView } from './hoguera-view.ts';
 import type { Input } from './input.ts';
 import { NeighboursView } from './neighbours-view.ts';
+import { addLamps } from './lamps-view.ts';
 import { GateView } from './gate-view.ts';
 import { InteriorView } from './interior-view.ts';
 import { Net } from './net.ts';
@@ -81,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
     this.fumes = new FumesView(this, world);
     this.gulls = new GullsView(this, world);
     this.hoguera = new HogueraView(this, world);
+    addLamps(this, world);
     this.tallTrees = new TallTreesView(this, world);
     this.player = new Actor(world, spawn.x, spawn.y);
     this.playerView = new ActorView(this, this.player);

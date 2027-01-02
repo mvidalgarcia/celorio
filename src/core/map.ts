@@ -32,6 +32,8 @@ export const Terrain = {
   Asphalt: 'A',
   Paved: 'P',
   Path: 'd',
+  /** Pale slabs along a street, with a kerb. */
+  Pavement: 's',
   Steps: 'S',
   /** Steps climbed sideways, from east to west. */
   SideSteps: 'Z',
@@ -54,7 +56,7 @@ export const Terrain = {
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside' | 'diningroom' | 'slats' | 'terraced' | 'portal' | 'planter' | 'hydrangea' | 'sidewall';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside' | 'diningroom' | 'slats' | 'terraced' | 'portal' | 'planter' | 'hydrangea' | 'sidewall' | 'twotone' | 'lamp' | 'wicket';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */
@@ -142,6 +144,7 @@ export type MapData = {
 const STREETS = new Set<string>([
   Terrain.Asphalt,
   Terrain.Paved,
+  Terrain.Pavement,
   Terrain.Path,
   Terrain.Steps,
   Terrain.SideSteps,
@@ -227,7 +230,8 @@ export class WorldMap {
   }
 
   isWalkable(x: number, y: number): boolean {
-    return this.inside(x, y) && this.buildingIndex(x, y) < 0 && isWalkableTerrain(this.terrain(x, y));
+    const building = this.buildingIndex(x, y);
+    return this.inside(x, y) && (building < 0 || this.data.buildings[building].kind === 'wicket') && isWalkableTerrain(this.terrain(x, y));
   }
 
   /** Can you be there on foot, by bike or by boat? With a surfboard, both on land and at sea. */

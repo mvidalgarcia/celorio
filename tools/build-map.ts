@@ -600,7 +600,7 @@ for (const { kind, lat, lon, wide, high, pavement = 0 } of config.added) {
   const [x0, y0] = project(lat, lon).map(Math.floor);
   eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
     occupied.set(`${x},${y}`, -1);
-    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'moored', 'keep', 'portal', 'sidewall', 'planter'].includes(kind) || (kind === 'talltree' && grid[y][x] === Terrain.Asphalt)) return; // stands on what is there
+    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'moored', 'keep', 'portal', 'sidewall', 'planter', 'parked', 'lamp', 'wicket'].includes(kind) || (kind === 'talltree' && grid[y][x] === Terrain.Asphalt)) return; // stands on what is there
     if (kind !== 'hoguera' && isStreet(grid[y][x])) throw new Error(`The ${kind} at ${x0},${y0} covers a street`);
     grid[y][x] = Terrain.Grass;
   });
@@ -1088,7 +1088,7 @@ for (const from of exits)
   }
 
 /** Preference for walking there: the lower, the better. */
-const EFFORT: Record<string, number> = { [Terrain.Square]: 1, [Terrain.Paved]: 1, [Terrain.Path]: 1, [Terrain.Concrete]: 1, [Terrain.Steps]: 1.5, [Terrain.SideSteps]: 1.5, [Terrain.Sand]: 2, [Terrain.WetSand]: 2 };
+const EFFORT: Record<string, number> = { [Terrain.Square]: 1, [Terrain.Paved]: 1, [Terrain.Pavement]: 1, [Terrain.Path]: 1, [Terrain.Concrete]: 1, [Terrain.Steps]: 1.5, [Terrain.SideSteps]: 1.5, [Terrain.Sand]: 2, [Terrain.WetSand]: 2 };
 function walked(from: Pt, to: Pt): Pt[] {
   const near = (x: number, y: number, t: string) => SIDES.some(([dx, dy]) => grid[y + dy]?.[x + dx] !== t);
   /** Along the edge of the road, not in the middle. */

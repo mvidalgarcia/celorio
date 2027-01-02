@@ -42,7 +42,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'talltree', 'planter', 'portal', 'sidewall'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -472,7 +472,8 @@ describe('Celorio map', () => {
 
   it('a paved ramp goes straight from the beach up to the square of the church', () => {
     const cells = reachable();
-    for (let y = 277; y <= 294; y++) expect([world.terrain(159, y), cells.has(y * data.width + 159)], `${y}`).toEqual(['P', true]);
+    for (let y = 277; y <= 287; y++) expect([world.terrain(158, y), cells.has(y * data.width + 158)], `${y}`).toEqual(['.', true]);
+    for (let y = 288; y <= 294; y++) expect([world.terrain(159, y), cells.has(y * data.width + 159)], `${y}`).toEqual(['P', true]);
     for (let d = 0; d <= 9; d++) expect(world.terrain(160 + d, 294 + d), `${d}`).toBe('P');
   });
 });

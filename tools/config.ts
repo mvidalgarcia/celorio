@@ -73,6 +73,8 @@ export const config = {
     // The two houses over the east end of the beach, with their garden walls. They really face it, to the west.
     { id: 563478865, lat: 43.431434, lon: -4.807274, wide: 9, high: 10, pavement: false, kind: 'redhouse' },
     { id: 563478866, lat: 43.431285, lon: -4.807274, wide: 8, high: 10, pavement: false, kind: 'yellowhouse' },
+    // Half red, half yellow, over rough stone, beside the ramp to the beach, with its walled yard
+    { id: 563478867, lat: 43.431056, lon: -4.807273, wide: 7, high: 9, pavement: false, kind: 'twotone' },
     // Las Cancelas, with its front garden. It really faces the south-west.
     { id: 563482572, lat: 43.431042, lon: -4.809983, wide: 14, high: 12, pavement: false, kind: 'cancelas' },
   ] as { id: number; lat: number; lon: number; wide: number; high: number; pavement: boolean; kind?: BuildingKind }[],
@@ -255,6 +257,16 @@ export const config = {
     { kind: 'talltree', lat: 43.430543, lon: -4.806865, wide: 1, high: 1 },
     { kind: 'talltree', lat: 43.430543, lon: -4.807032, wide: 1, high: 1 },
     { kind: 'talltree', lat: 43.430610, lon: -4.807144, wide: 1, high: 1 },
+    // The narrow way between the chalets and the street it starts from: cars in a row, street lamps and its iron gate
+    { kind: 'parked', lat: 43.430273, lon: -4.807199, wide: 2, high: 3 },
+    { kind: 'parked', lat: 43.430219, lon: -4.807199, wide: 2, high: 3 },
+    { kind: 'parked', lat: 43.430178, lon: -4.807199, wide: 2, high: 3 },
+    { kind: 'parked', lat: 43.430084, lon: -4.807199, wide: 2, high: 3 },
+    { kind: 'lamp', lat: 43.430286, lon: -4.807162, wide: 1, high: 1 },
+    { kind: 'lamp', lat: 43.430124, lon: -4.807162, wide: 1, high: 1 },
+    { kind: 'lamp', lat: 43.430421, lon: -4.807199, wide: 1, high: 1 },
+    { kind: 'wicket', lat: 43.430030, lon: -4.807144, wide: 1, high: 1 },
+    { kind: 'lamp', lat: 43.431096, lon: -4.807478, wide: 1, high: 1 },
     // Ruined tower of the old landing place. It really faces the sea, to the north, a few metres further back
     { kind: 'keep', lat: 43.431690, lon: -4.806865, wide: 6, high: 8 },
     // Boats of the port, on the quay and at anchor
@@ -308,6 +320,35 @@ export const config = {
    * terrain in tiles, from the top-left tile of the place; the later ones go over the earlier ones.
    */
   layouts: [
+    {
+      // The ramp down to the beach, right at the end of the diagonal, and the garden fence of the yellow house
+      lat: 43.431285, lon: -4.807515,
+      instead: [],
+      parts: [
+        [Terrain.Sand, 0, 0, 5, 12],
+        [Terrain.Paved, 3, 12, 3, 5],
+        [Terrain.Fence, 5, 0, 1, 12],
+        [Terrain.GardenWall, 6, 4, 8, 1],
+        [Terrain.Gate, 8, 4, 2, 1],
+      ],
+    },
+    {
+      // Street from the square to El Bosque, with its pavement and the garden walls; halfway, a narrow way between two chalets
+      lat: 43.430880, lon: -4.807273,
+      instead: [],
+      parts: [
+        [Terrain.Asphalt, 1, 0, 3, 63],
+        [Terrain.Pavement, 4, 26, 1, 18],
+        [Terrain.Parking, 4, 44, 2, 19],
+        [Terrain.Pavement, 6, 44, 1, 19],
+        [Terrain.Pavement, 4, 63, 13, 1],
+        [Terrain.Pavement, 4, 64, 3, 1],
+        [Terrain.GardenWall, 7, 44, 1, 19],
+        [Terrain.GardenWall, 7, 62, 10, 1],
+        [Terrain.GardenWall, 7, 64, 10, 1],
+        [Terrain.Hedge, 8, 50, 1, 11],
+      ],
+    },
     {
       // Square in front of the convent, full of cars, and the wall that closes the grounds, with its drive inside
       lat: 43.431096, lon: -4.807255,

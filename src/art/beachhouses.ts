@@ -19,11 +19,11 @@ const C = {
   shadow: 'rgba(40,40,72,.25)',
 };
 
-const brush = (c: Ctx, ox: number, oy: number) => (color: string, x: number, y: number, w: number, h: number) => {
+export const brush = (c: Ctx, ox: number, oy: number) => (color: string, x: number, y: number, w: number, h: number) => {
   c.fillStyle = color;
   c.fillRect(ox + x, oy + y, w, h);
 };
-type Rect = ReturnType<typeof brush>;
+export type Rect = ReturnType<typeof brush>;
 
 /** Always the same scatter for the same spot. */
 function chance(x: number, y: number): number {
@@ -33,7 +33,7 @@ function chance(x: number, y: number): number {
 }
 
 /** Courses of stone; `course` is the height of each one. */
-function masonry(r: Rect, [seam, ...stones]: string[], x0: number, y0: number, w: number, h: number, course: number, long: number) {
+export function masonry(r: Rect, [seam, ...stones]: string[], x0: number, y0: number, w: number, h: number, course: number, long: number) {
   r(seam, x0, y0, w, h);
   for (let y = 0, row = 0; y < h; y += course, row++)
     for (let x = row % 2 ? -long / 2 : 0; x < w; x += long) {
@@ -43,7 +43,7 @@ function masonry(r: Rect, [seam, ...stones]: string[], x0: number, y0: number, w
     }
 }
 const ASHLAR = [C.seam, C.stone, C.stoneLight, C.stoneDark, C.stone];
-const RUBBLE = [C.roughSeam, C.rough, C.roughLight, C.roughDark];
+export const RUBBLE = [C.roughSeam, C.rough, C.roughLight, C.roughDark];
 
 type Gable = { mid: number; half: number; top: number; depth: number; slope: number };
 /** How far down the roof is in that column, from its ridge. */
@@ -79,7 +79,7 @@ function front(r: Rect, g: Gable, x0: number, x1: number, bottom: number, color:
   }
 }
 
-function pane(r: Rect, frame: string, x: number, y: number, w: number, h: number) {
+export function pane(r: Rect, frame: string, x: number, y: number, w: number, h: number) {
   r(C.woodDark, x - 1, y - 1, w + 2, h + 2);
   r(frame, x, y, w, h);
   r(C.glass, x + 2, y + 2, w - 4, h - 4);
@@ -88,7 +88,7 @@ function pane(r: Rect, frame: string, x: number, y: number, w: number, h: number
   r(frame, x + Math.floor(w / 2) - 1, y + 2, 2, h - 4);
 }
 
-function chimney(r: Rect, x: number, y: number, h: number, color: string, dark: string) {
+export function chimney(r: Rect, x: number, y: number, h: number, color: string, dark: string) {
   r(C.line, x - 1, y - 1, 10, h + 1);
   r(color, x, y, 8, h);
   r(dark, x + 5, y, 3, h);
@@ -96,7 +96,7 @@ function chimney(r: Rect, x: number, y: number, h: number, color: string, dark: 
   r(C.ink, x + 1, y + 3, 6, 2);
 }
 
-function shrub(r: Rect, x: number, y: number, w: number, h: number, [dark, mid, light]: string[]) {
+export function shrub(r: Rect, x: number, y: number, w: number, h: number, [dark, mid, light]: string[]) {
   r(C.shadow, x, y + h - 1, w + 2, 2);
   r(dark, x, y + 3, w, h - 4);
   r(dark, x + 2, y, w - 4, h);
@@ -104,7 +104,7 @@ function shrub(r: Rect, x: number, y: number, w: number, h: number, [dark, mid, 
   for (let i = 0; i < (w * h) / 22; i++)
     r(i % 3 ? light : dark, x + 2 + Math.floor(chance(i + 3, x) * (w - 6)), y + 2 + Math.floor(chance(x + 1, i * 5) * (h - 5)), 3, 2);
 }
-const GREEN = [C.leafDark, C.leaf, C.leafLight];
+export const GREEN = [C.leafDark, C.leaf, C.leafLight];
 const GOLD = [C.goldDark, C.gold, C.goldLight];
 
 /** Garden wall with a coping, and plants hanging over it. */

@@ -27,6 +27,8 @@ import { drawHydrangea } from './hydrangea.ts';
 import { drawPlanter, drawPortalFloor, drawSideWall } from './portal.ts';
 import { drawRampart } from './rampart.ts';
 import { drawRuin } from './ruin.ts';
+import { drawLampBase, drawWicket } from './streetlamp.ts';
+import { drawTwoTone } from './twotone.ts';
 import { drawTallTreeBase } from './talltree.ts';
 import { drawParasol, drawTabanu } from './tabanu.ts';
 import { doorOf, insideIsland, isSand, isStreet, Terrain, type BuildingKind, type Island, type WorldMap } from '../core/map.ts';
@@ -49,7 +51,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, 0: 8, _: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, s: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, 0: 8, _: 8,
 };
 
 function base(t: Terrain): string {
@@ -69,6 +71,7 @@ function base(t: Terrain): string {
     case Terrain.Concrete: return '#d4ccbc';
     case Terrain.Slip: return '#c8c0b0';
     case Terrain.Paved: return '#dccdb0';
+    case Terrain.Pavement: return '#e4e0d4';
     case Terrain.Path: return '#d8b070';
     case Terrain.Steps:
     case Terrain.SideSteps: return '#c8c0b8';
@@ -221,6 +224,26 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       speckles(c, '#9c9ca8', x, y, px, py, 2);
       roadMarkings(c, w, x, y, px, py, TILE);
       break;
+    case Terrain.Pavement: {
+      const light = (x + y) % 2 === 0;
+      rect(c, light ? '#ece8dc' : '#dcd8cc', px, py, 8, 8);
+      rect(c, light ? '#dcd8cc' : '#ece8dc', px + 8, py + 8, 8, 8);
+      for (const d of [0, 8]) {
+        rect(c, '#c4c0b4', px + d, py, 1, TILE);
+        rect(c, '#c4c0b4', px, py + d, TILE, 1);
+      }
+      // Kerb on the side of the cars
+      const road = (dx: number, dy: number) => is(dx, dy, Terrain.Asphalt) || is(dx, dy, Terrain.Parking);
+      const kerb = (kx: number, ky: number, w: number, h: number, sx: number, sy: number, sw: number, sh: number) => {
+        rect(c, '#a8a498', px + kx, py + ky, w, h);
+        rect(c, '#74707c', px + sx, py + sy, sw, sh);
+      };
+      if (road(-1, 0)) kerb(0, 0, 3, TILE, 0, 0, 1, TILE);
+      if (road(1, 0)) kerb(13, 0, 3, TILE, 15, 0, 1, TILE);
+      if (road(0, -1)) kerb(0, 0, TILE, 3, 0, 0, TILE, 1);
+      if (road(0, 1)) kerb(0, 13, TILE, 3, 0, 15, TILE, 1);
+      break;
+    }
     case Terrain.Concrete:
       drawConcrete(c, x, y, px, py, TILE, is(0, 1, Terrain.Sea));
       break;
@@ -345,8 +368,32 @@ function edges(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: number
   }
 }
 
+function sideWall(c: Ctx, x: number, y: number, px: number, py: number, goesOn: boolean) {
+  const long = goesOn ? TILE : 11;
+  rect(c, 'rgba(40,40,72,.25)', px + 13, py, 3, TILE);
+  rect(c, '#6c645c', px + 2, py, 11, TILE);
+  const tones = ['#a8a094', '#c0b8a8', '#8c8478', '#b4aca0'];
+  for (let dy = 0, i = 0; dy < long; dy += 5, i++) {
+    const cut = 3 + Math.floor(hash(x, y * 4 + i) * 5);
+    const tall = Math.min(dy < 10 ? 4 : 5, long - dy);
+    rect(c, tones[Math.floor(hash(x, y * 4 + i, 1) * 4)], px + 3, py + dy, cut - 1, tall);
+    rect(c, tones[Math.floor(hash(x, y * 4 + i, 2) * 4)], px + 3 + cut, py + dy, 9 - cut, tall);
+  }
+  rect(c, '#d4ccbc', px + 2, py, 1, long);
+  if (hash(x, y, 3) > 0.5) rect(c, '#7c8450', px + 4 + Math.floor(hash(x, y, 4) * 5), py + 3, 4, 2);
+  // Ivy that climbs over it
+  if (hash(x, y >> 1, 5) > 0.75)
+    for (let i = 0; i < 7; i++) {
+      const [dx, dy] = [Math.floor(hash(x, y * 8 + i, 6) * 9), Math.floor(hash(x, y * 8 + i, 7) * 12)];
+      rect(c, '#2c7040', px + dx, py + dy, 5, 4);
+      rect(c, i % 2 ? '#4c9c50' : '#68b058', px + dx + 1, py + dy, 3, 2);
+    }
+}
+
 function wall(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {
   const joins = (dx: number, dy: number) => w.terrain(x + dx, y + dy) === Terrain.Wall;
+  // From north to south, only its broad top of rough stone shows
+  if ((joins(0, -1) || joins(0, 1)) && !joins(-1, 0) && !joins(1, 0)) return sideWall(c, x, y, px, py, joins(0, 1));
   if (joins(0, -1)) rect(c, '#b8b0a4', px + 4, py, 8, 8);
   if (joins(0, 1)) rect(c, '#b8b0a4', px + 4, py + 6, 8, 10);
   const x0 = joins(-1, 0) ? 0 : 3;
@@ -504,11 +551,11 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, lamp: drawLampBase, wicket: drawWicket,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea']);
+const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
