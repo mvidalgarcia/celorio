@@ -139,6 +139,8 @@ export const config = {
     // Peñamesada supermarket. It really faces the street to the east, but façades are only seen from the south.
     { id: 563485035, lat: 43.429206, lon: -4.808962, wide: 11, high: 12, pavement: true, kind: 'market' },
     { id: 1088896441, lat: 43.427695, lon: -4.809463, wide: 19, high: 9, pavement: false }, // row of houses beside the Chiki Bar
+    // The block of flats on Camín Ería de Vega, two tiles narrower to leave room for the way in to its car park
+    { id: 563485039, ...spot(121, 426), wide: 12, high: 7, pavement: false },
     // Moved three tiles south, so that the stone pine beside it stands on grass
     { id: 563460987, ...spot(165, 446), wide: 13, high: 7, pavement: false, kind: 'terraced' },
     { id: 563457281, lat: 43.428707, lon: -4.805548, wide: 11, high: 9, pavement: false, kind: 'ruin' }, // house without a roof, at the bend of Corrazones street
@@ -244,7 +246,7 @@ export const config = {
   /** Rows of terraced houses. */
   terraced: [
     563480085, 563480086, 563480087, 563480088, 563480089, 563480090, // Los Castros
-    563480080, 563480081, 563480082, 563480083, 563483787, 563483788, 563485039, 563485040, 563485041, // Llagu de Mesto
+    563480080, 563480081, 563480082, 563480083, 563483787, 563483788, // Llagu de Mesto
     563460987, 563460986, 563457280, 563457282, 563457283, 1088896441, 563593611, 563480077, 563480076,
   ],
   /** Buildings with paving instead of grass to their north and west, up to the street, by OpenStreetMap id. */
@@ -511,6 +513,12 @@ export const config = {
       ...spot(130, 434),
       instead: [],
       parts: [[Terrain.Concrete, 6, 0, 1, 9], [Terrain.Concrete, 0, 9, 7, 1]],
+    },
+    {
+      // Car park inside the blocks of flats of Camín Ería de Vega, and the way in from the street (aerial, Street View)
+      ...spot(115, 398),
+      instead: [],
+      parts: [[Terrain.Parking, 0, 0, 8, 21], [Terrain.Parking, 6, 21, 2, 12]],
     },
     {
       // The ramp down to the beach, right at the end of the diagonal, and the garden fence of the yellow house

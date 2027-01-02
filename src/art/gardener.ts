@@ -166,6 +166,11 @@ export function drawGardenAnnex(c: Ctx, b: Building, ox: number, oy: number) {
   r(C.woodDark, 0, EAVES, 68, 3);
   r(C.shade, 2, EAVES + 3, 64, 2);
   r(C.granite, 2, H - 4, 64, 4);
+  // The wooden garage door, with a small door cut in it
+  r(C.woodDark, 24, EAVES + 6, 26, 20);
+  r(C.wood, 25, EAVES + 7, 24, 19);
+  r(C.woodDark, 30, EAVES + 10, 10, 16);
+  r(C.wood, 31, EAVES + 11, 8, 15);
 }
 
 /** Pillar of granite blocks under a wide cap, standing on y = 48. */

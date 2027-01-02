@@ -555,6 +555,9 @@ function islands(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: numb
 
 // ---------- Buildings ----------
 
+/** Blocks of flats with three floors in sight, by their id in OpenStreetMap. */
+const THREE_FLOORS = new Set([563485039, 563485040, 563485041]);
+
 /** Buildings with their own drawing, instead of the generic roof and façade. */
 const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross, hoguera: drawHogueraBase, beachbar: drawBeachBar, table: drawTable,
@@ -602,7 +605,7 @@ function plainBuilding(c: Ctx, w: WorldMap, index: number, x: number, y: number,
   let above = 0;
   while (same(0, -above - 1)) above++;
   const length = above + below + 1;
-  const front = Math.min(b.kind === 'shed' ? 1 : b.kind === 'convent' ? CONVENT_FRONT : 2, Math.floor(length / 2));
+  const front = Math.min(b.kind === 'shed' ? 1 : b.kind === 'convent' ? CONVENT_FRONT : THREE_FLOORS.has(b.id) ? 3 : 2, Math.floor(length / 2));
   // On the façade a stretch is whatever has its base on the same line; on the roof, also its ridge
   const run = (cx: number) => {
     if (w.buildingIndex(cx, y) !== index) return null;

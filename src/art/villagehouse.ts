@@ -18,6 +18,11 @@ const C = {
   unit: '#ecece8', unitDark: '#a8a8ac', lamp: '#2c2c38', glow: '#f8ecb0', pot: '#b86038', potDark: '#8c4428', plate: '#3858a0',
 };
 type Style = {
+  /** Blocks of flats: a painted strip under the eaves, tiles at the foot, balconies of glass, and a shop on the ground floor. */
+  top?: string;
+  foot?: string;
+  glassBalcony?: boolean;
+  shop?: boolean;
   wall: string;
   shade: string;
   trim: string;
@@ -50,6 +55,7 @@ const STYLES: Style[] = [
   { wall: '#f4ecd8', shade: '#d0c4ac', trim: '#8c5430', kind: 'balcony' },
 ];
 /** The houses whose real front is known, by their id in OpenStreetMap. The rest get one of the styles of the village. */
+const ERIA: Style = { wall: '#f4e4b4', shade: '#d0bc88', trim: '#e8e4dc', kind: 'flats', top: '#c06858', foot: '#a85040', glassBalcony: true };
 const LOOKS: Record<number, Style> = {
   // Green upstairs, cream below over a foot of pink stone, with brown windows
   563485034: { wall: '#ccdcc4', shade: '#a8bca0', trim: '#6c4430', kind: 'plain', lower: '#f0e4c0', band: '#f8f4e0',
@@ -64,6 +70,8 @@ const LOOKS: Record<number, Style> = {
     sash: '#8c5430', blind: ['#8c5840', '#6c3c2c'], grille: '#30343c' },
   // The old white manor: stone corners, brown woodwork, a wooden balcony and a glazed gallery
   563460982: { wall: '#f8f6f0', shade: '#d8d4c8', trim: '#8c5430', kind: 'manor', frame: '#8c5430' },
+  // Camín Ería de Vega: three floors of cream render under a red strip, glass balconies, a laundry on the street
+  563485039: { ...ERIA, shop: true }, 563485040: ERIA, 563485041: ERIA,
   // Block of flats in ochre render, its balconies faced with pale stone
   563457245: { wall: '#ecc884', shade: '#c8a060', trim: '#484c54', kind: 'flats' },
   // Block of flats faced with grey stone, under a flat roof, with green blinds and glass balconies
@@ -118,7 +126,7 @@ export function drawHouseCell(c: Ctx, b: Building, cell: HouseCell, px: number, 
   if (front && (kind === 'flats' || kind === 'stoneflats')) drawFlats(r, LOOKS[b.id], cell, tile);
   else if (front) drawFront(r, b, cell, tile);
   else if (kind === 'stoneflats') drawFlatRoof(r, b, cell, tile);
-  else drawRoof(r, b, cell, tile);
+  else drawRoof(r, LOOKS[b.id]?.top ? { ...b, roof: 'tile' } : b, cell, tile); // red in the aerial photo, whatever the scan says
   c.restore();
 }
 
@@ -238,7 +246,11 @@ function drawFlats(r: Rect, s: Style, { wide, front, door }: HouseCell, tile: nu
         r(stony ? '#d8cc84' : s.shade, x, y + 2, tile, 12);
         r(s.trim, x + 5, y + 4, 6, 10);
         r(C.glassLight, x + 6, y + 5, 2, 5);
-        if (stony) {
+        if (s.glassBalcony) {
+          r('#a8c8d8', x + 1, y + 9, tile - 2, 5);
+          r('#d8e8f0', x + 2, y + 10, 4, 3);
+          r(C.aerial, x, y + 8, tile, 1);
+        } else if (stony) {
           r('rgba(168,208,232,.55)', x, y + 10, tile, 4);
           r(C.unitDark, x, y + 9, tile, 1);
         } else {
@@ -259,6 +271,19 @@ function drawFlats(r: Rect, s: Style, { wide, front, door }: HouseCell, tile: nu
       }
       if (f) r(C.shadow, x, y, tile, 1);
     }
+  if (s.top) r(s.top, 0, 0, w, 3);
+  if (s.foot) {
+    for (let t = 0; t < wide; t++) if (t !== door) r(s.foot, t * tile, h - 3, tile, 3);
+  }
+  if (s.shop) {
+    // The laundry at the east end, with the round sign on the corner
+    const [x, y] = [w - 4 * tile, h - tile];
+    r('#f4f4f0', x, y + 1, 3 * tile, 15);
+    for (let i = 0; i < 6; i++) r(i === 2 ? '#c8e0f0' : '#3888d0', x + 1 + i * 8, y + 3, 6, i === 2 ? 13 : 9);
+    r('#f4f4f0', w - 9, y - 8, 8, 8);
+    r('#c83030', w - 8, y - 7, 6, 6);
+    r('#f4f4f0', w - 7, y - 5, 4, 2);
+  }
   r(C.shadow, 0, 0, w, 2);
   r(C.shadow, w - 1, 0, 1, h);
 }
