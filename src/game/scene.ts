@@ -142,6 +142,11 @@ export class WorldScene extends Phaser.Scene {
       if (this.football.playing) this.sounds.cheer(away);
     };
     this.others = new Others(this, world);
+    fleet.mates = () =>
+      [...this.net.others.values()].flatMap(({ id, state }) => {
+        const actor = this.others.get(id)?.actor;
+        return actor ? [{ id, actor, ride: state.travel === 'boat' ? state.ride : null }] : [];
+      });
     this.chat = new Chat(this.net, this.player, this.others);
     this.debugMap = new DebugMap(world, this.player, fleet);
     this.debugPanel = new DebugPanel(this, world, this.player, fleet, this.debugMap, this.net);
@@ -167,7 +172,7 @@ export class WorldScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     // After a long pause (hidden tab) lost time is not caught up.
-    const direction = this.debugMap.isOpen ? null : this.controls.direction;
+    const direction = this.debugMap.isOpen || this.fleet.aboard ? null : this.controls.direction;
     const seconds = Math.min(delta, 100) / 1000;
     this.swell.setTime(Date.now() + this.net.clock);
     this.swell.carry(this.player, direction);
@@ -188,7 +193,9 @@ export class WorldScene extends Phaser.Scene {
     this.football.playing = !this.sky.unpleasant;
     this.football.update(now, seconds);
     this.football.touch(this.player);
-    this.others.update(seconds, this.sky.pouring);
+    this.others.move(seconds);
+    this.fleet.board(this.player);
+    this.others.draw(this.sky.pouring);
     this.surfHint.update(this.player);
     this.gates.update(players);
     this.playerView.update(this.sky.pouring && this.player.y < data.outdoors);

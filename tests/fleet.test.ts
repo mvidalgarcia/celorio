@@ -24,6 +24,24 @@ beforeEach(() => {
 });
 
 describe('bike and boat', () => {
+  it('boards the boat somebody else rows, goes with them and takes over', () => {
+    const rower = new Actor(world, 5, 1);
+    rower.travel = 'boat';
+    fleet.mates = () => [{ id: 'ana', actor: rower, ride: 1 }];
+    const taken = (by: string) => world.vehicles().map((v) => (v.kind === 'boat' ? { ...v, by } : v));
+    fleet.sync(taken('ana'), actor);
+    actor.teleport(5, 2);
+    act();
+    expect([actor.travel, fleet.aboard?.id]).toEqual(['boat', 1]);
+    rower.teleport(8, 0);
+    fleet.board(actor);
+    expect([actor.x, actor.y, actor.seat]).toEqual([8, 0, 1]);
+    fleet.mates = () => [];
+    fleet.sync(taken('me'), actor);
+    fleet.board(actor);
+    expect([fleet.riding?.id, fleet.aboard, actor.seat]).toEqual([1, null, 0]);
+  });
+
   it('takes the bike, goes faster and leaves it where it is', () => {
     act();
     expect([actor.travel, actor.x, fleet.parked.length]).toEqual(['bike', 1, 1]);

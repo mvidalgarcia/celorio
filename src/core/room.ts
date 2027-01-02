@@ -1,4 +1,4 @@
-import type { Vehicle } from './fleet.ts';
+import { BOAT_SEATS, type Vehicle } from './fleet.ts';
 import type { WorldMap } from './map.ts';
 import { HEARING, HEARING_MARGIN, MAX_PLAYERS, within, type Player, type State } from './protocol.ts';
 
@@ -58,6 +58,11 @@ export class Room {
     this.vehicles = this.vehicles.map((v) => (v.by ? v : (home.find((h) => h.id === v.id) ?? v)));
   }
 
+  /** The others in that boat. */
+  private inside(id: number, but: Player): Player[] {
+    return [...this.players.values()].filter((p) => p !== but && p.state.ride === id);
+  }
+
   private onMap(state: State): State {
     const { width, height } = this.world.data;
     return { ...state, x: Math.min(state.x, width - 1), y: Math.min(state.y, height - 1) };
@@ -68,17 +73,27 @@ export class Room {
     let changed = false;
     for (const v of this.vehicles) {
       if (v.by !== player.id || v.id === player.state.ride) continue;
-      Object.assign(v, { by: null }, this.world.parking(Math.min(drop.x, this.world.data.width - 1), Math.min(drop.y, this.world.data.height - 1), v.kind));
       changed = true;
+      // A boat with somebody else in it is theirs now
+      const mate = this.inside(v.id, player)[0];
+      if (mate) v.by = mate.id;
+      else Object.assign(v, { by: null }, this.world.parking(Math.min(drop.x, this.world.data.width - 1), Math.min(drop.y, this.world.data.height - 1), v.kind));
     }
     if (player.state.ride === null) return changed;
     const wanted = this.vehicles.find((v) => v.id === player.state.ride && v.kind === player.state.travel);
-    if (wanted?.by === player.id) return changed;
-    if (!wanted || wanted.by) {
+    if (wanted?.by === player.id) {
+      // Passengers go along, even though they say nothing
+      const { x, y, facing } = player.state;
+      for (const mate of this.inside(wanted.id, player)) mate.state = { ...mate.state, x, y, facing };
+      return changed;
+    }
+    const full = wanted?.by && (wanted.kind !== 'boat' || this.inside(wanted.id, player).length >= BOAT_SEATS);
+    if (!wanted || full) {
       // It is not theirs: to everyone else they are on foot. Their browser finds out from the vehicle list.
       player.state = { ...player.state, travel: 'foot', ride: null };
       return true;
     }
+    if (wanted.by) return changed; // a passenger
     wanted.by = player.id;
     return true;
   }

@@ -125,7 +125,7 @@ export class Net {
 
   private state(): State {
     const { x, y, facing, boost, ghost, wave } = this.player;
-    const { riding } = this.fleet;
+    const riding = this.fleet.riding ?? this.fleet.aboard;
     return { x, y, facing, want: this.want, travel: riding?.kind ?? 'foot', ride: riding?.id ?? null, boost, ghost, wave };
   }
 

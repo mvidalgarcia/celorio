@@ -44,6 +44,8 @@ export class Actor {
   wave = false;
   /** Slight correction to stay level with the wave. */
   pace = 1;
+  /** Place in a boat somebody else rows; 0 for everybody else. */
+  seat = 0;
   /** Steps taken; used to alternate feet. */
   steps = 0;
   /** Jumps made: changes every time it moves without walking. */
@@ -92,6 +94,16 @@ export class Actor {
     this.wave = false;
     this.progress = 1;
     this.jumps++;
+  }
+
+  /** Goes wherever the one rowing goes. */
+  follow(rower: Actor, seat: number): void {
+    this.x = rower.x;
+    this.y = rower.y;
+    this.from = { ...rower.from };
+    this.progress = rower.progress;
+    this.facing = rower.facing;
+    this.seat = seat;
   }
 
   /** Hops to a nearby tile to get on or off a vehicle. */

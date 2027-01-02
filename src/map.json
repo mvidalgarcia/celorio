@@ -1479,7 +1479,9 @@
   {"kind":"surf","x":151,"y":196},
   {"kind":"surf","x":153,"y":196},
   {"kind":"boat","x":110,"y":60},
-  {"kind":"boat","x":115,"y":60}
+  {"kind":"boat","x":115,"y":60},
+  {"kind":"boat","x":117,"y":53},
+  {"kind":"boat","x":134,"y":56}
 ],
 "herds":[
   {"x":45,"y":465,"kind":"cow","count":7},

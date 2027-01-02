@@ -1175,7 +1175,7 @@ function closest(cells: Pt[], place: { lat: number; lon: number }): { x: number;
 }
 // Shores: sea touching sand, or the slipway, that can be reached on foot.
 const shore = areas[0]
-  .filter(([x, y]) => isSand(grid[y][x]) || grid[y][x] === Terrain.Slip)
+  .filter(([x, y]) => isSand(grid[y][x]) || grid[y][x] === Terrain.Slip || grid[y][x] === Terrain.Concrete)
   .flatMap(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]): Pt => [x + dx, y + dy]))
   .filter(([x, y]) => inside(x, y) && grid[y][x] === Terrain.Sea);
 const places = config.places.map((p) => ({ name: p.name, ...closest(areas[0], p) }));

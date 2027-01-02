@@ -31,6 +31,20 @@ describe('room', () => {
     expect(room.vehicles[0].by).toBe('leo');
   });
 
+  it('several share a boat, and it passes on when the one rowing gets off', () => {
+    const inBoat = (x: number, y: number): State => ({ ...foot(x, y), travel: 'boat', ride: 1 });
+    const room = new Room(world);
+    room.join('ana', 'Ana', 0, inBoat(5, 1));
+    room.join('leo', 'Leo', 0, inBoat(5, 1));
+    expect(room.players.get('leo')!.state.travel).toBe('boat');
+    room.update('ana', inBoat(8, 0));
+    expect(room.players.get('leo')!.state).toMatchObject({ x: 8, y: 0 });
+    room.leave('ana');
+    expect(room.vehicles[1].by).toBe('leo');
+    room.leave('leo');
+    expect(room.vehicles[1].by).toBe(null);
+  });
+
   it('when someone leaves, their boat stays at sea', () => {
     const room = new Room(world);
     room.join('ana', 'Ana', 0, { ...foot(5, 1), travel: 'boat', ride: 1 });

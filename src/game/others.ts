@@ -54,16 +54,19 @@ export class Others {
     if (seen) say(seen.label, text);
   }
 
-  update(seconds: number, raining: boolean) {
+  move(seconds: number) {
+    for (const { remote } of this.seen.values()) remote.update(seconds);
+  }
+
+  draw(raining: boolean) {
     for (const { remote, view } of this.seen.values()) {
-      remote.update(seconds);
       view.update(raining && remote.actor.y < this.world.data.outdoors);
     }
   }
 
   placeNames(camera: View, zoom: number) {
     for (const { remote, view, label } of this.seen.values()) {
-      const above = remote.actor.travel === 'bike' ? 20 : view.covered ? 15 + OVERHEAD : 15;
+      const above = remote.actor.travel === 'bike' ? 20 : view.covered ? 15 + OVERHEAD : 15 + remote.actor.seat * 9; // those sharing a boat, one name over another
       const { x, y } = view.center;
       stayOnScreen(label, Math.round((x - camera.x) * zoom), Math.round((y - above - camera.y) * zoom));
     }

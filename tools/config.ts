@@ -770,5 +770,7 @@ export const config = {
     { kind: 'surf', lat: 43.432378, lon: -4.807608 },
     { kind: 'boat', ...spot(110, 60) }, // port
     { kind: 'boat', ...spot(115, 60) }, // port
+    { kind: 'boat', ...spot(117, 47) }, // port, tied below the quay
+    { kind: 'boat', ...spot(127, 46) }, // port, by the pier
   ] as { kind: VehicleKind; lat: number; lon: number }[],
 };

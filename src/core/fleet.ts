@@ -10,6 +10,12 @@ export type Travel = 'foot' | VehicleKind;
 const REACH: Record<VehicleKind, number> = { bike: 1, boat: 2, surf: 1 };
 const TAKE: Record<VehicleKind, string> = { bike: 'Coger la bici', boat: 'Subir a la barca', surf: 'Coger la tabla' };
 
+/** How many fit in a boat, whoever rows included. */
+export const BOAT_SEATS = 4;
+
+/** Another player in the room, and the boat they are in. */
+export type Mate = { id: string; actor: Actor; ride: number | null };
+
 export type Action = { label: string; run: () => void };
 
 /** The bikes, boats and surfboards on the map, and the rules for this browser's player to take and leave them. */
@@ -19,6 +25,10 @@ export class Fleet {
   private me = 'me';
   /** Last place something was left, still to be reported to the room. */
   private dropped: { x: number; y: number } | null = null;
+  /** Boat boarded while somebody else rows it. */
+  private seat: number | null = null;
+  /** The other players; set by whoever knows about the room. */
+  mates: () => Mate[] = () => [];
   private readonly world: WorldMap;
 
   constructor(world: WorldMap) {
@@ -35,11 +45,44 @@ export class Fleet {
   }
 
   private take(id: number) {
+    this.seat = null;
     this.vehicles.find((v) => v.id === id)!.by = this.me;
   }
 
   get riding(): Vehicle | null {
     return this.vehicles.find((v) => v.by === this.me) ?? null;
+  }
+
+  /** The boat this player is a passenger of. */
+  get aboard(): Vehicle | null {
+    return this.vehicles.find((v) => v.id === this.seat) ?? null;
+  }
+
+  /** Puts every passenger, here or elsewhere, where the one rowing their boat is. Call every frame, after moving. */
+  board(actor: Actor): void {
+    const all = [{ id: this.me, actor, ride: this.seat ?? (this.riding?.kind === 'boat' ? this.riding.id : null) }, ...this.mates()];
+    const taken = new Map<number, number>();
+    for (const m of all.sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      m.actor.seat = 0;
+      const boat = m.ride === null ? undefined : this.vehicles.find((v) => v.id === m.ride);
+      if (!boat?.by || boat.by === m.id) continue;
+      const rower = all.find((o) => o.id === boat.by);
+      if (!rower) continue;
+      const seat = (taken.get(boat.id) ?? 0) + 1;
+      taken.set(boat.id, seat);
+      m.actor.follow(rower.actor, seat);
+    }
+  }
+
+  /** Boats somebody else is rowing, with a free seat. */
+  private get sailing(): Vehicle[] {
+    const mates = this.mates();
+    return this.vehicles.flatMap((v) => {
+      if (v.kind !== 'boat' || !v.by || v.by === this.me) return [];
+      const rower = mates.find((m) => m.id === v.by);
+      const inside = mates.filter((m) => m.ride === v.id).length;
+      return rower && inside < BOAT_SEATS ? [{ ...v, x: rower.actor.x, y: rower.actor.y }] : [];
+    });
   }
 
   takeDrop(): { x: number; y: number } | undefined {
@@ -64,7 +107,7 @@ export class Fleet {
     if (door) return { label: door.enter, run: () => this.cross(actor, door) };
     const gate = this.world.throughGate(actor.x, actor.y);
     if (gate) return { label: 'Abrir la puerta', run: () => actor.hop(gate.x, gate.y, 'foot') };
-    const near = this.parked
+    const near = [...this.parked, ...this.sailing]
       .map((v) => ({ v, away: Math.max(Math.abs(v.x - actor.x), Math.abs(v.y - actor.y)) }))
       .filter(({ v, away }) => away <= REACH[v.kind])
       .sort((a, b) => a.away - b.away)[0]?.v;
@@ -72,7 +115,8 @@ export class Fleet {
     return {
       label: TAKE[near.kind],
       run: () => {
-        this.take(near.id);
+        if (near.by) this.seat = near.id;
+        else this.take(near.id);
         actor.hop(near.x, near.y, near.kind);
       },
     };
@@ -106,6 +150,7 @@ export class Fleet {
 
   private drop(actor: Actor) {
     const { riding } = this;
+    this.seat = null;
     if (!riding) return;
     // Going through walls can lead somewhere nobody could reach it.
     Object.assign(riding, { by: null }, this.world.parking(actor.x, actor.y, riding.kind));
@@ -154,11 +199,14 @@ export class Fleet {
   sync(list: Vehicle[], actor: Actor): void {
     const mine = this.riding;
     const local = this.vehicles;
+    const seat = this.seat;
     this.vehicles = list.map((v) => {
       if (v.id === mine?.id) return v.by && v.by !== this.me ? v : { ...v, by: this.me };
-      return v.by === this.me ? (local.find((l) => l.id === v.id) ?? v) : v;
+      return v.by === this.me && v.id !== seat ? (local.find((l) => l.id === v.id) ?? v) : v;
     });
+    if (seat !== null && this.riding?.id === seat) this.seat = null; // the one rowing got off: the boat is ours
     if (mine && !this.riding) {
+      if (mine.kind === 'boat') return void (this.seat = mine.id); // someone got there first: go along
       const spot = this.world.nearest(actor.x, actor.y, 'foot');
       if (spot) actor.teleport(spot.x, spot.y, 'foot');
     }

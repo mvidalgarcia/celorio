@@ -1,3 +1,4 @@
+import type { Direction } from '../core/actor.ts';
 import type Phaser from 'phaser';
 import { CHARACTER, DIRECTIONS, drawCharacter, FRAMES, LOOKS } from '../art/character.ts';
 import { drawParkedBoard, drawSurfer, SURF_SIZE, type SurfPose } from '../art/surf.ts';
@@ -62,6 +63,14 @@ function poseOf(actor: Actor): Pose {
   return actor.wave ? 'ride' : actor.afloat ? 'paddle' : 'carry';
 }
 
+/** Where each passenger sits in the boat's frame, and how much of them shows: stern, bow and one more. */
+const SEATS: Record<Direction, [number, number, number][]> = {
+  left: [[22, 5, 15], [2, 5, 15], [17, 7, 14]],
+  right: [[2, 5, 15], [22, 5, 15], [7, 7, 14]],
+  up: [[12, 15, 14], [12, 0, 9], [4, 11, 11]],
+  down: [[12, 0, 9], [12, 15, 14], [20, 11, 11]],
+};
+
 /** Draws an Actor. One per character on screen. */
 export class ActorView {
   private readonly sprite: Phaser.GameObjects.Image;
@@ -100,9 +109,23 @@ export class ActorView {
     return { x: Math.round(x * TILE) + TILE / 2, y: Math.round(y * TILE) + TILE / 2 };
   }
 
+  /** A passenger: head and shoulders, at their place in somebody else's boat. */
+  private sit() {
+    const { facing, position, seat } = this.actor;
+    const [x, y, rows] = SEATS[facing][seat - 1];
+    this.sprite.setTexture(`foot-${this.look}`, `${facing}-0`).setCrop(0, 0, CHARACTER.width, rows);
+    // The frame of the boat, as `put` places it
+    const left = Math.round(position.x * TILE) + (TILE - VEHICLE_SIZE.boat.width) / 2;
+    const top = Math.round(position.y * TILE) + TILE - VEHICLE_SIZE.boat.height + BELOW.boat;
+    this.sprite.setPosition(left + x, top + y).setDepth(1 + position.y + 0.02 + y / 10000);
+    this.umbrella.setVisible(false);
+  }
+
   /** On foot, and only then, an umbrella opens when it rains. */
   update(raining = false) {
     const { facing, moving, progress, steps, position } = this.actor;
+    if (this.actor.seat) return this.sit();
+    this.sprite.setCrop();
     const travel = poseOf(this.actor);
     put(this.sprite, travel, position.x, position.y + 0.01); // in front of anything parked on its tile
     // Bike and boat change pose every few tiles: they move faster than feet.
