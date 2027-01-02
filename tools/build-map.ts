@@ -1,6 +1,7 @@
 /** Turns data/osm.json into the game's tile grid (src/map.json). */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Island } from '../src/core/map.ts';
+import { hash } from '../src/core/route.ts';
+import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Drive, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
@@ -861,6 +862,31 @@ function regions(): Pt[][] {
   return found.sort((a, b) => b.length - a.length);
 }
 
+// ---------- Parked cars ----------
+
+const BUSY = 0.6;
+/** Parks a car in some of the bays of a car park, whose lines are on the even tiles. */
+function park(kind: 'parked' | 'parkedside', tile: string, wide: number, high: number) {
+  const free = (x: number, y: number) => grid[y]?.[x] === tile && !occupied.has(`${x},${y}`);
+  const sideways = kind === 'parkedside';
+  // Bays start at the edge of the car park that is at their head or at their tail
+  eachCell({ x0: 0, y0: 0, x1: width, y1: height }, (x, y) => {
+    if ((sideways ? y : x) % 2) return;
+    const along = (d: number) => (sideways ? grid[y]?.[x + d] : grid[y + d]?.[x]) === tile;
+    const deep = sideways ? wide : high;
+    const first = !along(-1);
+    const last = !along(deep) || (sideways && first);
+    const second = sideways && along(-1) && !along(-deep - 1) && !along(deep);
+    if (!first && !last && !second) return;
+    for (let dy = 0; dy < high; dy++) for (let dx = 0; dx < wide; dx++) if (!free(x + dx, y + dy)) return;
+    if (hash(x, y) > BUSY) return;
+    for (let dy = 0; dy < high; dy++) for (let dx = 0; dx < wide; dx++) occupied.set(`${x + dx},${y + dy}`, -1);
+    buildings.push({ id: 0, kind, roof: 'slate', x, y, rows: Array<string>(high).fill('#'.repeat(wide)) });
+  });
+}
+park('parked', Terrain.Parking, 2, 3);
+park('parkedside', Terrain.SideParking, 3, 2);
+
 const areas = regions();
 /** Tile in the list closest to a real-world point. */
 function closest(cells: Pt[], place: { lat: number; lon: number }): { x: number; y: number } {
@@ -919,10 +945,123 @@ function crossingAt(x: number, y: number): Crossing | null {
   return null;
 }
 
+// ---------- Cars and walkers ----------
+
+/** Keeps only the ends and corners of a way made of steps of one tile. */
+const corners = (path: Pt[]) =>
+  path.filter((p, i) => !i || i === path.length - 1 || p[0] - path[i - 1][0] !== path[i + 1][0] - p[0] || p[1] - path[i - 1][1] !== path[i + 1][1] - p[1]);
+
+/** Middle line of the streets, tile by tile, with the neighbours one can drive on to. */
+const lanes = new Map<string, { at: Pt; wide: number; next: Set<string> }>();
+roads.forEach(({ id, tags }, i) => {
+  if (!tags || !['tertiary', 'unclassified', 'residential'].includes(tags.highway) || replaced.has(id)) return;
+  const wide = Math.round(METERS[tags.highway] / metersPerTile);
+  const stop = (x: number, y: number) => {
+    if (!inside(x, y) || !isStreet(grid[y][x])) return null;
+    const key = `${x},${y}`;
+    const spot = lanes.get(key) ?? { at: [x, y] as Pt, wide, next: new Set<string>() };
+    spot.wide = Math.max(spot.wide, wide);
+    lanes.set(key, spot);
+    return key;
+  };
+  for (const pts of straight.lines[i])
+    for (let n = 1; n < pts.length; n++) {
+      const [[x0, y0], [x1, y1]] = [pts[n - 1], pts[n]];
+      const size = Math.abs(x1 - x0) + Math.abs(y1 - y0);
+      for (let d = 0; d < size; d++) {
+        const at = (k: number) => stop(x0 + Math.sign(x1 - x0) * k, y0 + Math.sign(y1 - y0) * k);
+        const [a, b] = [at(d), at(d + 1)];
+        if (!a || !b) continue;
+        lanes.get(a)!.next.add(b);
+        if (tags.oneway !== 'yes') lanes.get(b)!.next.add(a);
+      }
+    }
+});
+function driven(from: string, to: string): string[] | null {
+  const before = new Map([[from, '']]);
+  for (const key of before.keys()) {
+    if (key === to) {
+      const path = [key];
+      while (before.get(path[0])) path.unshift(before.get(path[0])!);
+      return path;
+    }
+    for (const next of lanes.get(key)!.next) if (!before.has(next)) before.set(next, key);
+  }
+  return null;
+}
+/** Where the streets leave the map. */
+const exits = [...lanes].filter(([, { at: [x, y] }]) => x === 0 || y === 0 || x === width - 1 || y === height - 1).map(([key]) => key);
+const drives: Drive[] = [];
+for (const from of exits)
+  for (const to of exits) {
+    if (from === to) continue;
+    for (const via of [null, ...config.traffic]) {
+      let path = via ? null : driven(from, to);
+      if (via) {
+        const [vx, vy] = drag(project(via.lat, via.lon));
+        const middle = [...lanes].reduce((a, b) => (Math.hypot(b[1].at[0] - vx, b[1].at[1] - vy) < Math.hypot(a[1].at[0] - vx, a[1].at[1] - vy) ? b : a))[0];
+        const [one, two] = [driven(from, middle), driven(middle, to)];
+        if (one && two) path = [...one, ...two.slice(1)];
+      }
+      // Without turning back
+      if (!path || new Set(path).size < path.length) continue;
+      if (path.length < 80) continue;
+      const spots = path.map((key) => lanes.get(key)!);
+      const wideAfter = (i: number) => Math.min(spots[Math.max(i, 0)].wide, (spots[i + 1] ?? spots[i]).wide);
+      const ends = new Set(corners(spots.map(({ at }) => at)));
+      // Also where the street gets wider or narrower
+      const drive = spots.flatMap(({ at }, i): Drive => (ends.has(at) || wideAfter(i) !== wideAfter(i - 1) ? [[...at, wideAfter(i)]] : []));
+      const text = JSON.stringify(drive);
+      if (!drives.some((d) => JSON.stringify(d) === text)) drives.push(drive);
+    }
+  }
+
+/** Preference for walking there: the lower, the better. */
+const EFFORT: Record<string, number> = { [Terrain.Square]: 1, [Terrain.Paved]: 1, [Terrain.Path]: 1, [Terrain.Concrete]: 1, [Terrain.Steps]: 1.5, [Terrain.SideSteps]: 1.5, [Terrain.Sand]: 2, [Terrain.WetSand]: 2 };
+function walked(from: Pt, to: Pt): Pt[] {
+  const near = (x: number, y: number, t: string) => SIDES.some(([dx, dy]) => grid[y + dy]?.[x + dx] !== t);
+  /** Along the edge of the road, not in the middle. */
+  const effort = (x: number, y: number) => EFFORT[grid[y][x]] ?? (grid[y][x] === Terrain.Asphalt ? (near(x, y, Terrain.Asphalt) ? 1.6 : 5) : 4);
+  const id = (x: number, y: number, d: number) => (y * width + x) * 4 + d;
+  const cost = new Map<number, number>();
+  const before = new Map<number, number>();
+  const queue: number[][] = []; // buckets by cost, in tenths
+  const push = (key: number, c: number, prev: number) => {
+    if (c >= (cost.get(key) ?? Infinity)) return;
+    cost.set(key, c);
+    before.set(key, prev);
+    (queue[Math.round(c * 10)] ??= []).push(key);
+  };
+  for (let d = 0; d < 4; d++) push(id(from[0], from[1], d), 0, -1);
+  for (let c = 0; c < queue.length; c++)
+    for (const key of queue[c] ?? []) {
+      if (Math.round(cost.get(key)! * 10) !== c) continue;
+      const [x, y, d] = [(key >> 2) % width, Math.floor((key >> 2) / width), key & 3];
+      if (x === to[0] && y === to[1]) {
+        const path: Pt[] = [];
+        for (let k = key; k >= 0; k = before.get(k)!) path.unshift([(k >> 2) % width, Math.floor((k >> 2) / width)]);
+        return path;
+      }
+      SIDES.forEach(([dx, dy], n) => {
+        const [nx, ny] = [x + dx, y + dy];
+        if (inside(nx, ny) && !occupied.has(`${nx},${ny}`) && isWalkableTerrain(grid[ny][nx] as Terrain)) push(id(nx, ny, n), cost.get(key)! + effort(nx, ny) + (n === d ? 0 : 2), key);
+      });
+    }
+  throw new Error(`There is no way to walk from ${from} to ${to}`);
+}
+const strolls = config.strolls.map(([from, to]) => {
+  const [a, b] = [from, to].map((name): Pt => {
+    const place = places.find((p) => p.name === name);
+    if (!place) throw new Error(`Unknown place in a stroll: ${name}`);
+    return [place.x, place.y];
+  });
+  return corners(walked(a, b));
+});
+
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
+  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);

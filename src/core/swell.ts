@@ -1,4 +1,5 @@
 import { type Actor, type Direction, WAVE_SPEED } from './actor.ts';
+import { hash } from './route.ts';
 
 /** Tiles between one wave and the next. */
 const SPACING = 15;
@@ -8,13 +9,6 @@ const SHORTEST = 15;
 /** From how far, in tiles, a wave picks up a surfer, and how far it can get from one before losing them. */
 const CATCH = 0.5;
 const LOSE = 1.5;
-
-/** Stable pseudo-random: the same wave is the same for everyone. */
-function hash(a: number, b: number): number {
-  let h = Math.imul(a + 7919, 374761393) ^ Math.imul(b + 104729, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
 
 /** A stretch of a wave: its crest is at `y`, in fractional tiles, from column `x0` to `x1`. */
 export type Crest = { y: number; x0: number; x1: number };

@@ -24,6 +24,10 @@ export class Others {
     return this.seen.get(id)?.remote;
   }
 
+  get actors() {
+    return [...this.seen.values()].map(({ remote }) => remote.actor);
+  }
+
   /** Adds newcomers and removes those who left. */
   sync(players: Map<string, Player>) {
     for (const [id, { view, label }] of this.seen) {

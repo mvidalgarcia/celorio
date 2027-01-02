@@ -4,6 +4,7 @@ import { drawRedHouse, drawYellowHouse } from './beachhouses.ts';
 import { drawCancelas } from './cancelas.ts';
 import { drawChalet } from './chalet.ts';
 import { roadMarkings } from './road.ts';
+import { drawParkedCar } from './cars.ts';
 import { drawRotonda } from './rotonda.ts';
 import { drawChurch } from './church.ts';
 import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
@@ -498,11 +499,11 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda']);
+const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];

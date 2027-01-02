@@ -31,6 +31,31 @@ export const config = {
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
+  /** Streets some cars go through on their way from one end of the map to another. */
+  traffic: [
+    { lat: 43.43112, lon: -4.80835 }, // La Rotonda
+    { lat: 43.4304, lon: -4.80731 }, // beside the church
+    { lat: 43.42975, lon: -4.8082 }, // Ería de la Vega
+    { lat: 43.4288, lon: -4.80731 }, // Güengüeyu
+  ],
+  /** Walks the neighbours take, there and back, between two of the places above. */
+  strolls: [
+    ['Kiosko La Rotonda', 'Iglesia y convento'],
+    ['Paseo de La Rotonda', 'Chiringuito Palombina'],
+    ['El Tábanu', 'Paseo de La Rotonda'],
+    ['Supermercado Peñamesada', 'Kiosko La Rotonda'],
+    ['Supermercado Peñamesada', 'El Bosque'],
+    ['Chiki Bar', 'Supermercado Peñamesada'],
+    ['Chiki Bar', 'Cruz de piedra'],
+    ['Cruz de piedra', 'Iglesia y convento'],
+    ['El Bosque', 'Playa de los Curas'],
+    ['Playa de Palombina', 'Playa de las Cámaras'],
+    ['Puerto de Celorio', 'El Tábanu'],
+    ['Casa en ruinas', 'Cruz de piedra'],
+    ['Iglesia y convento', 'Torreón del embarcadero'],
+    ['Parque infantil', 'Chiki Bar'],
+    ['Las Cancelas', 'Playa de Palombina'],
+  ] as [string, string][],
   /**
    * Buildings placed by hand, by OpenStreetMap id: straightening stretches the blocks and can leave them away from
    * their street. `kind` is for those OpenStreetMap does not say what they are. The point is the street tile their bottom-right corner faces, as the debug panel shows it.

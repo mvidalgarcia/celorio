@@ -39,7 +39,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -165,10 +165,20 @@ describe('Celorio map', () => {
       [...row].forEach((t, x) => {
         if (t !== 'K' && t !== 'k') return;
         bays++;
+        if (world.buildingIndex(x, y) >= 0) return; // a parked car
         expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
       }),
     );
     expect(bays).toBeGreaterThan(400);
+  });
+
+  it('each parked car fills its own bay, and there are bays left', () => {
+    const cars = data.buildings.filter((b) => b.kind === 'parked' || b.kind === 'parkedside');
+    expect(cars.length).toBeGreaterThan(40);
+    for (const b of cars) {
+      expect((b.kind === 'parked' ? b.x : b.y) % 2).toBe(0);
+      b.rows.forEach((row, dy) => [...row].forEach((_, dx) => expect(world.terrain(b.x + dx, b.y + dy)).toBe(b.kind === 'parked' ? 'K' : 'k')));
+    }
   });
 
   it('the kiosk stands beside the promenade and can be reached on foot', () => {

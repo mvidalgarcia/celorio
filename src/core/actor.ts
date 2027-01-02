@@ -35,6 +35,8 @@ export class Actor {
   travel: 'foot' | VehicleKind = 'foot';
   /** Speed multiplier. For the debug panel. */
   boost = 1;
+  /** Something that moves and is in the way: a car. */
+  obstacle: (x: number, y: number) => boolean = () => false;
   /** Goes through everything. For the debug panel. */
   ghost = false;
   /** Riding a wave: it carries the surfer, who can only steer. See `Swell`. */
@@ -166,6 +168,7 @@ export class Actor {
       const d = DELTA[want];
       const next = { x: this.x + d.x, y: this.y + d.y };
       if (!(this.ghost ? this.world.inside(next.x, next.y) : this.world.allows(next.x, next.y, this.travel))) return;
+      if (!this.ghost && this.obstacle(next.x, next.y) && !this.obstacle(this.x, this.y)) return;
       this.step(d.x, d.y);
     }
   }

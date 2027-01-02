@@ -49,7 +49,7 @@ export const Terrain = {
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored' | 'keep' | 'chalet' | 'rotonda';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'moored' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */
@@ -99,6 +99,9 @@ export function insideIsland(i: Island, px: number, py: number, inset = 0): bool
 /** Zebra crossing. Traffic goes along its short side, of two tiles. */
 export type Crossing = { x: number; y: number; wide: number; high: number };
 
+/** Way of a car through the village: ends and corners of the line of its streets, and how many tiles wide each one is from there on. */
+export type Drive = [x: number, y: number, wide: number][];
+
 export type VehicleKind = 'bike' | 'boat' | 'surf';
 
 export type MapData = {
@@ -113,6 +116,9 @@ export type MapData = {
   islands: Island[];
   courts: Court[];
   crossings: Crossing[];
+  drives: Drive[];
+  /** Walks of the neighbours: ends and corners. */
+  strolls: [x: number, y: number][][];
   /** Where bikes, boats and surfboards are waiting. */
   vehicles: { kind: VehicleKind; x: number; y: number }[];
   /** A tile of each rock where seagulls live. */
