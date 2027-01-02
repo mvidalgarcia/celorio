@@ -3,7 +3,7 @@ import type { Direction } from './actor.ts';
 import type { Travel, Vehicle } from './fleet.ts';
 
 /** Bump it when messages change: anyone with an old version open is told to reload. */
-export const VERSION = 4;
+export const VERSION = 5;
 export const MAX_PLAYERS = 16;
 export const NAME_LENGTH = 16;
 export const SAY_LENGTH = 100;

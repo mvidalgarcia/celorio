@@ -46,7 +46,8 @@ export class Fleet {
       return actor.afloat ? null : { label: 'Dejar la tabla', run: () => this.leave(actor, actor.x, actor.y) };
     if (actor.travel === 'boat') {
       const shore = this.world.nearest(actor.x, actor.y, 'foot', REACH.boat);
-      return shore && { label: 'Bajar a tierra', run: () => this.leave(actor, shore.x, shore.y) };
+      if (!shore) return { label: 'Tirarse al agua', run: () => this.leave(actor, actor.x, actor.y) };
+      return { label: 'Bajar a tierra', run: () => this.leave(actor, shore.x, shore.y) };
     }
     const near = this.parked
       .map((v) => ({ v, away: Math.max(Math.abs(v.x - actor.x), Math.abs(v.y - actor.y)) }))

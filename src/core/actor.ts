@@ -13,6 +13,7 @@ export const DELTA: Record<Direction, { x: number; y: number }> = {
 /** With a surfboard, on land: under the arm. */
 const TILES_PER_SECOND = { foot: 6, bike: 12, boat: 8, surf: 6 };
 const PADDLING = 4.5;
+const SWIMMING = 3.2;
 /** Waves roll towards the south, and whoever rides one goes with it. */
 export const WAVE_SPEED = 6;
 /** A bike is slower on sand, but always faster than walking. */
@@ -60,6 +61,11 @@ export class Actor {
 
   get moving(): boolean {
     return this.progress < 1;
+  }
+
+  /** In the sea with nothing to float on. */
+  get swimming(): boolean {
+    return this.travel === 'foot' && this.world.terrain(this.x, this.y) === Terrain.Sea;
   }
 
   /** On a surfboard in the water. */
@@ -110,6 +116,7 @@ export class Actor {
   private get speed(): number {
     if (this.wave) return WAVE_SPEED * this.pace;
     if (this.afloat) return PADDLING * this.boost;
+    if (this.swimming) return SWIMMING * this.boost;
     const slow = this.travel === 'bike' && isSand(this.world.terrain(this.x, this.y));
     return (slow ? BIKE_ON_SAND : TILES_PER_SECOND[this.travel]) * this.boost;
   }
@@ -167,7 +174,12 @@ export class Actor {
       }
       const d = DELTA[want];
       const next = { x: this.x + d.x, y: this.y + d.y };
-      if (!(this.ghost ? this.world.inside(next.x, next.y) : this.world.allows(next.x, next.y, this.travel))) return;
+      const free = this.ghost
+        ? this.world.inside(next.x, next.y)
+        : this.swimming
+          ? this.world.swims(this, next)
+          : this.world.allows(next.x, next.y, this.travel) || (this.travel === 'foot' && this.world.swims(this, next));
+      if (!free) return;
       if (!this.ghost && this.obstacle(next.x, next.y) && !this.obstacle(this.x, this.y)) return;
       this.step(d.x, d.y);
     }

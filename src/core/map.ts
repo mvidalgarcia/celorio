@@ -219,6 +219,13 @@ export class WorldMap {
     return travel === 'boat' ? sea : (travel === 'surf' && sea) || this.isWalkable(x, y);
   }
 
+  /** Can one go there swimming? Into the water from the sand or the slipway, and out of it by the same places. */
+  swims(from: { x: number; y: number }, to: { x: number; y: number }): boolean {
+    const beach = (p: { x: number; y: number }) => isSand(this.terrain(p.x, p.y)) || this.terrain(p.x, p.y) === Terrain.Slip;
+    const sea = (p: { x: number; y: number }) => this.allows(p.x, p.y, 'boat');
+    return sea(to) ? sea(from) || beach(from) : sea(from) && beach(to) && this.isWalkable(to.x, to.y);
+  }
+
   /** Is it open sea, where waves reach? */
   hasWaves(x: number, y: number): boolean {
     for (let d = 0; d <= SHELTER; d++) if (this.terrain(x, y - d) !== Terrain.Sea) return false;
