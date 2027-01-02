@@ -108,11 +108,11 @@ export function ironwork(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   if (zebra) return;
   const around = [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => road(dx, dy)));
   if (around) {
-    // At most one in each square of 10 tiles: the one that comes first, in an order of its own
+    // At most one in each square of 16 tiles: the one that comes first, in an order of its own
     const order = (a: number, b: number) => hash(a * 5, b * 3);
-    const [i, j] = [Math.floor(x / 10) * 10, Math.floor(y / 10) * 10];
-    for (let b = j; b < j + 10; b++)
-      for (let a = i; a < i + 10; a++)
+    const [i, j] = [Math.floor(x / 16) * 16, Math.floor(y / 16) * 16];
+    for (let b = j; b < j + 16; b++)
+      for (let a = i; a < i + 16; a++)
         if (order(a, b) < order(x, y) && [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => w.terrain(a + dx, b + dy) === Terrain.Asphalt))) return;
     r(C.ironDark, 5, 3, 7, 11);
     r(C.ironDark, 3, 5, 11, 7);
@@ -123,7 +123,7 @@ export function ironwork(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
     return;
   }
   // Grates against the kerb
-  if (hash(x * 3, y * 5) > 0.06) return;
+  if (hash(x * 3, y * 5) > 0.035) return;
   for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
     if (road(dx, dy) || !road(-dx, -dy) || (dy ? !road(1, 0) || !road(-1, 0) : !road(0, 1) || !road(0, -1))) continue;
     const at = dx + dy < 0 ? 2 : tile - 7;

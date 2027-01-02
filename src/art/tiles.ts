@@ -30,6 +30,7 @@ import { drawHydrangea } from './hydrangea.ts';
 import { drawPlanter, drawPortalFloor, drawSideWall } from './portal.ts';
 import { drawRampart } from './rampart.ts';
 import { drawRuin } from './ruin.ts';
+import { drawBins, drawLitter, drawPoleBase, drawSeat, drawStopBase } from './furniture.ts';
 import { drawLampBase, drawWicket } from './streetlamp.ts';
 import { drawHotel } from './hotel.ts';
 import { drawHouseCell } from './villagehouse.ts';
@@ -526,11 +527,11 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket, pole: drawPoleBase, bins: drawBins, litter: drawLitter, stop: drawStopBase, seat: drawSeat,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket']);
+const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'litter', 'stop', 'seat']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];

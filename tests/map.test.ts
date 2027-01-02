@@ -42,7 +42,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'bins'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -422,6 +422,21 @@ describe('Celorio map', () => {
     // Straight down from it, the cliff and then the sand
     const below = Array.from({ length: 8 }, (_, i) => data.terrain[b.y - 1 - i][b.x + 3]).join('');
     expect(below).toMatch(/^g+r+[.,]+$/);
+  });
+
+  it('most houses have a way from their door to the street, and poles and containers stand beside one', () => {
+    const cells = reachable();
+    const houses = data.buildings.filter((b) => b.kind === 'house' || b.kind === 'terraced');
+    const joined = houses.filter((b) => isStreet(world.terrain(doorOf(b).x, doorOf(b).y + 1)) && cells.has((doorOf(b).y + 1) * data.width + doorOf(b).x));
+    expect(joined.length / houses.length).toBeGreaterThan(0.7);
+    for (const kind of ['pole', 'bins', 'stop', 'litter', 'seat']) {
+      const some = data.buildings.filter((b) => b.kind === kind);
+      expect(some.length, kind).toBeGreaterThan(0);
+      for (const { x, y, rows } of some) {
+        const beside = [-1, 0, 1].some((dy) => Array.from({ length: rows[0].length + 2 }, (_, i) => x - 1 + i).some((cx) => isStreet(world.terrain(cx, y + dy))));
+        expect(beside, `${kind} ${x},${y}`).toBe(true);
+      }
+    }
   });
 
   it('the port can be reached on foot, and its slipway and pier go down to calm water', () => {

@@ -54,6 +54,12 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
     }
     r(roof.light, 0, ridge + step, w, 2);
     r(roof.dark, 0, step, w, 1);
+    // Tiles with moss, lichen, or newer than the rest
+    for (let k = 0; k < (w * top) / 130; k++) {
+      const u = 4 + Math.floor(hash(b.id * 17 + i, k + 300) * (w - 10));
+      const v = step + 1 + Math.floor((hash(b.id * 19 + i, k + 600) * (top - step - 6)) / 5) * 5;
+      r(k % 4 === 0 ? '#8c9454' : k % 4 === 1 ? '#dcb878' : k % 2 ? roof.dark : roof.light, u, v, 3, k % 4 === 0 ? 1 : 2);
+    }
     // Party wall, a bit above the tiles
     r(C.chimney, 0, step, 3, top - step);
     r(shade, 3, step, 1, top - step);
@@ -74,6 +80,22 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
       }
     }
 
+    // Aerial or dish in some of them
+    if (top > 30 && pick(3, 12) > 0) {
+      const x = chimney > w / 2 ? 8 : w - 16;
+      const y = ridge + step - 9;
+      if (pick(2, 13)) {
+        r('#50505c', x + 5, y, 1, 11);
+        r('#9c9ca8', x, y + 1, 11, 1);
+        for (const u of [0, 3, 7, 10]) r('#50505c', x + u, y, 1, 3);
+      } else {
+        r('#50505c', x + 4, y + 7, 2, 5);
+        r('#a8a8ac', x, y + 2, 8, 6);
+        r('#ececf0', x + 1, y + 2, 6, 5);
+        r('#50505c', x + 4, y + 4, 2, 1);
+      }
+    }
+
     // Front
     r(wall, 0, top, w, FRONT);
     r(roof.dark, 0, top, w, 2);
@@ -88,6 +110,10 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
       r(C.frame, x + Math.floor(wide / 2), y, 1, high);
       if (closed) for (let k = 0; k < high - 4; k += 2) r(C.shutter, x, y + k, wide, 1);
     };
+    // Pipe of the gutter, between each two houses, and damp above the ground
+    r('#8c6c58', 0, top + 2, 2, FRONT - 6);
+    r('#b89880', 0, top + 2, 1, FRONT - 6);
+    for (let k = 0; k < 4; k++) r('rgba(88,112,72,.18)', 4 + Math.floor(hash(b.id + i, k + 50) * (w - 12)), height - 6, 5, 2);
     // Door, on its tile in the middle house
     const door = Math.round(w / 2 + middle) - 5;
     const color = C.doors[pick(C.doors.length, 4)];
@@ -95,6 +121,9 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
     r(color, door, height - 18, 10, 16);
     r(C.shadow, door + 7, height - 18, 3, 16);
     r('#f8d860', door + 7, height - 10, 1, 2);
+    r('#3858a0', door - 4, height - 15, 2, 2);
+    r('#2c2c38', door + 12, height - 17, 2, 4);
+    r('#f8ecb0', door + 12, height - 16, 1, 2);
     r(roof.tile, door - 3, height - 22, 16, 2);
     r(roof.dark, door - 3, height - 20, 16, 1);
     // Windows at its sides

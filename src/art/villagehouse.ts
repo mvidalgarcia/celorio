@@ -14,6 +14,8 @@ const C = {
   wood: '#8c5430', woodLight: '#b07444', woodDark: '#583420', frame: '#f8f8f4', frameDark: '#c8c8c0',
   glass: '#587090', glassLight: '#a8d0e8', leaf: '#48984c', flowers: ['#e04858', '#f088b0', '#f8c840'],
   shadow: 'rgba(40,40,64,.28)', chimney: '#ecdcc8', chimneyDark: '#c4b094', garage: '#b8b4ac', garageDark: '#94908c',
+  moss: '#8c9454', lichen: '#dcb878', pipe: '#8c6c58', pipeLight: '#b89880', blind: '#e8e4d8', blindDark: '#c4beae', aerial: '#50505c', aerialLight: '#9c9ca8',
+  unit: '#ecece8', unitDark: '#a8a8ac', lamp: '#2c2c38', glow: '#f8ecb0', pot: '#b86038', potDark: '#8c4428', plate: '#3858a0',
 };
 type Style = { wall: string; shade: string; trim: string; kind: 'balcony' | 'stone' | 'gallery' | 'shutters' };
 const STYLES: Style[] = [
@@ -79,6 +81,18 @@ function drawRoof(r: Rect, b: Building, { wide, at, row, roof, left, right }: Ho
     r(line, x0, y + 3, tile, 1);
     for (let x = (row * 4 + y / 4) % 2 ? 1 : 4; x < tile; x += 6) r(spark, x0 + x, y + 1, 2, 1);
   }
+  // Tiles that were replaced, and others with moss or lichen, more on the side that gets no sun
+  for (let k = 0; k < 5; k++) {
+    const h = hash(b.id * 31 + at * 7 + k, row * 13 + k);
+    if (h > (near ? 0.34 : 0.5)) continue;
+    const [u, v] = [Math.floor(h * 977) % 13, (Math.floor(h * 3571) % 4) * 4];
+    r(b.roof === 'slate' ? (k % 2 ? p.dark : p.light) : k === 0 ? C.moss : k === 1 ? C.lichen : k % 2 ? p.dark : p.light, x0 + u, v + (k === 0 ? 2 : 0), 3, k === 0 ? 1 : 2);
+  }
+  // The last course, over the gutter
+  if (row === roof - 1) for (let x = 0; x < tile; x += 4) {
+    r(p.dark, x0 + x, 13, 4, 3);
+    r(p.light, x0 + x, 13, 3, 2);
+  }
   if (row === ridge && roof > 1) {
     r(p.light, x0, 12, tile, 3);
     r(p.dark, x0, 15, tile, 1);
@@ -96,11 +110,31 @@ function drawRoof(r: Rect, b: Building, { wide, at, row, roof, left, right }: Ho
   // A chimney on the ridge of each stretch, and now and then a skylight
   const stack = Math.floor(hash(b.id, wide) * (wide - 2)) + 1;
   if (wide >= 4 && roof > 2 && row === ridge && at === stack) {
-    r(C.shadow, x0 + 12, 6, 3, 10);
-    r(C.chimney, x0 + 4, 3, 8, 13);
-    r(C.chimneyDark, x0 + 9, 3, 3, 13);
+    // Of stone in some houses, plastered in the others, with its little roof over the smoke
+    const stony = hash(b.id, 21) > 0.5;
+    r(C.shadow, x0 + 12, 6, 4, 10);
+    r(stony ? C.stone : C.chimney, x0 + 4, 3, 8, 13);
+    r(stony ? C.stoneDark : C.chimneyDark, x0 + 9, 3, 3, 13);
+    if (stony) for (const [u, v] of [[4, 6], [7, 9], [5, 12], [9, 6], [10, 12]]) r(C.seam, x0 + u, v, 2, 1);
+    r(C.woodDark, x0 + 5, 3, 6, 2);
     r(p.dark, x0 + 3, 1, 10, 3);
     r(p.light, x0 + 3, 1, 10, 1);
+  }
+  // Television aerial, or a dish, on the side without a chimney
+  const mast = (stack + 2) % wide;
+  if (wide >= 3 && roof > 2 && row === ridge && at === mast && at !== stack) {
+    if (hash(b.id, 22) > 0.45) {
+      r(C.aerial, x0 + 7, 0, 1, 13);
+      r(C.aerialLight, x0 + 2, 1, 12, 1);
+      for (const u of [2, 5, 9, 13]) r(C.aerial, x0 + u, 0, 1, 4);
+      r(C.aerialLight, x0 + 4, 6, 7, 1);
+    } else {
+      r(C.shadow, x0 + 6, 8, 7, 4);
+      r(C.aerial, x0 + 7, 7, 2, 6);
+      r(C.unitDark, x0 + 3, 2, 8, 6);
+      r(C.unit, x0 + 4, 2, 6, 5);
+      r(C.aerial, x0 + 7, 4, 2, 1);
+    }
   }
   if (wide >= 5 && roof - ridge > 2 && row === ridge + 1 && at === 1 + ((stack + 1) % (wide - 2)) && hash(b.id, 5) > 0.4) {
     r(C.frame, x0 + 3, 4, 10, 9);
@@ -143,6 +177,14 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
     r(C.glass, x, y, wd, hg);
     r(C.glassLight, x, y, Math.ceil(wd / 2) - 1, Math.ceil(hg / 2));
     r(s.kind === 'stone' ? C.woodDark : C.frame, x + Math.floor(wd / 2), y, 1, hg);
+    // Roller blind: up, halfway or all the way down. And the sill
+    const h = hash(b.id * 5 + x, y + 33);
+    if (h < 0.45 && s.kind !== 'shutters') {
+      const down = h < 0.12 ? hg : h < 0.28 ? Math.ceil(hg / 2) : 2;
+      r(C.blind, x, y, wd, down);
+      for (let k = 1; k < down; k += 2) r(C.blindDark, x, y + k, wd, 1);
+    }
+    r(s.kind === 'stone' ? C.stoneLight : C.frameDark, x - 1, y + hg + 1, wd + 2, 1);
   };
   const shutters = (x: number, y: number, wd: number, hg: number) => {
     for (const k of [x - 4, x + wd + 1]) {
@@ -167,6 +209,17 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
       r(C.glassLight, x + 10, ground + 4, 2, 4);
       r('#f8d860', x + 10, ground + 10, 1, 2);
       r(C.stoneLight, x, ground + 15, 16, 1);
+      // Number of the house, its lamp, and a pot on each side of the step
+      r(C.plate, x + 1, ground + 4, 2, 2);
+      r(C.lamp, x + 14, ground + 2, 2, 4);
+      r(C.glow, x + 14, ground + 3, 1, 2);
+      if (hash(b.id, 23) > 0.35)
+        for (const u of hash(b.id, 24) > 0.5 ? [0, 14] : [14]) {
+          r(C.leaf, x + u - 1, ground + 9, 4, 3);
+          r(C.flowers[b.id % 3], x + u, ground + 9, 1, 1);
+          r(C.pot, x + u, ground + 12, 3, 3);
+          r(C.potDark, x + u + 2, ground + 12, 1, 3);
+        }
     } else if (t === garage) {
       r(C.quoin, x, ground + 1, tile * 2 - 1, 15);
       r(C.garage, x + 2, ground + 3, tile * 2 - 5, 13);
@@ -214,6 +267,32 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
         if (s.kind === 'shutters') shutters(t * tile + 4, 4, 8, 8);
         else if (hash(b.id + t, 8) > 0.5) flowers(t * tile + 4, 12, 8);
       }
+  }
+  // Stains of damp under the eaves and above the ground
+  if (s.kind !== 'stone')
+    for (let k = 0; k < wide * 2; k++) {
+      const u = Math.floor(hash(b.id * 3 + k, 41) * (w - 6)) + 2;
+      r('rgba(112,104,88,.16)', u, 2, 1 + (k % 2), 3 + Math.floor(hash(b.id + k, 42) * 5));
+      if (k % 2) r('rgba(88,112,72,.18)', u, h - 6, 4, 2);
+    }
+  // Air conditioning on some walls
+  if (b.kind === 'house' && wide >= 5 && front > 1 && hash(b.id, 25) > 0.6) {
+    const u = (wide - 1) * tile + 2;
+    if (s.kind !== 'balcony') {
+      r(C.shadow, u + 1, ground + 1, 11, 2);
+      r(C.unit, u, ground - 6, 11, 7);
+      r(C.unitDark, u + 1, ground - 5, 6, 5);
+      r(C.unit, u + 3, ground - 4, 2, 3);
+      r(C.unitDark, u, ground, 11, 1);
+    }
+  }
+  // Gutter, and the pipe that comes down from it at one end
+  r(C.pipe, 0, 0, w, 1);
+  if (wide > 1) {
+    const u = hash(b.id, 26) > 0.5 ? 1 : w - 4;
+    r(C.pipe, u, 0, 2, h);
+    r(C.pipeLight, u, 1, 1, h - 1);
+    for (const v of [6, h - 10]) r(C.pipe, u - 1, v, 4, 1);
   }
   // Shadow of the eaves, and the side away from the light
   r(C.shadow, 0, 0, w, 2);

@@ -1,14 +1,48 @@
 import type Phaser from 'phaser';
+import { drawCables, drawPole, drawStop, POLE, SAG, STOP } from '../art/furniture.ts';
 import { drawLamp, LAMP } from '../art/streetlamp.ts';
 import { TILE } from '../art/tiles.ts';
-import type { WorldMap } from '../core/map.ts';
+import type { BuildingKind, WorldMap } from '../core/map.ts';
 
-/** Street lamps: taller than a character, who passes behind them. */
+type Tall = { width: number; height: number; foot: number };
+/** Cables hang over everyone, but below the light of the night. */
+const OVERHEAD = 1e5;
+/** Tiles between two poles that share a cable, at most. */
+const SPAN = 42;
+
+/** Street lamps, poles and signs: taller than a character, who passes behind them. */
 export function addLamps(scene: Phaser.Scene, world: WorldMap) {
-  const texture = scene.textures.createCanvas('lamp', LAMP.width, LAMP.height)!;
-  drawLamp(texture.context);
-  texture.refresh();
-  for (const b of world.data.buildings)
-    if (b.kind === 'lamp')
-      scene.add.image(b.x * TILE + TILE / 2 - LAMP.foot, (b.y + 1) * TILE - 2 - LAMP.height, 'lamp').setOrigin(0).setDepth(1 + b.y);
+  const { buildings } = world.data;
+  const paint = (key: string, width: number, height: number, draw: (c: CanvasRenderingContext2D) => void) => {
+    if (scene.textures.exists(key)) return;
+    const texture = scene.textures.createCanvas(key, width, height)!;
+    draw(texture.context);
+    texture.refresh();
+  };
+  const stand = (kind: BuildingKind, size: Tall, draw: (c: CanvasRenderingContext2D) => void) => {
+    paint(kind, size.width, size.height, draw);
+    for (const b of buildings)
+      if (b.kind === kind) scene.add.image(b.x * TILE + TILE / 2 - size.foot, (b.y + 1) * TILE - 2 - size.height, kind).setOrigin(0).setDepth(1 + b.y);
+  };
+  stand('lamp', LAMP, drawLamp);
+  stand('pole', POLE, drawPole);
+  stand('stop', STOP, drawStop);
+
+  // Each pole shares its cables with the next one to the east and to the south, if they are in line
+  const poles = buildings.filter((b) => b.kind === 'pole');
+  const top = (y: number) => (y + 1) * TILE - 2 - POLE.height + POLE.cable;
+  for (const a of poles) {
+    const next = (gap: (b: (typeof poles)[number]) => number) =>
+      poles.filter((b) => gap(b) > 0 && gap(b) < SPAN).sort((p, q) => gap(p) - gap(q))[0];
+    const east = next((b) => (b.y === a.y ? b.x - a.x : 0));
+    if (east) {
+      const long = (east.x - a.x) * TILE;
+      paint(`cables-${long}`, long, SAG + 6, (c) => drawCables(c, long));
+      scene.add.image(a.x * TILE + TILE / 2, top(a.y), `cables-${long}`).setOrigin(0).setDepth(OVERHEAD).setAlpha(0.75);
+    }
+    const south = next((b) => (b.x === a.x ? b.y - a.y : 0));
+    if (south)
+      for (const side of [-6, 6])
+        scene.add.rectangle(a.x * TILE + TILE / 2 + side, top(a.y), 1, (south.y - a.y) * TILE, 0x34343c, 0.6).setOrigin(0).setDepth(OVERHEAD);
+  }
 }

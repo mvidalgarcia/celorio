@@ -37,6 +37,22 @@ export const config = {
     // Under the ruined tower of the beach of Los Curas
     { lat: 43.431515, lon: -4.806773, across: 9.5, deep: 12.5 },
   ],
+  /** What stands beside the streets: on the free ground closest to each point, next to the road or to the pavement. */
+  furniture: [
+    // Camín Ería de Vega, by the old wall
+    { kind: 'bins', lat: 43.42918, lon: -4.80865 },
+    // The enclosure of the car park of La Rotonda
+    { kind: 'bins', lat: 43.43092, lon: -4.80886 },
+    // By the supermarket
+    { kind: 'stop', lat: 43.42927, lon: -4.80963 },
+    { kind: 'litter', lat: 43.42935, lon: -4.80948 },
+    { kind: 'litter', lat: 43.43060, lon: -4.80935 },
+    { kind: 'litter', lat: 43.42990, lon: -4.80740 },
+    { kind: 'litter', lat: 43.42800, lon: -4.80948 },
+    { kind: 'seat', lat: 43.43010, lon: -4.80948 },
+    { kind: 'seat', lat: 43.42860, lon: -4.80948 },
+    { kind: 'seat', lat: 43.42975, lon: -4.80948 },
+  ] as { kind: 'bins' | 'stop' | 'litter' | 'seat'; lat: number; lon: number }[],
   /** Cows and sheep in the meadows: around where, and how many. */
   herds: [
     { lat: 43.428734, lon: -4.809556, kind: 'cow', count: 7 },

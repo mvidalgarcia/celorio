@@ -874,6 +874,90 @@ eachCell({ x0: 2, y0: 2, x1: width - 2, y1: height - 2 }, (x, y) => {
   if (inhabited) lampAt(x, y, 22);
 });
 
+// ---------- Street furniture ----------
+
+const besideRoad = (x: number, y: number) => BESIDE.some(([dx, dy]) => grid[y + dy]?.[x + dx] === Terrain.Asphalt || grid[y + dy]?.[x + dx] === Terrain.Pavement);
+const openGround = (x: number, y: number) => natural.has(grid[y]?.[x]) && !occupied.has(`${x},${y}`) && !lawn.has(`${x},${y}`);
+for (const { kind, lat, lon } of config.furniture) {
+  const real = project(lat, lon);
+  const [wx, wy] = drag(real).map((d, i) => d + real[i]);
+  const wide = kind === 'bins' || kind === 'seat' ? 2 : 1;
+  let best: Pt | null = null;
+  eachCell({ x0: Math.floor(wx) - 14, y0: Math.floor(wy) - 14, x1: Math.floor(wx) + 15, y1: Math.floor(wy) + 15 }, (x, y) => {
+    for (let dx = 0; dx < wide; dx++) if (!openGround(x + dx, y) || !openGround(x + dx, y - 1)) return;
+    if (!besideRoad(x, y) && !besideRoad(x + wide - 1, y)) return;
+    if (!best || Math.hypot(x - wx, y - wy) < Math.hypot(best[0] - wx, best[1] - wy)) best = [x, y];
+  });
+  if (!best) throw new Error(`No room for the ${kind} at ${lat}, ${lon}`);
+  const [x, y] = best as Pt;
+  for (let dx = 0; dx < wide; dx++) {
+    occupied.set(`${x + dx},${y}`, -1);
+    grid[y][x + dx] = kind === 'bins' ? Terrain.Concrete : Terrain.Grass;
+  }
+  buildings.push({ id: 0, kind, roof: 'slate', x, y, rows: ['#'.repeat(wide)] });
+}
+
+// Wooden poles with the cables of the old streets. Those of El Bosque and the square of the convent run underground.
+const POLES = { apart: 20, toHouse: 18, buried: 26 };
+const poles: Pt[] = [];
+const centre = (b: (typeof buildings)[number]): Pt => [b.x + b.rows[0].length / 2, b.y + b.rows.length / 2];
+const old = buildings.filter((b) => ['house', 'terraced', 'market', 'hotel'].includes(b.kind)).map(centre);
+const buried = buildings.filter((b) => ['chalet', 'convent', 'rotonda', 'church'].includes(b.kind)).map(centre);
+eachCell({ x0: 2, y0: 4, x1: width - 2, y1: height - 2 }, (x, y) => {
+  if (!openGround(x, y) || !openGround(x, y - 1) || !besideRoad(x, y)) return;
+  const within = (list: Pt[], far: number) => list.some(([ox, oy]) => Math.hypot(ox - x, oy - y) < far);
+  if (within(poles, POLES.apart) || within(lamps, 4) || within(buried, POLES.buried) || !within(old, POLES.toHouse)) return;
+  poles.push([x, y]);
+  occupied.set(`${x},${y}`, -1);
+  grid[y][x] = Terrain.Grass;
+  buildings.push({ id: 0, kind: 'pole', roof: 'slate', x, y, rows: ['#'] });
+});
+
+// ---------- Ways up to the houses ----------
+
+/** From each front door to the closest street, with as few turns as possible, through the wall of the estate if there is one. */
+const WAY = { longest: 22, turn: 2, wall: 9 };
+for (const b of buildings) {
+  if (!['house', 'terraced'].includes(b.kind)) continue;
+  const door = doorOf(b);
+  const start: Pt = [door.x, door.y + 1];
+  if (!openGround(...start)) continue;
+  type Step = { x: number; y: number; dx: number; dy: number; cost: number; from: Step | null };
+  const best = new Map<string, number>();
+  const queue: Step[] = [{ x: start[0], y: start[1], dx: 0, dy: 1, cost: 0, from: null }];
+  let end: Step | null = null;
+  while (queue.length && !end) {
+    queue.sort((a, z) => a.cost - z.cost);
+    const at = queue.shift()!;
+    if (isStreet(grid[at.y + at.dy]?.[at.x + at.dx] ?? '') && grid[at.y][at.x] !== Terrain.Wall) {
+      end = at;
+      break;
+    }
+    for (const [dx, dy] of BESIDE) {
+      const [x, y] = [at.x + dx, at.y + dy];
+      const turned = dx !== at.dx || dy !== at.dy;
+      const wall = grid[y]?.[x] === Terrain.Wall && !turned;
+      const ahead = isStreet(grid[y]?.[x] ?? '');
+      if (!ahead && !wall && !openGround(x, y)) continue;
+      if (wall && grid[at.y][at.x] === Terrain.Wall) continue;
+      if (turned && grid[at.y][at.x] === Terrain.Wall) continue;
+      const cost = at.cost + (ahead ? 0 : 1) + (turned ? WAY.turn : 0) + (wall ? WAY.wall : 0);
+      const [cx, cy] = ahead ? [at.x, at.y] : [x, y];
+      const key = `${cx},${cy},${dx},${dy}`;
+      if (cost > WAY.longest || (best.get(key) ?? Infinity) <= cost) continue;
+      best.set(key, cost);
+      queue.push({ x: cx, y: cy, dx, dy, cost, from: ahead ? at.from : at });
+    }
+  }
+  const ground = hash(b.id, 77) < 0.35 ? Terrain.Concrete : Terrain.Paved;
+  for (let s = end; s; s = s.from) grid[s.y][s.x] = ground;
+  if (end) grid[start[1]][start[0]] = ground;
+  // And a strip of it along the front
+  const row = b.rows[b.rows.length - 1];
+  for (const side of [-1, 1])
+    for (let x = door.x; row[x - b.x] === '#' && (x === door.x || openGround(x, door.y + 1)); x += side) if (openGround(x, door.y + 1)) grid[door.y + 1][x] = ground;
+}
+
 // ---------- Promenade over the beach ----------
 
 for (const verge of config.verges)
