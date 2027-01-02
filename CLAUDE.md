@@ -11,6 +11,12 @@ Every step rereads the whole conversation, so the number of steps is what costs 
 - Street View only if the look of a building is not known; at most 4 views per batch.
 - One commit and one push per batch.
 
+## Realism comes first (the user asked for it)
+
+- Add only what is really there: seen in the aerial photo, in Street View, in OpenStreetMap, or told by the user. Do not fill empty space with made-up things, and do not repeat an object everywhere because it looks nice.
+- What cannot be seen stays plain. If something has to be guessed (the colour of a wall), keep it discreet and say so in the summary.
+- Aerial photo: `node tools/preview/ortho.mjs WEST SOUTH EAST NORTH WIDTH /abs/out.jpg`, in degrees. It shows pavements, hedges, walls, trees and pools.
+
 ## Map
 
 - 1 tile = 1.5 m = 16 px. `src/map.json` is generated: never edit it. Change `tools/config.ts` or `tools/build-map.ts` and run `npm run map:build`. If it fails the old map stays and the tests still pass, so always look for `rror:` in its output.
