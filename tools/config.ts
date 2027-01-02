@@ -186,10 +186,11 @@ export const config = {
     { kind: 'rampart', lat: 43.431002, lon: -4.80757, wide: 5, high: 3 },
     { kind: 'rampart', lat: 43.431002, lon: -4.807478, wide: 5, high: 3 },
     // Palombina beach bar. It really backs onto the hillside, but façades are only seen from the south.
-    { kind: 'beachbar', lat: 43.432176, lon: -4.809315, wide: 6, high: 3, pavement: 5 },
-    { kind: 'table', lat: 43.432081, lon: -4.809315, wide: 1, high: 1 },
+    // Palombina beach bar: it serves towards the sea, to the north, so what is seen is its back
+    { kind: 'beachbar', lat: 43.432068, lon: -4.809315, wide: 6, high: 3 },
+    { kind: 'table', lat: 43.432095, lon: -4.809315, wide: 1, high: 1 },
     { kind: 'table', lat: 43.432095, lon: -4.809277, wide: 1, high: 1 },
-    { kind: 'table', lat: 43.432081, lon: -4.809240, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.432095, lon: -4.809240, wide: 1, high: 1 },
     // Goals of the court, with a hoop over them
     { kind: 'northgoal', lat: 43.428356, lon: -4.808684, wide: 3, high: 2 },
     { kind: 'southgoal', lat: 43.428059, lon: -4.808684, wide: 3, high: 2 },
@@ -240,6 +241,7 @@ export const config = {
   ] as { kind: BuildingKind; lat: number; lon: number; wide: number; high: number; pavement?: number }[],
   /** Paved terraces around a building, from their top-left tile. */
   terraces: [
+    { lat: 43.432095, lon: -4.809333, wide: 8, high: 2 }, // Palombina beach bar, between its counter and the promenade
     { lat: 43.432891, lon: -4.810150, wide: 4, high: 20 }, // El Tábanu: beside the beach, from the street
     { lat: 43.432702, lon: -4.810391, wide: 13, high: 6 }, // and in front of the house
     { lat: 43.427695, lon: -4.809426, wide: 25, high: 6 }, // Chiki Bar, from its door to the road and the crossroads

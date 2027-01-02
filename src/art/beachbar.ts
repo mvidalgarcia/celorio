@@ -12,7 +12,7 @@ const C = {
 const BOOTHS = [['#dc3c38', '#a82824'], ['#48b04c', '#308038'], ['#3c7cd0', '#2858a0']];
 const BOOTH = 32;
 
-/** Draws the three booths with their top-left corner at (ox, oy). Designed for 6×3 tiles. */
+/** Draws the three booths from behind: their counters face the sea, to the north. With their top-left corner at (ox, oy). Designed for 6×3 tiles. */
 export function drawBeachBar(c: Ctx, b: Building, ox: number, oy: number, tile: number) {
   const r = (color: string, x: number, y: number, w: number, h: number) => {
     c.fillStyle = color;
@@ -48,41 +48,42 @@ export function drawBeachBar(c: Ctx, b: Building, ox: number, oy: number, tile: 
     r(C.shadow, x0 + 1, eaves + 1, BOOTH - 2, 2);
   });
 
-  // Serving hatches of the first two, with the flap up
-  for (const x of [4, BOOTH + 4]) {
-    r(C.line, x, 19, 24, 15);
-    r(C.hollow, x + 1, 20, 22, 13);
-    r(C.steelDark, x + 2, 23, 7, 1);
-    for (const [bottle, color] of [[2, '#58a848'], [4, '#c88c48'], [6, '#d84c40']] as const) r(color, x + bottle, 21, 1, 2);
-    r(C.shade, x - 2, 17, 28, 1);
-    r(C.white, x - 2, 18, 28, 2);
-    r(C.steelDark, x - 2, 20, 28, 1);
-    r(C.counter, x - 1, 33, 26, 2);
-    r(C.steelDark, x - 1, 35, 26, 1);
+  // A board across, a small vent and the cable from one to the next
+  BOOTHS.forEach(([, dark], i) => {
+    const x = i * BOOTH;
+    r(dark, x + 1, 30, BOOTH - 2, 1);
+    r(C.line, x + 11, 19, 10, 6);
+    for (const y of [20, 22, 24]) r(C.steel, x + 12, y, 8, 1);
+    if (i) r(C.line, x - 6, 17, 12, 1);
+  });
+  // Flaps of the hatches, up on the other side, over the walls
+  for (const x of [0, BOOTH]) {
+    r(C.shade, x - 1, eaves - 2, 5, 2);
+    r(C.shade, x + BOOTH - 4, eaves - 2, 5, 2);
   }
-  // Someone behind the bar, and the beer tap
-  r(C.hair, BOOTH + 17, 22, 6, 3);
-  r(C.skin, BOOTH + 17, 25, 6, 3);
-  r(C.white, BOOTH + 16, 28, 8, 5);
-  r(C.steel, BOOTH + 9, 27, 2, 6);
-  r(C.steel, BOOTH + 7, 27, 6, 1);
-  // Cups on the other counter
-  r(C.glass, 9, 30, 2, 3);
-  r(C.coffee, 13, 31, 2, 2);
-  r(C.juice, 17, 30, 2, 3);
-  // Door of the store, and a loudspeaker
-  r(C.line, 2 * BOOTH + 10, 21, 13, ground - 21);
-  r(C.white, 2 * BOOTH + 11, 22, 11, ground - 22);
-  r(C.shade, 2 * BOOTH + 20, 22, 2, ground - 22);
-  r(C.steelDark, 2 * BOOTH + 18, 33, 1, 3);
-  r(C.line, 2 * BOOTH + 2, 18, 5, 7);
-  r(C.steelDark, 2 * BOOTH + 3, 20, 3, 3);
-  // Red bin
-  r(C.shadow, 2 * BOOTH - 5, ground, 10, 2);
-  r(C.bin, 2 * BOOTH - 4, ground - 12, 8, 12);
-  r(C.bag, 2 * BOOTH - 4, ground - 8, 8, 3);
-  r(C.binDark, 2 * BOOTH + 2, ground - 12, 2, 12);
-  r(C.bin, 2 * BOOTH - 3, ground - 14, 6, 2);
+  // Back door of the store
+  r(C.line, 2 * BOOTH + 10, 27, 13, ground - 27);
+  r(C.white, 2 * BOOTH + 11, 28, 11, ground - 28);
+  r(C.shade, 2 * BOOTH + 20, 28, 2, ground - 28);
+  r(C.steelDark, 2 * BOOTH + 12, 37, 1, 3);
+  // Gas bottles, crates of empties and the bin
+  for (const x of [4, 12]) {
+    r(C.shadow, x, ground, 8, 2);
+    r('#e88030', x, ground - 11, 7, 11);
+    r('#f8a860', x + 1, ground - 11, 2, 10);
+    r('#b05818', x + 5, ground - 11, 2, 11);
+    r(C.steelDark, x + 2, ground - 14, 3, 3);
+  }
+  for (const [x, y, color, dark] of [[36, 8, '#c83c38', '#882428'], [37, 15, '#3870b0', '#244c80'], [48, 8, '#c8a040', '#907028']] as const) {
+    r(dark, x, ground - y, 11, 7);
+    r(color, x, ground - y, 11, 5);
+    for (let k = 1; k < 10; k += 3) r('#386838', x + k, ground - y - 2, 2, 3);
+  }
+  r(C.shadow, 2 * BOOTH - 3, ground, 10, 2);
+  r(C.bin, 2 * BOOTH - 2, ground - 12, 8, 12);
+  r(C.bag, 2 * BOOTH - 2, ground - 8, 8, 3);
+  r(C.binDark, 2 * BOOTH + 4, ground - 12, 2, 12);
+  r(C.bin, 2 * BOOTH - 1, ground - 14, 6, 2);
   r(C.shadow, 0, ground, 3 * BOOTH, 2);
 }
 

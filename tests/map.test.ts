@@ -237,11 +237,11 @@ describe('Celorio map', () => {
     for (const [x, y] of [[83, 272], [83, 275], [82, 251], [83, 258]]) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
   });
 
-  it('the beach bar opens onto the promenade and its tables stand on paving', () => {
+  it('the beach bar serves towards the promenade, to the north, and its tables stand on paving', () => {
     const b = data.buildings.find((o) => o.kind === 'beachbar')!;
     const cells = reachable();
-    for (let x = b.x; x < b.x + 6; x++) expect(cells.has((b.y + 3) * data.width + x), `${x}`).toBe(true);
-    const tables = data.buildings.filter((o) => o.kind === 'table' && o.y > b.y && o.y < b.y + 10);
+    for (let x = b.x; x < b.x + 6; x++) expect(cells.has((b.y - 1) * data.width + x), `${x}`).toBe(true);
+    const tables = data.buildings.filter((o) => o.kind === 'table' && Math.abs(o.y - b.y) < 6 && Math.abs(o.x - b.x) < 9);
     expect(tables).toHaveLength(3);
     for (const t of tables) {
       expect(world.terrain(t.x, t.y)).toBe('Q');
