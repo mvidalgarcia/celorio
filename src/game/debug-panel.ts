@@ -62,9 +62,12 @@ export class DebugPanel {
       go.addEventListener('click', () => fleet.place(player, place.x, place.y, player.travel === 'boat' ? 'foot' : player.travel));
       places.append(go);
     }
-    // The keyboard goes back to the game after touching any control.
-    for (const event of ['click', 'change'])
-      this.panel.addEventListener(event, (e) => (e.target as HTMLElement).blur());
+    // The keyboard goes back to the game after touching any control. A click on a list is the one that opens it, so a
+    // list only lets go once something has been chosen.
+    this.panel.addEventListener('click', (e) => {
+      if (!(e.target instanceof HTMLSelectElement)) (e.target as HTMLElement).blur();
+    });
+    this.panel.addEventListener('change', (e) => (e.target as HTMLElement).blur());
     this.button.addEventListener('click', () => this.button.blur());
   }
 
