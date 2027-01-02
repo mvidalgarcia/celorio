@@ -4,6 +4,7 @@ import { COATS, DOG, drawDog } from '../art/dog.ts';
 import { TILE } from '../art/tiles.ts';
 import type { Direction } from '../core/actor.ts';
 import type { Neighbours } from '../core/neighbours.ts';
+import type { WorldMap } from '../core/map.ts';
 import { say, stayOnScreen } from './bubble.ts';
 import { addUmbrella, holdUmbrella, OVERHEAD } from './umbrella.ts';
 
@@ -24,8 +25,10 @@ function sheet(scene: Phaser.Scene, key: string, { width, height }: { width: num
 export class NeighboursView {
   private readonly shown: { person: Phaser.GameObjects.Image; umbrella?: Phaser.GameObjects.Image; dog?: Phaser.GameObjects.Image; label: HTMLElement }[];
   private readonly neighbours: Neighbours;
+  private readonly world: WorldMap;
 
-  constructor(scene: Phaser.Scene, neighbours: Neighbours) {
+  constructor(scene: Phaser.Scene, neighbours: Neighbours, world: WorldMap) {
+    this.world = world;
     this.neighbours = neighbours;
     CROWD.forEach((look, i) => sheet(scene, `neighbour-${i}`, CHARACTER, (c, x, y, dir, f) => drawCharacter(c, x, y, dir, f, look)));
     COATS.forEach((coat, i) => sheet(scene, `dog-${i}`, DOG, (c, x, y, dir, f) => drawDog(c, x, y, dir, f, coat)));
@@ -52,7 +55,8 @@ export class NeighboursView {
       const { person, umbrella, dog, label } = this.shown[i];
       const [x, y] = [Math.round(p.x * TILE), Math.round(p.y * TILE)];
       const margin = 3 * TILE;
-      const near = x > view.x - margin && x < view.x + view.width + margin && y > view.y - margin && y < view.y + view.height + margin;
+      // Whoever was crossing the beach when the tide came in is not seen walking on the water
+      const near = !this.world.allows(Math.round(p.x), Math.round(p.y), 'boat') && x > view.x - margin && x < view.x + view.width + margin && y > view.y - margin && y < view.y + view.height + margin;
       person.setVisible(near);
       dog?.setVisible(near);
       umbrella?.setVisible(near && raining);

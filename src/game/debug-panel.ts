@@ -68,12 +68,12 @@ export class DebugPanel {
     this.button.addEventListener('click', () => this.button.blur());
   }
 
-  update(view: View) {
+  update(view: View, tide: string) {
     if (this.showCells) this.drawCells(view);
     if (this.panel.hidden) return;
     for (const input of this.travels) input.checked = input.value === this.player.travel;
     const { tile, terrain, real } = this.position();
-    const text = `Tile ${tile} · terreno «${terrain}»\n≈ ${real}\n${Math.round(this.scene.game.loop.actualFps)} fps`;
+    const text = `Tile ${tile} · terreno «${terrain}»\n≈ ${real}\n${tide}\n${Math.round(this.scene.game.loop.actualFps)} fps`;
     if (this.info.textContent !== text) this.info.textContent = text;
   }
 

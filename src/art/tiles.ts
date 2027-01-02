@@ -157,8 +157,13 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       break;
     case Terrain.Boulder: {
       const wet = SIDES.some(([dx, dy]) => is(dx, dy, Terrain.WetSand));
-      rect(c, base(wet ? Terrain.WetSand : Terrain.Sand), px, py, TILE, TILE);
-      speckles(c, wet ? '#c4a070' : '#dcc484', x, y, px, py, 3);
+      if (SIDES.some(([dx, dy]) => is(dx, dy, Terrain.Sea))) {
+        rect(c, base(Terrain.Sea), px, py, TILE, TILE);
+        water(c, x, y, px, py, frame);
+      } else {
+        rect(c, base(wet ? Terrain.WetSand : Terrain.Sand), px, py, TILE, TILE);
+        speckles(c, wet ? '#c4a070' : '#dcc484', x, y, px, py, 3);
+      }
       const s = Math.floor(hash(x, y, 50) * 3); // each rock slightly different
       rect(c, 'rgba(60,48,40,.3)', px + 1, py + 12, 15, 3);
       rect(c, '#5c5658', px + 1, py + 4 + s, 14, 10 - s);

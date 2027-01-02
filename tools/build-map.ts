@@ -1130,7 +1130,7 @@ for (const from of exits)
   }
 
 /** Preference for walking there: the lower, the better. */
-const EFFORT: Record<string, number> = { [Terrain.Square]: 1, [Terrain.Paved]: 1, [Terrain.Pavement]: 1, [Terrain.Path]: 1, [Terrain.Concrete]: 1, [Terrain.Steps]: 1.5, [Terrain.SideSteps]: 1.5, [Terrain.Sand]: 2, [Terrain.WetSand]: 2 };
+const EFFORT: Record<string, number> = { [Terrain.Square]: 1, [Terrain.Paved]: 1, [Terrain.Pavement]: 1, [Terrain.Path]: 1, [Terrain.Concrete]: 1, [Terrain.Steps]: 1.5, [Terrain.SideSteps]: 1.5, [Terrain.Sand]: 2, [Terrain.WetSand]: 8 };
 function walked(from: Pt, to: Pt): Pt[] {
   const near = (x: number, y: number, t: string) => SIDES.some(([dx, dy]) => grid[y + dy]?.[x + dx] !== t);
   /** Along the edge of the road, not in the middle. */

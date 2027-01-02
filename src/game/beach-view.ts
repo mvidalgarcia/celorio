@@ -8,7 +8,10 @@ export class BeachView {
   private readonly towels: Phaser.GameObjects.Image[];
   private readonly bathers: { image: Phaser.GameObjects.Image; x: number; y: number }[];
 
+  private readonly world: WorldMap;
+
   constructor(scene: Phaser.Scene, world: WorldMap) {
+    this.world = world;
     const spots = scene.textures.createCanvas('beach-spots', SPOT.width * SPOTS, SPOT.height)!;
     for (let i = 0; i < SPOTS; i++) {
       drawSpot(spots.context, i * SPOT.width, 0, i);
@@ -26,6 +29,14 @@ export class BeachView {
       scene.add.image(x * TILE, (y + 3) * TILE - SPOT.height, 'beach-spots', i % SPOTS).setOrigin(0).setDepth(1 + y + 0.9),
     );
     this.bathers = world.data.bathers.map(({ x, y }, i) => ({ image: scene.add.image(x * TILE, 0, 'beach-bathers', i % BATHERS).setOrigin(0).setDepth(1 + y), x, y }));
+  }
+
+  /** The bathers follow the edge of the water. */
+  tideChanged() {
+    this.world.data.bathers.forEach(({ x, y }, i) => {
+      Object.assign(this.bathers[i], this.world.drift(x, y, true, 2));
+      this.bathers[i].image.setDepth(1 + this.bathers[i].y);
+    });
   }
 
   /** `empty`: everybody goes home when it rains, and at night. */

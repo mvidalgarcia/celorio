@@ -2,6 +2,7 @@
 import type { Herd } from './herds.ts';
 import type { Interior } from './interiors.ts';
 import type { Vehicle } from './fleet.ts';
+import { Shore } from './shore.ts';
 
 export const Terrain = {
   Sea: '~',
@@ -178,6 +179,8 @@ export class WorldMap {
   /** Gates that open to whoever wants to go through: their row, and the tiles in front of each side. */
   readonly gates: { y: number; west: number; east: number }[];
   private readonly buildingAtCell: Int16Array;
+  /** The beach under the tide. Until it rises for the first time, the sea is at its lowest. */
+  private shore: Shore | null = null;
 
   constructor(data: MapData) {
     this.data = data;
@@ -205,11 +208,23 @@ export class WorldMap {
     return y < this.data.outdoors ? undefined : this.data.interiors.find((r) => x >= r.x && y >= r.y && x < r.x + r.wide && y < r.y + r.high);
   }
 
-  /** Terrain of a cell; outside the map, the edge repeats. */
+  /** Brings the tide to that level, from 0 to 1. Returns the tiles that have changed. */
+  rise(level: number): { x: number; y: number }[] {
+    if (!this.shore && level <= 0) return [];
+    return (this.shore ??= new Shore(this.data)).rise(level);
+  }
+
+  /** Where something left there is with this tide: on the sand, pushed up by the sea; in the water, near its edge. */
+  drift(x: number, y: number, floats: boolean, away = 1): { x: number; y: number } {
+    if (!this.shore) return { x, y };
+    return floats ? this.shore.afloat(x, y, away) : this.shore.ashore(x, y);
+  }
+
+  /** Terrain of a cell, with the tide as it is; outside the map, the edge repeats. */
   terrain(x: number, y: number): Terrain {
     const cx = Math.min(Math.max(x, 0), this.data.width - 1);
     const cy = Math.min(Math.max(y, 0), this.data.height - 1);
-    return this.data.terrain[cy][cx] as Terrain;
+    return this.shore?.flooded[cy * this.data.width + cx] ? Terrain.Sea : (this.data.terrain[cy][cx] as Terrain);
   }
 
   /** Tiles of the same terrain connected to this one, itself first. */

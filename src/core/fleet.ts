@@ -26,8 +26,16 @@ export class Fleet {
     this.vehicles = world.vehicles();
   }
 
+  /** Those nobody is using, where the tide has left them. */
   get parked(): Vehicle[] {
-    return this.vehicles.filter((v) => !v.by);
+    return this.vehicles.filter((v) => !v.by).map((v) => {
+      const at = this.world.drift(v.x, v.y, v.kind === 'boat');
+      return at.x === v.x && at.y === v.y ? v : { ...v, ...at };
+    });
+  }
+
+  private take(id: number) {
+    this.vehicles.find((v) => v.id === id)!.by = this.me;
   }
 
   get riding(): Vehicle | null {
@@ -64,7 +72,7 @@ export class Fleet {
     return {
       label: TAKE[near.kind],
       run: () => {
-        near.by = this.me;
+        this.take(near.id);
         actor.hop(near.x, near.y, near.kind);
       },
     };
@@ -110,7 +118,7 @@ export class Fleet {
       this.drop(actor);
       if (travel !== 'foot') {
         const free = this.parked.find((v) => v.kind === travel);
-        if (free) free.by = this.me;
+        if (free) this.take(free.id);
         else travel = 'foot'; // everyone else has them
       }
     }

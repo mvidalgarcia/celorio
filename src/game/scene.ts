@@ -32,6 +32,7 @@ import { InteriorView } from './interior-view.ts';
 import { Net } from './net.ts';
 import { Others } from './others.ts';
 import { StartScreen } from './start-screen.ts';
+import { Tide } from './tide.ts';
 import { SurfHint } from './surf-hint.ts';
 import { TallTreesView } from './tall-trees-view.ts';
 import { TrafficView } from './traffic-view.ts';
@@ -62,6 +63,7 @@ export class WorldScene extends Phaser.Scene {
   private night!: NightView;
   private weather!: WeatherView;
   private sounds!: Sounds;
+  private tide!: Tide;
   private readonly swell = new Swell();
   private readonly surfHint = new SurfHint();
   private waves!: WavesView;
@@ -92,6 +94,10 @@ export class WorldScene extends Phaser.Scene {
     this.interior = new InteriorView(this, world);
     this.gates = new GateView(this, world);
     this.beach = new BeachView(this, world);
+    this.tide = new Tide((level) => {
+      this.ground.redraw(world.rise(level));
+      this.beach.tideChanged();
+    });
     this.fumes = new FumesView(this, world);
     this.gulls = new GullsView(this, world);
     this.herds = new Herds(world);
@@ -109,7 +115,7 @@ export class WorldScene extends Phaser.Scene {
     this.weather = new WeatherView(this, world);
     this.sounds = new Sounds(world);
     this.neighbours = new Neighbours(world, NEIGHBOURS);
-    this.neighboursView = new NeighboursView(this, this.neighbours);
+    this.neighboursView = new NeighboursView(this, this.neighbours, world);
     this.player.obstacle = (x, y) => this.traffic.covers(x, y) || this.herds.covers(x, y);
     const fleet = new Fleet(world);
     this.fleet = fleet;
@@ -150,6 +156,8 @@ export class WorldScene extends Phaser.Scene {
     const players = [this.player, ...this.others.actors];
     const crossing = this.neighbours.people.filter((p) => p.crossing);
     this.traffic.update(now, seconds, [...players, ...crossing].map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })));
+    this.tide.update(now, time);
+    this.neighbours.rising = this.tide.rising;
     this.herds.update(now);
     this.sky.update(now, seconds);
     const raining = this.sky.rain > 0.05;
@@ -181,7 +189,7 @@ export class WorldScene extends Phaser.Scene {
     this.weather.update(this.sky, now, time, seconds, view);
     this.sounds.drive(this.traffic.cars, this.player);
     this.sounds.update(this.sky, now, time, this.player, this.cows);
-    this.debugPanel.update(view);
+    this.debugPanel.update(view, this.tide.text);
     this.others.placeNames(view, this.cameras.main.zoom);
     this.chat.update(view, this.cameras.main.zoom, this.playerView.center, !this.debugMap.isOpen, this.playerView.covered);
   }

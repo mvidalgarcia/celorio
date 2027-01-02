@@ -7,6 +7,7 @@ import {
 } from '../src/core/protocol.ts';
 import { Room } from '../src/core/room.ts';
 import { readWeather, WEATHER_URL } from '../src/core/weather.ts';
+import { tideLevel } from '../src/core/tide.ts';
 import mapData from '../src/map.json';
 
 interface Env {
@@ -91,6 +92,8 @@ export class RoomServer extends DurableObject<Env> {
     const message = typeof data === 'string' ? parseClientMessage(data) : null;
     if (!message) return;
     const seat = this.seat(socket);
+    // So that whatever is left on the shore ends up where its player sees it
+    world.rise(tideLevel(Date.now()));
 
     if (message.t === 'hello') {
       if (seat) return;

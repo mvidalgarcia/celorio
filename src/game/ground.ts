@@ -37,10 +37,28 @@ export class Ground {
     for (const [key, chunk] of this.chunks) {
       const [x, y] = key.split(',').map(Number);
       if (x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1) continue;
-      chunk.images.forEach((i) => i.destroy());
-      chunk.keys.forEach((k) => this.scene.textures.remove(k));
-      this.chunks.delete(key);
+      this.remove(key, chunk);
     }
+  }
+
+  /** Draws again the chunks those tiles are in, and the ones they touch. */
+  redraw(tiles: { x: number; y: number }[]) {
+    const stale = new Set<string>();
+    for (const { x, y } of tiles)
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) stale.add(`${Math.floor((x + dx) / CELLS)},${Math.floor((y + dy) / CELLS)}`);
+    for (const key of stale) {
+      const chunk = this.chunks.get(key);
+      if (!chunk) continue;
+      this.remove(key, chunk);
+      const [cx, cy] = key.split(',').map(Number);
+      this.create(cx, cy);
+    }
+  }
+
+  private remove(key: string, chunk: Chunk) {
+    chunk.images.forEach((i) => i.destroy());
+    chunk.keys.forEach((k) => this.scene.textures.remove(k));
+    this.chunks.delete(key);
   }
 
   private create(cx: number, cy: number) {

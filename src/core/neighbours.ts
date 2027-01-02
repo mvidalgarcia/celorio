@@ -35,13 +35,16 @@ const RAINING = [
   'Va por ahí un orbayu finu que cala.', '¡Meca, qué manera de llover!', '¿Y el paragües, ho?', 'Esto nun ye llover, ye orbayar.', '¡Vas quedar pingando, ne!',
   'Por eso ta tan verde, home.', 'Con esta agua, a la sidrería.', 'Escampa, ho, que tengo la ropa tendida.',
 ];
+/** By the sea, with the tide coming in and going out. */
+const RISING = ['La marea ta subiendo, recueye la toalla.', '¡Ojo, que sube la mar!', 'Con pleamar queda poca playa.'];
+const FALLING = ['La marea ta bajando.', 'Con marea baja saco yo unes llámpares…', 'Cuando baja la mar, ¡vaya playona!'];
 const MORNING = ['¡Bonos díes!', '¿Ya desayunaste, ho?', 'Voy por el pan, que luego nun queda.', 'Madrugaste, ¿eh?'];
 const AFTERNOON = ['¡Bones tardes!', 'Vengo de echar la siestina.', '¿Merendaste ya?', 'Ya pasó la hora del vermú, pero sidra siempre hay.'];
 const NIGHT = ['¡Bones nueches!', '¿A estes hores por ahí?', 'Voy pa la cama, que mañana hay que madrugar.', 'Mira qué guapa ta la lluna.'];
 const WITH_DOG = ['Tranquilu, que’l perru nun fai nada.', 'El perrín quier xugar.', 'Ye más bon que’l pan, acaríñalu.', 'Sácame él a mí de paseo.'];
 /** What they say near some places. */
 const NEAR: Record<string, string[]> = {
-  beach: ['Hoy hay buena ola, ¿eh?', '¿Bajas a la playa?', 'La marea está subiendo.', 'El agua está fresquina.', '¿Ta fría? ¡Qué va, ho, métete!', 'Echa crema, que tas como un cámbaru.', 'Con marea baja saco yo unes llámpares…'],
+  beach: ['Hoy hay buena ola, ¿eh?', '¿Bajas a la playa?', 'El agua está fresquina.', '¿Ta fría? ¡Qué va, ho, métete!', 'Echa crema, que tas como un cámbaru.'],
   church: ['Por San Juan se planta aquí la hoguera.', 'Entra a la iglesia, que ta abierta.', 'Aquí había monjes, va pa mil años.', 'Mira pa la bóveda cuando entres.'],
   port: ['Vengo de ver los barcos del puerto.', 'Hoy la mar ta picada.', 'Antes salíen de aquí munches llanches.', '¿Picaron, ho? Yo, nin un.'],
   bar: ['¿Echamos un culín?', 'Pon ahí una de sidra, ¡y escánciala bien!', 'Unos calamarinos y p’alante.', 'Esta ronda ye mía, home.'],
@@ -58,8 +61,9 @@ const AROUND = 32;
 const MEMORY = 20;
 
 /** What someone could say there, at that hour. What belongs to the place or the hour comes up as often as the rest. */
-export function phrases(near: string[], hour: number, dog: boolean, raining = false): string[] {
-  const special = [...near.flatMap((n) => NEAR[n] ?? []), ...(hour < 6 || hour >= 21 ? NIGHT : hour < 13 ? MORNING : AFTERNOON), ...(dog ? WITH_DOG : []), ...(raining ? RAINING : [])];
+export function phrases(near: string[], hour: number, dog: boolean, raining = false, rising?: boolean): string[] {
+  const tide = near.includes('beach') && rising !== undefined ? (rising ? RISING : FALLING) : [];
+  const special = [...tide, ...near.flatMap((n) => NEAR[n] ?? []), ...(hour < 6 || hour >= 21 ? NIGHT : hour < 13 ? MORNING : AFTERNOON), ...(dog ? WITH_DOG : []), ...(raining ? RAINING : [])];
   return [...ANYWHERE, ...(raining ? [] : DRY), ...special, ...special];
 }
 
@@ -85,6 +89,8 @@ export class Neighbours {
   readonly people: Neighbour[];
   /** They talk about it. */
   raining = false;
+  /** Is the tide coming in? */
+  rising: boolean | undefined;
   private readonly routes: Route[];
   private readonly state: { late: number; stopped: number; greeted: number }[];
   private readonly world: WorldMap;
@@ -135,7 +141,7 @@ export class Neighbours {
         state.greeted = ms / 1000;
         const near = this.world.data.places.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < AROUND);
         const kinds = KIND.filter(([name]) => near.some((q) => name.test(q.name))).map(([, kind]) => kind);
-        const list = phrases(kinds, new Date(ms).getHours(), !!p.dog, this.raining).filter((text) => !this.said.includes(text));
+        const list = phrases(kinds, new Date(ms).getHours(), !!p.dog, this.raining, this.rising).filter((text) => !this.said.includes(text));
         const text = list[Math.floor(hash(i, Math.floor(ms / 1000)) * list.length)];
         this.said = [...this.said, text].slice(-MEMORY);
         hello(p.id, text);

@@ -80,6 +80,12 @@ The light follows the real sun (`src/core/daylight.ts`), and the clouds, rain, s
 Celorio at that moment. The server asks Open-Meteo at most once every ten minutes and passes it on at `/api/weather`, so
 players never contact it. Without a server the sky is clear; the debug panel lets you try out any weather and light.
 
+### Tide
+
+The sea covers and uncovers the beaches with the real tide of Celorio (`src/core/tide.ts`), worked out from the clock with
+the cycles of the moon and the sun. They were fitted to a year of sea levels from Open-Meteo, and high and low water come
+within minutes of the official tables. It is a game: do not rely on it to go out to sea.
+
 ### Sound
 
 The sea, the rain, the wind, the gulls, the cowbells, the cars and their horns and the church bells are synthesised in the browser (`src/game/sounds.ts`), with no
