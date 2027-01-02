@@ -1,4 +1,5 @@
-import type { Actor } from './actor.ts';
+import type { Actor, Direction } from './actor.ts';
+import type { Interior } from './interiors.ts';
 import type { VehicleKind, WorldMap } from './map.ts';
 
 /** `by`: who is using it; null when parked at (x, y). */
@@ -49,6 +50,10 @@ export class Fleet {
       if (!shore) return { label: 'Tirarse al agua', run: () => this.leave(actor, actor.x, actor.y) };
       return { label: 'Bajar a tierra', run: () => this.leave(actor, shore.x, shore.y) };
     }
+    const room = this.world.interiorAt(actor.x, actor.y);
+    if (room) return actor.x === room.inside.x && actor.y === room.inside.y ? { label: 'Salir', run: () => this.cross(actor, room) } : null;
+    const door = this.world.data.interiors.find((r) => r.outside.x === actor.x && r.outside.y === actor.y);
+    if (door) return { label: door.enter, run: () => this.cross(actor, door) };
     const near = this.parked
       .map((v) => ({ v, away: Math.max(Math.abs(v.x - actor.x), Math.abs(v.y - actor.y)) }))
       .filter(({ v, away }) => away <= REACH[v.kind])
@@ -61,6 +66,24 @@ export class Fleet {
         actor.hop(near.x, near.y, near.kind);
       },
     };
+  }
+
+  /** In or out of a building, by its door. */
+  private cross(actor: Actor, room: Interior) {
+    const out = this.world.interiorAt(actor.x, actor.y) === room;
+    const to = out ? room.outside : room.inside;
+    actor.facing = out ? 'down' : 'up';
+    actor.teleport(to.x, to.y, 'foot');
+  }
+
+  /** Walking into a door also goes through it. */
+  push(actor: Actor, want: Direction | null): void {
+    if (actor.travel !== 'foot' || actor.moving || !want) return;
+    const inside = this.world.interiorAt(actor.x, actor.y);
+    if (inside ? want === 'down' && actor.x === inside.inside.x && actor.y === inside.inside.y : want === 'up') {
+      const room = inside ?? this.world.data.interiors.find((r) => r.outside.x === actor.x && r.outside.y === actor.y);
+      if (room) this.cross(actor, room);
+    }
   }
 
   /** Parks whatever it is using and continues on foot at the given tile. */

@@ -17,6 +17,7 @@ around without zigzagging.
 - Come across real places: the church and its hoguera, La Rotonda kiosk, El Tábanu, the Palombina beach bar, the Peñamesada supermarket, the sports court, the Chiki Bar, a house in ruins, the old tower on the beach…
 - Go down the road to the port, with its slipway and its boats.
 - Meet the neighbours out for a walk, some with their dog: they stop and say hello.
+- Go into the church: walk up to its door. Inside are the painted vault, the altarpieces and the pulpit.
 - Mind the traffic: cars cross the village, stop if you stand in front of them, and lose their patience.
 - Go for a swim: walk into the sea from the sand. In a boat, far from land, you can jump in.
 - Ride a bike or row a boat. When you are next to one, a button appears to take it or leave it.

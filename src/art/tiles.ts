@@ -4,6 +4,7 @@ import { drawRedHouse, drawYellowHouse } from './beachhouses.ts';
 import { drawCancelas } from './cancelas.ts';
 import { drawChalet } from './chalet.ts';
 import { roadMarkings } from './road.ts';
+import { DARK, drawChurchInside } from './churchinside.ts';
 import { drawDiningRoom, drawSlats } from './diningroom.ts';
 import { drawParkedCar } from './cars.ts';
 import { drawTerraced } from './terraced.ts';
@@ -46,7 +47,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, 0: 8, _: 8,
 };
 
 function base(t: Terrain): string {
@@ -584,8 +585,24 @@ function plainBuilding(c: Ctx, w: WorldMap, index: number, x: number, y: number,
 
 // ---------- Whole cell ----------
 
+let church: HTMLCanvasElement | undefined;
+/** The inside of a building is drawn whole only once, and then each of its cells is copied. */
+function indoors(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {
+  rect(c, DARK, px, py, TILE, TILE);
+  const room = w.interiorAt(x, y);
+  if (!room) return;
+  if (!church) {
+    church = document.createElement('canvas');
+    church.width = room.wide * TILE;
+    church.height = room.high * TILE;
+    drawChurchInside(church.getContext('2d')!);
+  }
+  c.drawImage(church, (x - room.x) * TILE, (y - room.y) * TILE, TILE, TILE, px, py, TILE, TILE);
+}
+
 export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number, frame: number) {
   const t = w.terrain(x, y);
+  if (t === Terrain.Floor || t === Terrain.Dark) return indoors(c, w, x, y, px, py);
   ground(c, w, t, x, y, px, py, frame);
   const round = curbAt(w, x, y);
   if (round) curb(c, w, round, x, y, px, py);

@@ -1,6 +1,7 @@
 /** Turns data/osm.json into the game's tile grid (src/map.json). */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { hash } from '../src/core/route.ts';
+import { type Interior, isFloor, PLANS } from '../src/core/interiors.ts';
 import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Drive, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
@@ -1136,10 +1137,30 @@ const bathing = [...shallow.values()].map(([x, y]): Pt => [x, y - 2]).filter(([x
 const bathers = scatter(bathing, config.beach.bathers, 4, (x, y) =>
   around(2, -1, (dx, dy) => grid[y + dy]?.[x + dx] === Terrain.Sea && !occupied.has(`${x + dx},${y + dy}`)) && !vehicles.some((v) => Math.hypot(v.x - x, v.y - y) < 4));
 
+// ---------- Insides of buildings ----------
+
+/** Rows and columns of darkness around each one, so that nothing else is seen from it. */
+const MARGIN = 14;
+const church = buildings.find((b) => b.kind === 'church')!;
+const interiors: Interior[] = [];
+{
+  const plan = PLANS.church;
+  const wide = plan[0].length;
+  const [x, y] = [Math.floor((width - wide) / 2), height + MARGIN];
+  const door = doorOf(church);
+  interiors.push({
+    kind: 'church', name: 'Iglesia de San Salvador', enter: 'Entrar en la iglesia', x, y, wide, high: plan.length,
+    inside: { x: x + plan.at(-1)!.indexOf('x'), y: y + plan.length - 1 }, outside: { x: door.x, y: door.y + 1 },
+  });
+  const dark = (n: number) => Terrain.Dark.repeat(n);
+  const below = [...Array<string>(MARGIN).fill(dark(width)), ...plan.map((row) => dark(x) + [...row].map((c) => (isFloor(c) ? Terrain.Floor : Terrain.Dark)).join('') + dark(width - x - wide)), ...Array<string>(MARGIN).fill(dark(width))];
+  grid.push(...below.map((row) => [...row]));
+}
+
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"sunbathers":${list(sunbathers)},\n"bathers":${list(bathers)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
+  `${JSON.stringify({ ...head, height: grid.length, outdoors: height }).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"interiors":${list(interiors)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"sunbathers":${list(sunbathers)},\n"bathers":${list(bathers)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);

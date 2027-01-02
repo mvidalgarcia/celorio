@@ -1,4 +1,5 @@
 /** Map format and queries on it. No dependency on the engine or the browser. */
+import type { Interior } from './interiors.ts';
 import type { Vehicle } from './fleet.ts';
 
 export const Terrain = {
@@ -46,6 +47,10 @@ export const Terrain = {
   Concrete: 'q',
   /** Slipway, down into the water. */
   Slip: 'p',
+  /** Floor inside a building. */
+  Floor: '0',
+  /** Inside a building, whatever is not floor, and the darkness around it. */
+  Dark: '_',
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
@@ -113,6 +118,9 @@ export type MapData = {
   spawn: { x: number; y: number };
   terrain: string[];
   buildings: Building[];
+  /** Rows of the village; those below are the insides of buildings. */
+  outdoors: number;
+  interiors: Interior[];
   islands: Island[];
   courts: Court[];
   crossings: Crossing[];
@@ -147,7 +155,7 @@ const STREETS = new Set<string>([
 
 export const isStreet = (t: string) => STREETS.has(t);
 export const isSand = (t: string) => t === Terrain.Sand || t === Terrain.WetSand;
-export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t) || t === Terrain.Pitch || t === Terrain.Rubber;
+export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t) || t === Terrain.Pitch || t === Terrain.Rubber || t === Terrain.Floor;
 
 /** Cell of the front door, on the south-facing façade. */
 export function doorOf(b: Building): { x: number; y: number } {
@@ -180,6 +188,11 @@ export class WorldMap {
 
   inside(x: number, y: number): boolean {
     return x >= 0 && y >= 0 && x < this.data.width && y < this.data.height;
+  }
+
+  /** The inside of a building that tile belongs to. */
+  interiorAt(x: number, y: number): Interior | undefined {
+    return y < this.data.outdoors ? undefined : this.data.interiors.find((r) => x >= r.x && y >= r.y && x < r.x + r.wide && y < r.y + r.high);
   }
 
   /** Terrain of a cell; outside the map, the edge repeats. */

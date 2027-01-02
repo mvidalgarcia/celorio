@@ -22,7 +22,7 @@ export class DebugMap {
     this.world = world;
     this.player = player;
     this.fleet = fleet;
-    this.sheet.style.setProperty('--ratio', String(world.data.width / world.data.height));
+    this.sheet.style.setProperty('--ratio', String(world.data.width / world.data.outdoors));
 
     this.close.addEventListener('click', () => this.toggle());
     window.addEventListener('keydown', (e) => {
@@ -31,7 +31,7 @@ export class DebugMap {
     });
     this.sheet.addEventListener('click', (e) => {
       const box = this.sheet.getBoundingClientRect();
-      const { width, height } = this.world.data;
+      const { width, outdoors: height } = this.world.data;
       const x = Math.floor(((e.clientX - box.left) / box.width) * width);
       const y = Math.floor(((e.clientY - box.top) / box.height) * height);
       const { travel } = this.player;
@@ -47,7 +47,7 @@ export class DebugMap {
   toggle() {
     this.panel.hidden = !this.panel.hidden;
     if (!this.isOpen) return;
-    const { width, height } = this.world.data;
+    const { width, outdoors: height } = this.world.data;
     this.marker.style.left = `${((this.player.x + 0.5) / width) * 100}%`;
     this.marker.style.top = `${((this.player.y + 0.5) / height) * 100}%`;
     if (!this.drawn) void this.draw();
@@ -56,7 +56,7 @@ export class DebugMap {
   /** Drawn only once, in reduced blocks: at full size it would not fit in a phone's memory. */
   private async draw() {
     this.drawn = true;
-    const { width, height } = this.world.data;
+    const { width, outdoors: height } = this.world.data;
     const canvas = document.createElement('canvas');
     canvas.width = width * PIXELS_PER_TILE;
     canvas.height = height * PIXELS_PER_TILE;

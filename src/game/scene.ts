@@ -20,6 +20,7 @@ import { GullsView } from './gulls-view.ts';
 import { HogueraView } from './hoguera-view.ts';
 import type { Input } from './input.ts';
 import { NeighboursView } from './neighbours-view.ts';
+import { InteriorView } from './interior-view.ts';
 import { Net } from './net.ts';
 import { Others } from './others.ts';
 import { StartScreen } from './start-screen.ts';
@@ -39,6 +40,8 @@ export class WorldScene extends Phaser.Scene {
   private readonly controls: Input;
   private ground!: Ground;
   private beach!: BeachView;
+  private interior!: InteriorView;
+  private fleet!: Fleet;
   private fumes!: FumesView;
   private gulls!: GullsView;
   private hoguera!: HogueraView;
@@ -70,6 +73,7 @@ export class WorldScene extends Phaser.Scene {
     const { spawn } = data;
     this.ground = new Ground(this, world);
     this.waves = new WavesView(this, world, this.swell);
+    this.interior = new InteriorView(this, world);
     this.beach = new BeachView(this, world);
     this.fumes = new FumesView(this, world);
     this.gulls = new GullsView(this, world);
@@ -83,6 +87,7 @@ export class WorldScene extends Phaser.Scene {
     this.neighboursView = new NeighboursView(this, this.neighbours);
     this.player.obstacle = (x, y) => this.traffic.covers(x, y);
     const fleet = new Fleet(world);
+    this.fleet = fleet;
     this.fleetView = new FleetView(this, fleet);
     this.action = new ActionButton(fleet, this.player);
     this.net = new Net(this.player, fleet);
@@ -120,10 +125,12 @@ export class WorldScene extends Phaser.Scene {
     const crossing = this.neighbours.people.filter((p) => p.crossing);
     this.traffic.update(now, seconds, [...players, ...crossing].map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })));
     this.neighbours.update(now, seconds, players, (x, y) => this.traffic.covers(x, y), (id, text) => this.neighboursView.say(id, text));
+    this.fleet.push(this.player, direction);
     this.net.track(direction);
     this.player.update(seconds, direction);
     this.others.update(seconds);
     this.surfHint.update(this.player);
+    this.interior.update(this.player);
     this.playerView.update();
     this.fleetView.update();
     this.action.update(!this.debugMap.isOpen);
@@ -157,9 +164,17 @@ export class WorldScene extends Phaser.Scene {
     const center = (player: number, visible: number, total: number) =>
       visible >= total ? (total - visible) / 2 : Math.min(Math.max(player - visible / 2, 0), total - visible);
     const player = this.playerView.center;
+    const room = data.interiors.find((r) => player.x >= r.x * TILE && player.x < (r.x + r.wide) * TILE && player.y >= r.y * TILE && player.y < (r.y + r.high) * TILE);
+    if (room)
+      return {
+        x: room.x * TILE + center(player.x - room.x * TILE, width, room.wide * TILE),
+        y: room.y * TILE + center(player.y - room.y * TILE, height, room.high * TILE),
+        width,
+        height,
+      };
     return {
       x: center(player.x, width, data.width * TILE),
-      y: center(player.y, height, data.height * TILE),
+      y: center(player.y, height, data.outdoors * TILE),
       width,
       height,
     };
