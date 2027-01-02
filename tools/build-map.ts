@@ -985,9 +985,11 @@ for (const { side, ...at } of config.stoneWalls) {
 }
 
 // Walls along other streets. They only stand on open ground, so paths, steps and doors stay as ways in.
-for (const { x, y, long, down, street, wall, pavement } of config.kerbs) {
+for (const { x, y, long, down, street, wall, pavement, replaces } of config.kerbs) {
   const at = (i: number, out: number): Pt => (down ? [x + out * street, y + i] : [x + i, y + out * street]);
-  const free = ([u, v]: Pt) => natural.has(grid[v]?.[u]) && !occupied.has(`${u},${v}`);
+  const way = ([u, v]: Pt) => grid[v]?.[u] === Terrain.Paved || grid[v]?.[u] === Terrain.Path;
+  // `replaces` takes the place of a pavement that is not there, and stays open where a way arrives
+  const free = ([u, v]: Pt) => (natural.has(grid[v]?.[u]) || (replaces && grid[v]?.[u] === Terrain.Pavement && !way([u - (down ? street : 0), v - (down ? 0 : street)]))) && !occupied.has(`${u},${v}`);
   // Open in front of whatever stands right behind
   const front = (i: number) => wall !== undefined && wall !== 'HedgeWall' && [1, 2, 3, 4].some((far) => (occupied.get(`${at(i, -far)}`) ?? 0) > 0);
   const stands = Array.from({ length: long }, (_, i) => free(at(i, wall ? 0 : 1)) && !front(i));
@@ -1000,6 +1002,17 @@ for (const { x, y, long, down, street, wall, pavement } of config.kerbs) {
     const [u, v] = at(i, 0);
     // And a way through now and then
     grid[v][u] = front(i) ? Terrain.Pavement : i % 11 === 7 ? Terrain.Paved : Terrain[wall];
+  }
+}
+
+for (const { from, to, x, wide, west, east } of config.laneWalls) {
+  for (let y = from; y < to; y++) {
+    const road = Array.from({ length: wide }, (_, i) => x + i).filter((u) => grid[y][u] === Terrain.Asphalt);
+    if (road.length === 0 || y % 11 === 7) continue;
+    // Two tiles a row, so that the wall holds together going down the diagonal
+    for (const [u, out, wall] of [[road[0] - 1, -1, west], [road[road.length - 1] + 1, 1, east]] as const) {
+      for (const at of [u, u + out]) if (natural.has(grid[y][at]) && !occupied.has(`${at},${y}`)) grid[y][at] = Terrain[wall];
+    }
   }
 }
 

@@ -643,7 +643,20 @@ export const config = {
     { x: 123, y: 369, long: 40, street: 1, wall: 'HedgeWall' }, // Llagu de Mesto, east stretch (real)
     { x: 167, y: 500, long: 30, down: true, street: 1 }, // Isla de Cuba: pavement and open lawn (real)
     { x: 118, y: 533, long: 28, street: -1, wall: 'Wall', pavement: false }, // south of Güengüeyu: the garden wall on the road (real)
-  ] as { x: number; y: number; long: number; down?: boolean; street: 1 | -1; wall?: 'HedgeWall' | 'Wall'; pavement?: false }[],
+    // Road to the beach, both stretches: on the west a wall with a hedge right on the road, no pavement (Street View)
+    { x: 76, y: 308, long: 26, down: true, street: 1, wall: 'HedgeWall', pavement: false, replaces: true },
+    { x: 76, y: 339, long: 24, down: true, street: 1, wall: 'HedgeWall', pavement: false, replaces: true },
+    // and on the east, behind the pavement, a stone wall with a hedge
+    { x: 82, y: 339, long: 24, down: true, street: -1, wall: 'HedgeWall', pavement: false },
+    // Road to Barro: pavement and stone wall on the south-west side (Street View and aerial photo)
+    { x: 46, y: 320, long: 11, street: -1, wall: 'Wall' },
+    { x: 56, y: 319, long: 16, down: true, street: 1, wall: 'Wall' },
+    { x: 58, y: 340, long: 17, street: -1, wall: 'Wall' },
+  ] as { x: number; y: number; long: number; down?: boolean; street: 1 | -1; wall?: 'HedgeWall' | 'Wall' | 'StoneWall'; pavement?: false; replaces?: true }[],
+  /** Lanes that cross the grid, walled on both sides: every row from `from` to `to`, next to the road found near `x`. */
+  laneWalls: [ // Corrazones: old stone wall on the west, wall and tall hedge on the east (Street View)
+    { from: 476, to: 496, x: 272, wide: 25, west: 'Wall', east: 'Hedge' },
+  ] as { from: number; to: number; x: number; wide: number; west: 'Wall'; east: 'Hedge' }[],
   /** Rocks where seagulls live: they stand on the nearest one and fly around it. */
   gulls: [{ lat: 43.43243, lon: -4.80726 }], // the islet off Palombina
   /** Bikes and surfboards are left on the nearest walkable tile; boats, on the nearest shore. Players know them by their position in this list. */
