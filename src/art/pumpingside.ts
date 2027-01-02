@@ -1,4 +1,4 @@
-/** The other front of the sewage pumping station, beside the one with the door: stone slabs, a round red grille and the green bins. */
+/** The side of the sewage pumping station with the round red grille and the green bins, turned so that it runs back from the front. */
 import type { Building } from '../core/map.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -13,10 +13,35 @@ const C = {
 
 const eavesOf = (tile: number) => 2 * tile + 4;
 /** Centre of the round grille, from the top-left corner. */
-export const grilleOf = (tile: number) => ({ x: 64, y: eavesOf(tile) + 26 });
+export const grilleOf = (tile: number) => {
+  const x = Math.round((GRILLE_X * SIDE.width) / FLAT.width);
+  return { x, y: eavesOf(tile) + 21 + Math.round((SIDE.rise * x) / SIDE.width) };
+};
+const GRILLE_X = 64;
+/** The face as it would be seen head on, and as it is drawn: narrower, and `rise` pixels higher at its far end. */
+const FLAT = { width: 112, height: 96 };
+const SIDE = { width: 80, rise: 16 };
 
-/** Draws the whole building with its top-left corner at (ox, oy). */
-export function drawPumpingSide(c: Ctx, b: Building, ox: number, oy: number, tile: number) {
+/** Draws it turned, column by column so that the pixels stay sharp: 5×7 tiles. */
+export function drawPumpingSide(c: Ctx, _b: Building, ox: number, oy: number, tile: number) {
+  const flat = document.createElement('canvas');
+  [flat.width, flat.height] = [FLAT.width, FLAT.height];
+  const f = flat.getContext('2d')!;
+  drawFlat(f, tile);
+  // In the shade, as a face turned away
+  f.globalCompositeOperation = 'source-atop';
+  f.fillStyle = 'rgba(40,40,72,.14)';
+  f.fillRect(0, 0, FLAT.width, FLAT.height);
+  for (let x = 0; x < SIDE.width; x++)
+    c.drawImage(flat, Math.floor(((x + 0.5) * FLAT.width) / SIDE.width), 0, 1, FLAT.height, ox + x, oy + Math.round((SIDE.rise * x) / SIDE.width), 1, FLAT.height);
+  // The edge where both faces meet
+  c.fillStyle = '#484440';
+  c.fillRect(ox + SIDE.width - 1, oy + SIDE.rise, 1, FLAT.height);
+}
+
+/** The face head on, from its top-left corner. */
+function drawFlat(c: Ctx, tile: number) {
+  const [ox, oy] = [0, 0];
   const r = (color: string, x: number, y: number, w: number, h: number) => {
     c.fillStyle = color;
     c.fillRect(ox + x, oy + y, w, h);
@@ -27,8 +52,8 @@ export function drawPumpingSide(c: Ctx, b: Building, ox: number, oy: number, til
       r(color, cx - half, cy + dy, half * 2, 1);
     }
   };
-  const width = b.rows[0].length * tile;
-  const height = b.rows.length * tile;
+  const width = FLAT.width;
+  const height = FLAT.height;
   const eaves = eavesOf(tile);
   const ground = height - 11;
 
@@ -73,7 +98,7 @@ export function drawPumpingSide(c: Ctx, b: Building, ox: number, oy: number, til
   for (let y = eaves + 14; y < ground - 4; y += 4) r(C.rustDark, 9, y, 12, 1);
 
   // Round grille with eight spokes
-  const { x: cx, y: cy } = grilleOf(tile);
+  const [cx, cy] = [GRILLE_X, eaves + 21];
   disc(C.redDark, cx, cy, 15);
   disc(C.red, cx, cy, 14);
   disc(C.hollow, cx, cy, 11);
@@ -102,7 +127,7 @@ export function drawPumpingSide(c: Ctx, b: Building, ox: number, oy: number, til
     r(dark, x - 1, y + 3, w + 2, 1);
     r(C.white, x + w / 2 - 2, y + 9, 4, 4);
   };
-  bin(31, height - 25, 24, 20, C.bin, C.binLight, C.binDark);
-  bin(59, height - 22, 10, 17, C.grey, C.greyLight, C.line);
-  bin(73, height - 25, 24, 20, C.bin, C.binLight, C.binDark);
+  bin(31, height - 20, 24, 16, C.bin, C.binLight, C.binDark);
+  bin(59, height - 18, 10, 14, C.grey, C.greyLight, C.line);
+  bin(73, height - 20, 24, 16, C.bin, C.binLight, C.binDark);
 }
