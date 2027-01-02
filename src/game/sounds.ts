@@ -10,7 +10,7 @@ const BELLS_REACH = 190;
 const COWS_REACH = 26;
 /** How often the distance to the sea is measured again. */
 const LISTEN_MS = 400;
-const VOLUME = 0.5;
+const VOLUME = 0.8;
 
 type Loop = { gain: GainNode; filter: BiquadFilterNode };
 type Speakers = { context: AudioContext; out: GainNode; sea: Loop; rain: Loop; wind: Loop };
@@ -41,7 +41,8 @@ export class Sounds {
     });
     document.addEventListener('visibilitychange', () => this.settle());
     // A phone call stops the sound for good on some phones, until the screen is touched again
-    window.addEventListener('pointerup', () => this.speakers && this.speakers.context.state !== 'running' && this.settle());
+    for (const touch of ['pointerup', 'touchend', 'click', 'keydown'])
+      window.addEventListener(touch, () => this.speakers && this.speakers.context.state !== 'running' && this.settle());
     this.settle();
   }
 
@@ -72,7 +73,7 @@ export class Sounds {
       const near = inside ? 0 : Math.max(0, 1 - this.toSea(at) / SEA_REACH);
       const blowing = Math.min(1, sky.weather.wind / 60);
       ease(sea, near ** 1.6 * (1.7 + blowing * 1.3));
-      ease(rain, sky.weather.snow ? 0 : sky.rain * (inside ? 0.12 : 0.3));
+      ease(rain, sky.weather.snow ? 0 : (sky.rain > 0 ? 0.2 + sky.rain * 0.6 : 0) * (inside ? 0.5 : 1));
       rain.filter.frequency.setTargetAtTime(inside ? 500 : 5200, context.currentTime, 0.2);
       ease(wind, inside ? 0 : blowing * 0.8);
     }
@@ -81,7 +82,7 @@ export class Sounds {
       const from = this.world.interiorAt(at.x, at.y)?.outside ?? at;
       const far = Math.hypot(this.church.x - from.x, this.church.y - from.y);
       const volume = Math.max(0.03, 1 - far / BELLS_REACH) ** 2;
-      bell(context, out, volume * 0.5);
+      bell(context, out, volume * 0.45);
     }
     if (time >= this.clankAt) {
       this.clankAt = time + 500 + Math.random() * 2600;
@@ -108,10 +109,14 @@ export class Sounds {
 }
 
 function build(): Speakers {
+  // Otherwise an iPhone with its ringer off plays nothing
+  const { audioSession } = navigator as { audioSession?: { type: string } };
+  if (audioSession) audioSession.type = 'playback';
   const context = new AudioContext();
   const out = context.createGain();
   out.gain.value = VOLUME;
-  out.connect(context.destination);
+  // Keeps the sum of everything from distorting
+  out.connect(new DynamicsCompressorNode(context, { threshold: -12, ratio: 8 })).connect(context.destination);
   const noise = context.createBuffer(1, context.sampleRate * 5, context.sampleRate);
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -136,7 +141,7 @@ function build(): Speakers {
   return {
     context,
     out,
-    sea: loop('lowpass', 620, { every: 7.5, depth: 0.42 }),
+    sea: loop('lowpass', 1300, { every: 7.5, depth: 0.42 }),
     rain: loop('lowpass', 5200),
     wind: loop('bandpass', 320, { every: 11, depth: 0.4 }),
   };
