@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { drawCables, drawPole, drawStop, POLE, SAG, STOP } from '../art/furniture.ts';
+import { drawTwinLamp, TWIN } from '../art/islet.ts';
 import { drawLamp, LAMP } from '../art/streetlamp.ts';
 import { TILE } from '../art/tiles.ts';
 import type { BuildingKind, WorldMap } from '../core/map.ts';
@@ -27,6 +28,10 @@ export function addLamps(scene: Phaser.Scene, world: WorldMap) {
   stand('lamp', LAMP, drawLamp);
   stand('pole', POLE, drawPole);
   stand('stop', STOP, drawStop);
+  // The tall lamp with two arms of the islet, near its southern end
+  paint('twinlamp', TWIN.width, TWIN.height, drawTwinLamp);
+  for (const b of buildings)
+    if (b.kind === 'islet') scene.add.image((b.x + 1.5) * TILE - TWIN.foot, (b.y + 2.5) * TILE - TWIN.height, 'twinlamp').setOrigin(0).setDepth(1 + b.y + 2);
 
   // Each pole shares its cables with the next one to the east and to the south, if they are in line
   const poles = buildings.filter((b) => b.kind === 'pole');

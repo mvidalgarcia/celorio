@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { hash } from '../src/core/route.ts';
 import { type Interior, type InteriorKind, isFloor, PLANS } from '../src/core/interiors.ts';
+import { BEND, bendAt } from '../src/core/bends.ts';
 import { doorOf, insideIsland, isSand, isLawn, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Drive, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
@@ -609,11 +610,26 @@ for (const { lat, lon, across, deep } of config.headlands) {
   });
 }
 
+for (const [code, x0, y0, wide, high] of config.patches)
+  eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
+    grid[y][x] = code as Terrain;
+    if (code === 'w' || code === '#') occupied.set(`${x},${y}`, -1);
+  });
+
+// The round corners of that mouth (drawn pixel by pixel), tile by tile for walking
+eachCell({ x0: 170, y0: 394, x1: 180, y1: 413 }, (x, y) => {
+  const at = bendAt(x * 16 + 8, y * 16 + 8);
+  if (!at || grid[y][x] === Terrain.Island) return;
+  const wall = at.away > BEND.wallIn - 6 && at.away < BEND.wallOut + 6;
+  grid[y][x] = wall ? (at.south ? Terrain.Wall : Terrain.GardenWall) : at.away > BEND.kerb + 6 ? Terrain.Asphalt : at.away > BEND.wallOut ? Terrain.Pavement : Terrain.Grass;
+  if (wall) occupied.set(`${x},${y}`, -1);
+});
+
 for (const { kind, lat, lon, wide, high, pavement = 0 } of config.added) {
   const [x0, y0] = project(lat, lon).map(Math.floor);
   eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {
     occupied.set(`${x},${y}`, -1);
-    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'moored', 'keep', 'portal', 'sidewall', 'planter', 'parked', 'gardenvan', 'lamp', 'wicket', 'noentry'].includes(kind) || (kind === 'talltree' && grid[y][x] === Terrain.Asphalt)) return; // stands on what is there
+    if (['table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'moored', 'keep', 'portal', 'sidewall', 'planter', 'parked', 'whitecar', 'gravelcar', 'recycling', 'islet', 'pole', 'gardenvan', 'lamp', 'wicket', 'noentry'].includes(kind) || (kind === 'talltree' && grid[y][x] === Terrain.Asphalt)) return; // stands on what is there
     if (kind !== 'hoguera' && isStreet(grid[y][x])) throw new Error(`The ${kind} at ${x0},${y0} covers a street`);
     grid[y][x] = Terrain.Grass;
   });

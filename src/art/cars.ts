@@ -16,6 +16,7 @@ export const CARS: Model[] = [
   { body: '#4c8060', light: '#70a884', dark: '#2c5440' },
   { body: '#e8b838', light: '#f8dc78', dark: '#a87c18', van: true, stripe: '#284888' },
 ];
+const WHITE = CARS[0];
 
 const C = { line: '#282830', tyre: '#282830', hub: '#a8a8b0', glass: '#486078', glassLight: '#90b0c8', lamp: '#fff0a0', rear: '#e02838', plate: '#f4f4f4', shadow: 'rgba(32,32,64,.28)' };
 
@@ -105,6 +106,7 @@ export function drawCar(c: CanvasRenderingContext2D, ox: number, oy: number, dir
 /** A parked car, in the middle of its bay. */
 export function drawParkedCar(c: CanvasRenderingContext2D, b: Building, ox: number, oy: number, tile: number) {
   const ways: Direction[] = b.kind === 'parked' ? ['up', 'down'] : ['left', 'right'];
+  const white = b.kind === 'whitecar';
   const [x, y] = [(b.rows[0].length * tile - CAR.width) / 2, (b.rows.length * tile - CAR.height) / 2];
-  drawCar(c, ox + x, oy + y, ways[hash(b.x, b.y + 1) < 0.5 ? 0 : 1], CARS[Math.floor(hash(b.y, b.x) * CARS.length)]);
+  drawCar(c, ox + x, oy + y, ways[hash(b.x, b.y + 1) < 0.5 ? 0 : 1], white ? WHITE : CARS[Math.floor(hash(b.y, b.x) * CARS.length)]);
 }

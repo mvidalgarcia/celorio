@@ -259,6 +259,15 @@ export const config = {
    * `pavement`: rows of paving in front of them.
    */
   added: [
+    // Around the pumping station: the recycling containers, cars on the gravel, the grey hut, the poles and the islet
+    { kind: 'recycling', ...spot(165, 402), wide: 3, high: 2 },
+    { kind: 'whitecar', ...spot(165, 405), wide: 3, high: 2 },
+    { kind: 'gravelcar', ...spot(165, 408), wide: 3, high: 2 },
+    { kind: 'shed', ...spot(151, 396), wide: 2, high: 4 },
+    { kind: 'pumpingside', ...spot(154, 396), wide: 7, high: 6 },
+    { kind: 'pole', ...spot(168, 409), wide: 1, high: 1 },
+    { kind: 'pole', ...spot(168, 425), wide: 1, high: 1 },
+    { kind: 'islet', ...spot(173, 402), wide: 3, high: 3 },
     { kind: 'cross', lat: 43.42915, lon: -4.8072, wide: 3, high: 3 }, // where El Bosque and Güengüeyu streets split
     { kind: 'kiosk', lat: 43.431245, lon: -4.809055, wide: 6, high: 4, pavement: 2 }, // La Rotonda, across from the stairs to the beach
     { kind: 'hoguera', lat: 43.431015, lon: -4.807106, wide: 1, high: 1 }, // in the church square
@@ -387,6 +396,15 @@ export const config = {
     { lat: 43.432702, lon: -4.810391, wide: 13, high: 6 }, // and in front of the house
     { lat: 43.427695, lon: -4.809426, wide: 25, high: 6 }, // Chiki Bar, from its door to the road and the crossroads
   ],
+  /**
+   * Corners redrawn tile by tile after the aerial photo, as [terrain, x, y, wide, high]: the gravel south of the pumping
+   * station, the islet in the mouth of the street to El Bosque and the old wall to the south.
+   */
+  patches: [
+    ['d', 162, 402, 7, 8], ['g', 168, 409, 1, 1],
+    ['i', 173, 402, 3, 3],
+    ['#', 168, 411, 1, 11],
+  ] as [string, number, number, number, number][],
   /** Hedges between the gardens around the teardrop, from end to end; straight, along the grid. */
   hedges: [
     [[43.43019, -4.805734], [43.43008, -4.805734]],

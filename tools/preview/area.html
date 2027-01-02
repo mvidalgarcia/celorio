@@ -1,6 +1,9 @@
 <!-- Draws a piece of the map without the game: /tools/preview/area.html#x,y,wide,high,zoom,tide -->
 <body style="margin:0"><canvas id="c" style="image-rendering:pixelated"></canvas><script type="module">
 import { drawStonePine, STONE_PINE } from '/src/art/gardener.ts';
+import { drawTwinLamp, TWIN } from '/src/art/islet.ts';
+import { drawPole, POLE } from '/src/art/furniture.ts';
+import { drawLamp, LAMP } from '/src/art/streetlamp.ts';
 import { drawCell, TILE } from '/src/art/tiles.ts';
 import { WorldMap } from '/src/core/map.ts';
 import data from '/src/map.json';
@@ -19,5 +22,17 @@ for (const b of data.buildings.filter((o) => o.kind === 'stonepine')) {
   [pine.width, pine.height] = [STONE_PINE.width, STONE_PINE.height];
   drawStonePine(pine.getContext('2d'));
   g.drawImage(pine, (b.x - x0) * TILE + TILE / 2 - STONE_PINE.foot, (b.y + 1 - y0) * TILE - STONE_PINE.height);
+}
+// And what stands taller than a character: street lamps, poles and the lamp of the islet
+const stand = (size, draw, x, foot) => {
+  const tall = document.createElement('canvas');
+  [tall.width, tall.height] = [size.width, size.height];
+  draw(tall.getContext('2d'));
+  g.drawImage(tall, x - x0 * TILE - size.foot, foot - y0 * TILE - size.height);
+};
+for (const b of data.buildings) {
+  if (b.kind === 'lamp') stand(LAMP, drawLamp, b.x * TILE + TILE / 2, (b.y + 1) * TILE - 2);
+  if (b.kind === 'pole') stand(POLE, drawPole, b.x * TILE + TILE / 2, (b.y + 1) * TILE - 2);
+  if (b.kind === 'islet') stand(TWIN, drawTwinLamp, (b.x + 1.5) * TILE, (b.y + 2.5) * TILE);
 }
 </script>

@@ -68,6 +68,7 @@ export class NightView {
       this.lights.push({ image, x, y, strength });
     };
     for (const b of world.data.buildings) {
+      if (b.kind === 'islet') for (const dx of [6, 42]) light('light-lamp', b.x * TILE + dx, (b.y + 2.5) * TILE - 40, 0.5);
       if (b.kind === 'lamp') light('light-lamp', b.x * TILE + TILE / 2 - LAMP.foot + 16, (b.y + 1) * TILE - LAMP.height + 24, 0.5);
       // Not everybody is at home
       if (!HOMES.has(b.kind) || hash(b.x, b.y) > 0.75) continue;

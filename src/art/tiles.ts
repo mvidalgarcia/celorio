@@ -24,13 +24,16 @@ import { drawKiosk } from './kiosk.ts';
 import { drawMarket } from './market.ts';
 import { drawBench, drawFrame, drawRubber, drawSpringer } from './playground.ts';
 import { drawConcrete, drawDinghy, drawMoored, drawSlip } from './port.ts';
+import { BEND, bendAt } from '../core/bends.ts';
 import { drawPumping } from './pumping.ts';
+import { drawPumpingSide } from './pumpingside.ts';
 import { drawBarrier, drawNoEntry } from './barrier.ts';
 import { drawHydrangea } from './hydrangea.ts';
 import { drawPlanter, drawPortalFloor, drawSideWall } from './portal.ts';
 import { drawRampart } from './rampart.ts';
 import { drawRuin } from './ruin.ts';
 import { drawBins, drawLitter, drawPoleBase, drawSeat, drawStopBase } from './furniture.ts';
+import { drawIslet, drawRecycling } from './islet.ts';
 import { drawLampBase, drawWicket } from './streetlamp.ts';
 import { drawHotel } from './hotel.ts';
 import { drawGardenHouse, drawGardenAnnex, drawIronFence, drawWell, drawPergola, drawFlowerBed, drawFlowerPot, drawCrops, drawBush, drawRedBush, drawWhiteBush, drawJuniper, drawGardenVan, drawEavesHouse, drawGreenFence, drawStonePineBase } from './gardener.ts';
@@ -558,14 +561,14 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket, pole: drawPoleBase, bins: drawBins, litter: drawLitter, stop: drawStopBase, seat: drawSeat,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket, pole: drawPoleBase, bins: drawBins, litter: drawLitter, stop: drawStopBase, whitecar: drawParkedCar, gravelcar: drawParkedCar, recycling: drawRecycling, islet: drawIslet, pumpingside: drawPumpingSide, seat: drawSeat,
   indiana: drawIndiana, villamar: drawVillamar,
   cornerhouse: drawCornerHouse, fruittree: drawFruitTree, plumtree: drawPlumTree, lemontree: drawLemonTree, redtree: drawRedTree, sapling: drawSapling, netting: drawNetting, lilacbush: drawLilacBush, rosebed: drawRoseBed,
   gardenhouse: drawGardenHouse, gardenannex: drawGardenAnnex, ironfence: drawIronFence, well: drawWell, pergola: drawPergola, flowerbed: drawFlowerBed, flowerpot: drawFlowerPot, crops: drawCrops, bush: drawBush, redbush: drawRedBush, whitebush: drawWhiteBush, juniper: drawJuniper, gardenvan: drawGardenVan, eaveshouse: drawEavesHouse, greenfence: drawGreenFence, stonepine: drawStonePineBase,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['fruittree', 'plumtree', 'lemontree', 'redtree', 'sapling', 'netting', 'lilacbush', 'rosebed', 'ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'litter', 'stop', 'seat']);
+const SLIGHT = new Set<BuildingKind>(['fruittree', 'plumtree', 'lemontree', 'redtree', 'sapling', 'netting', 'lilacbush', 'rosebed', 'ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'litter', 'stop', 'seat', 'recycling', 'whitecar', 'gravelcar', 'islet']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
@@ -667,6 +670,34 @@ function pavementBend(c: Ctx, w: WorldMap, x: number, y: number, px: number, py:
   for (const at of kerb) rect(c, '#84808c', ...at, 1, 1);
 }
 
+/** The round corners of the mouth of the street to El Bosque, over whatever the tiles under them are. */
+function bends(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number, frame: number) {
+  const zone: Terrain[] = [];
+  if (w.terrain(x, y) === Terrain.Island) return;
+  const pixels: [number, number][][] = [[], [], [], [], []];
+  for (let v = 0; v < TILE; v++)
+    for (let u = 0; u < TILE; u++) {
+      const at = bendAt(x * 16 + u + 0.5, y * 16 + v + 0.5);
+      if (!at) continue;
+      const { away, south } = at;
+      const band = away > BEND.kerb ? 0 : away > BEND.kerb - 2 ? 1 : away > BEND.wallOut ? 2 : away > BEND.wallIn ? 3 : 4;
+      zone[band] = [Terrain.Asphalt, Terrain.Asphalt, Terrain.Pavement, south ? Terrain.Wall : Terrain.GardenWall, Terrain.Grass][band];
+      pixels[band].push([px + u, py + v]);
+      if (band === 3) zone[3] = south ? Terrain.Wall : Terrain.GardenWall;
+    }
+  for (const band of [0, 2, 4]) {
+    if (!pixels[band].length) continue;
+    c.save();
+    c.beginPath();
+    for (const p of pixels[band]) c.rect(...p, 1, 1);
+    c.clip();
+    ground(c, w, zone[band], x, y, px, py, frame);
+    c.restore();
+  }
+  for (const p of pixels[1]) rect(c, '#84808c', ...p, 1, 1);
+  for (const p of pixels[3]) rect(c, zone[3] === Terrain.Wall ? '#a09488' : '#f4f0e4', ...p, 1, 1);
+}
+
 export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number, frame: number) {
   const t = w.terrain(x, y);
   if (t === Terrain.Floor || t === Terrain.Dark) return indoors(c, w, x, y, px, py);
@@ -704,6 +735,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   if (t === Terrain.Fence) fence(c, w, x, y, px, py);
   if (t === Terrain.Railing) railing(c, w, x, y, px, py);
   islands(c, w, x, y, px, py);
+  bends(c, w, x, y, px, py, frame);
 
   const index = w.buildingIndex(x, y);
   if (index >= 0) return building(c, w, index, x, y, px, py);
