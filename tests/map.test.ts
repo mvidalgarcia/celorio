@@ -43,7 +43,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'bins'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'gardenvan', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'bins'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -446,6 +446,14 @@ describe('Celorio map', () => {
     for (const b of [house, bar]) expect(cells.has((doorOf(b).y + 1) * data.width + doorOf(b).x), b.kind).toBe(true);
     expect(bar.x).toBeGreaterThan(house.x + 7);
     expect(data.buildings.some((b) => b.id === 563485042)).toBe(false); // both were one building
+  });
+
+  it('the gate of the gardener opens onto the path to his door, and the ramp onto the street', () => {
+    const cells = reachable();
+    const [house, across] = ['gardenhouse', 'eaveshouse'].map((k) => data.buildings.find((o) => o.kind === k)!);
+    for (const b of [house, across]) expect(cells.has((doorOf(b).y + 1) * data.width + doorOf(b).x), b.kind).toBe(true);
+    for (const x of [152, 154, 157]) for (let y = 428; y <= 431; y++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    expect(data.buildings.some((b) => b.id === 563477894 || b.id === 563457284)).toBe(false); // drawn by hand
   });
 
   it('the port can be reached on foot, and its slipway and pier go down to calm water', () => {

@@ -24,7 +24,7 @@ const painter = (c: Ctx, ox: number, oy: number): Rect => (color, x, y, w, h) =>
 };
 
 /** Hipped roof `w` wide from `top` to `eaves`, whose ends slope in `hip` pixels. */
-function hipped(r: Rect, x0: number, w: number, top: number, eaves: number, hip: number) {
+export function hipped(r: Rect, x0: number, w: number, top: number, eaves: number, hip: number) {
   const mid = Math.round(top + (eaves - top) * 0.42);
   for (let y = top; y < eaves; y++) {
     const from = Math.round(y < mid ? (hip * (y - top)) / (mid - top) : (hip * (eaves - y)) / (eaves - mid));

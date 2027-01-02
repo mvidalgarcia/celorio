@@ -3,6 +3,29 @@ import { Terrain, type BuildingKind, type VehicleKind } from '../src/core/map.ts
 /** Terrain, x, y, width and height. */
 type Part = [tile: Terrain, x: number, y: number, wide: number, high: number];
 
+/** Real place of the middle of a tile, for what is laid out looking at the map. */
+const spot = (x: number, y: number) => ({ lat: 43.4350172 - ((y + 0.5) * 1.5) / 111132, lon: -4.8104 + ((x + 0.5) * 1.5) / 80838.7 });
+/** The house of the gardener and what grows around it, in tiles of the map: kind, x, y, wide and high. */
+const GARDENER: [BuildingKind, number, number, number, number][] = [
+  ['gardenhouse', 141, 411, 13, 11],
+  ['gardenannex', 125, 414, 5, 17],
+  // On the street: the fence, the pillar between the gate and the ramp, and the end of the wall
+  ['ironfence', 130, 428, 22, 3], ['ironfence', 153, 428, 1, 3], ['ironfence', 158, 428, 3, 3],
+  ['gardenvan', 155, 419, 2, 3],
+  ['well', 131, 421, 2, 3],
+  ['pergola', 138, 418, 3, 4],
+  ['juniper', 151, 423, 3, 2],
+  ['flowerbed', 149, 422, 5, 1], ['flowerbed', 153, 425, 1, 3], ['flowerbed', 143, 427, 3, 1],
+  ['flowerpot', 141, 422, 1, 1], ['flowerpot', 143, 422, 1, 1], ['flowerpot', 145, 422, 1, 1], ['flowerpot', 137, 422, 1, 1], ['flowerpot', 136, 421, 1, 1],
+  ['crops', 126, 403, 5, 3], ['crops', 126, 407, 5, 3],
+  ['bush', 146, 426, 2, 2], ['bush', 135, 414, 2, 2], ['bush', 132, 417, 1, 1], ['bush', 133, 425, 1, 1],
+  ['bush', 141, 403, 1, 1], ['bush', 144, 405, 1, 1], ['bush', 149, 404, 1, 1], ['bush', 153, 407, 1, 1],
+  // Beside the ramp, along the wall
+  ['bush', 158, 424, 2, 4], ['redbush', 158, 421, 2, 2], ['whitebush', 158, 419, 2, 2],
+  // Across the street
+  ['eaveshouse', 137, 436, 8, 7], ['greenfence', 137, 434, 8, 1], ['stonepine', 162, 435, 1, 1],
+];
+
 /** Real-world area that becomes the map. To grow the game, grow `bounds`. */
 export const config = {
   bounds: { south: 43.4275, west: -4.8104, north: 43.4350172, east: -4.80446 },
@@ -31,6 +54,7 @@ export const config = {
     { name: 'Torreón del embarcadero', lat: 43.431569, lon: -4.806828 },
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Casa indiana', lat: 43.42955, lon: -4.80941 },
+    { name: 'Casa del jardinero', lat: 43.429426, lon: -4.807848 },
     { name: 'Restaurante Villamar', lat: 43.42970, lon: -4.80925 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
@@ -327,6 +351,7 @@ export const config = {
     { kind: 'table', lat: 43.429598, lon: -4.808554, wide: 1, high: 1 },
     { kind: 'table', lat: 43.429584, lon: -4.808480, wide: 1, high: 1 },
     { kind: 'table', lat: 43.429746, lon: -4.808832, wide: 1, high: 1 },
+    ...GARDENER.map(([kind, x, y, wide, high]) => ({ kind, ...spot(x, y), wide, high })),
     // Ruined tower of the old landing place, on the grass above the beach. It really faces the sea, to the north
     { kind: 'keep', lat: 43.431636, lon: -4.806828, wide: 6, high: 8 },
     // Boats of the port, on the quay and at anchor
@@ -393,6 +418,30 @@ export const config = {
         [Terrain.Wall, 0, 5, 1, 39],
         [Terrain.Wall, 0, 43, 6, 1],
         [Terrain.Wall, 8, 43, 15, 1],
+      ],
+    },
+    {
+      // The garden of the gardener: mown lawn within its wall, the ramp for the car and the path, which goes from the
+      // gate to the door and on to the annex
+      ...spot(124, 400),
+      instead: [563477894, 563457284],
+      parts: [
+        [Terrain.Grass, 1, 0, 37, 31],
+        [Terrain.Wall, 0, 0, 37, 1],
+        [Terrain.Wall, 0, 0, 1, 31],
+        [Terrain.Wall, 36, 0, 1, 31],
+        [Terrain.Concrete, 30, 9, 4, 22],
+        [Terrain.Concrete, 28, 27, 1, 4],
+        [Terrain.Concrete, 27, 26, 1, 2],
+        [Terrain.Concrete, 26, 25, 1, 2],
+        [Terrain.Concrete, 24, 25, 3, 1],
+        [Terrain.Concrete, 20, 24, 5, 1],
+        [Terrain.Concrete, 23, 22, 1, 3],
+        [Terrain.Concrete, 18, 25, 3, 1],
+        [Terrain.Concrete, 15, 26, 4, 1],
+        [Terrain.Concrete, 6, 27, 10, 1],
+        [Terrain.Wood, 8, 4, 2, 2],
+        [Terrain.Wood, 22, 2, 2, 2],
       ],
     },
     {

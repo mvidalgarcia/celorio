@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { drawTallTree, drawTreeShade, TALL_TREE, TREE_SHADE } from '../art/talltree.ts';
+import { drawStonePine, drawStonePineShade, STONE_PINE } from '../art/gardener.ts';
 import { TILE } from '../art/tiles.ts';
 import type { WorldMap } from '../core/map.ts';
 
@@ -29,6 +30,7 @@ export class TallTreesView {
     this.trees = spots.map(({ x, y, row }, i) =>
       scene.add.image(x - foot, y - height, 'talltree', `${i % LEANS.length}`).setOrigin(0).setDepth(1 + row),
     );
+    this.addPines(scene, world);
     if (!spots.length) return;
 
     // A single drawing for all the shadows: where two overlap, it is no darker.
@@ -43,11 +45,30 @@ export class TallTreesView {
     scene.add.image(left, top, 'talltree-shade').setOrigin(0).setDepth(0.5).setAlpha(0.3);
   }
 
+  /** The stone pine, which has its own drawing and throws a shadow around its foot. */
+  private addPines(scene: Phaser.Scene, world: WorldMap) {
+    const { width, height, foot } = STONE_PINE;
+    const pines = world.data.buildings.filter((b) => b.kind === 'stonepine');
+    if (!pines.length) return;
+    const crown = scene.textures.createCanvas('stonepine', width, height)!;
+    drawStonePine(crown.context);
+    crown.refresh();
+    const shade = scene.textures.createCanvas('stonepine-shade', width, 90)!;
+    shade.context.fillStyle = '#282848';
+    drawStonePineShade(shade.context);
+    shade.refresh();
+    for (const b of pines) {
+      const [x, y] = [b.x * TILE + TILE / 2 - foot, (b.y + 1) * TILE];
+      scene.add.image(x, y - 78, 'stonepine-shade').setOrigin(0).setDepth(0.5).setAlpha(0.3);
+      this.trees.push(scene.add.image(x, y - height, 'stonepine').setOrigin(0).setDepth(1 + b.y));
+    }
+  }
+
   /** Crowns turn see-through while the player is behind them. */
   update(player: { x: number; y: number }, delta: number) {
     for (const tree of this.trees) {
-      const [dx, dy] = [player.x - tree.x - TALL_TREE.width / 2, player.y - tree.y - 60];
-      const behind = (dx / 72) ** 2 + (dy / 66) ** 2 < 1;
+      const [dx, dy] = [player.x - tree.x - tree.width / 2, player.y - tree.y - 60];
+      const behind = (dx / (tree.width / 2 - 6)) ** 2 + (dy / 66) ** 2 < 1;
       const step = delta / FADE;
       tree.setAlpha(behind ? Math.max(SEEN_THROUGH, tree.alpha - step) : Math.min(1, tree.alpha + step));
     }

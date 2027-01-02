@@ -33,6 +33,7 @@ import { drawRuin } from './ruin.ts';
 import { drawBins, drawLitter, drawPoleBase, drawSeat, drawStopBase } from './furniture.ts';
 import { drawLampBase, drawWicket } from './streetlamp.ts';
 import { drawHotel } from './hotel.ts';
+import { drawGardenHouse, drawGardenAnnex, drawIronFence, drawWell, drawPergola, drawFlowerBed, drawFlowerPot, drawCrops, drawBush, drawRedBush, drawWhiteBush, drawJuniper, drawGardenVan, drawEavesHouse, drawGreenFence, drawStonePineBase } from './gardener.ts';
 import { drawIndiana, drawVillamar } from './indiana.ts';
 import { drawHouseCell } from './villagehouse.ts';
 import { drawTwoTone } from './twotone.ts';
@@ -530,10 +531,11 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
   redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket, pole: drawPoleBase, bins: drawBins, litter: drawLitter, stop: drawStopBase, seat: drawSeat,
   indiana: drawIndiana, villamar: drawVillamar,
+  gardenhouse: drawGardenHouse, gardenannex: drawGardenAnnex, ironfence: drawIronFence, well: drawWell, pergola: drawPergola, flowerbed: drawFlowerBed, flowerpot: drawFlowerPot, crops: drawCrops, bush: drawBush, redbush: drawRedBush, whitebush: drawWhiteBush, juniper: drawJuniper, gardenvan: drawGardenVan, eaveshouse: drawEavesHouse, greenfence: drawGreenFence, stonepine: drawStonePineBase,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'litter', 'stop', 'seat']);
+const SLIGHT = new Set<BuildingKind>(['ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'litter', 'stop', 'seat']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];

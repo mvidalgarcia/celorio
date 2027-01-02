@@ -1,5 +1,6 @@
 <!-- Draws a piece of the map without the game: /tools/preview/area.html#x,y,wide,high,zoom,tide -->
 <body style="margin:0"><canvas id="c" style="image-rendering:pixelated"></canvas><script type="module">
+import { drawStonePine, STONE_PINE } from '/src/art/gardener.ts';
 import { drawCell, TILE } from '/src/art/tiles.ts';
 import { WorldMap } from '/src/core/map.ts';
 import data from '/src/map.json';
@@ -12,4 +13,11 @@ canvas.width = w * TILE;
 canvas.height = h * TILE;
 const g = canvas.getContext('2d');
 for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) drawCell(g, world, x0 + x, y0 + y, x * TILE, y * TILE, 0);
+// The crown of the stone pine, which in the game is a thing apart
+for (const b of data.buildings.filter((o) => o.kind === 'stonepine')) {
+  const pine = document.createElement('canvas');
+  [pine.width, pine.height] = [STONE_PINE.width, STONE_PINE.height];
+  drawStonePine(pine.getContext('2d'));
+  g.drawImage(pine, (b.x - x0) * TILE + TILE / 2 - STONE_PINE.foot, (b.y + 1 - y0) * TILE - STONE_PINE.height);
+}
 </script>
