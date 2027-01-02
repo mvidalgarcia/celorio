@@ -456,7 +456,7 @@ describe('Celorio map', () => {
     const cells = reachable();
     const [house, across] = ['gardenhouse', 'eaveshouse'].map((k) => data.buildings.find((o) => o.kind === k)!);
     for (const b of [house, across]) expect(cells.has((doorOf(b).y + 1) * data.width + doorOf(b).x), b.kind).toBe(true);
-    for (const x of [152, 154, 157]) for (let y = 428; y <= 431; y++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    for (const x of [143, 145, 148]) for (let y = 428; y <= 431; y++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
     expect(data.buildings.some((b) => b.id === 563477894 || b.id === 563457284)).toBe(false); // drawn by hand
   });
 

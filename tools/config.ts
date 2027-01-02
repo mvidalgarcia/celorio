@@ -7,23 +7,23 @@ type Part = [tile: Terrain, x: number, y: number, wide: number, high: number];
 const spot = (x: number, y: number) => ({ lat: 43.4350172 - ((y + 0.5) * 1.5) / 111132, lon: -4.8104 + ((x + 0.5) * 1.5) / 80838.7 });
 /** The house of the gardener and what grows around it, in tiles of the map: kind, x, y, wide and high. */
 const GARDENER: [BuildingKind, number, number, number, number][] = [
-  ['gardenhouse', 141, 411, 13, 11],
-  ['gardenannex', 125, 414, 5, 17],
+  ['gardenhouse', 132, 411, 13, 11],
+  ['gardenannex', 124, 414, 5, 17],
   // On the street: the fence, the pillar between the gate and the ramp, and the end of the wall
-  ['ironfence', 130, 428, 22, 3], ['ironfence', 153, 428, 1, 3], ['ironfence', 158, 428, 3, 3],
-  ['gardenvan', 155, 419, 2, 3],
-  ['well', 131, 421, 2, 3],
-  ['pergola', 138, 418, 3, 4],
-  ['juniper', 151, 423, 3, 2],
-  ['flowerbed', 149, 422, 5, 1], ['flowerbed', 153, 425, 1, 3], ['flowerbed', 143, 427, 3, 1],
-  ['flowerpot', 141, 422, 1, 1], ['flowerpot', 143, 422, 1, 1], ['flowerpot', 145, 422, 1, 1], ['flowerpot', 137, 422, 1, 1], ['flowerpot', 136, 421, 1, 1],
+  ['ironfence', 129, 428, 14, 3], ['ironfence', 144, 428, 1, 3], ['ironfence', 149, 428, 3, 3],
+  ['gardenvan', 146, 419, 2, 3],
+  ['well', 129, 423, 2, 3],
+  ['pergola', 129, 418, 3, 4],
+  ['juniper', 142, 423, 3, 2],
+  ['flowerbed', 140, 422, 5, 1], ['flowerbed', 144, 425, 1, 3], ['flowerbed', 134, 427, 3, 1],
+  ['flowerpot', 132, 422, 1, 1], ['flowerpot', 134, 422, 1, 1], ['flowerpot', 136, 422, 1, 1],
   ['crops', 126, 403, 5, 3], ['crops', 126, 407, 5, 3],
-  ['bush', 146, 426, 2, 2], ['bush', 135, 414, 2, 2], ['bush', 132, 417, 1, 1], ['bush', 133, 425, 1, 1],
-  ['bush', 141, 403, 1, 1], ['bush', 144, 405, 1, 1], ['bush', 149, 404, 1, 1], ['bush', 153, 407, 1, 1],
+  ['bush', 137, 426, 2, 2], ['bush', 129, 412, 2, 2], ['bush', 130, 416, 1, 1],
+  ['bush', 133, 403, 1, 1], ['bush', 136, 405, 1, 1], ['bush', 141, 404, 1, 1], ['bush', 145, 407, 1, 1],
   // Beside the ramp, along the wall
-  ['bush', 158, 424, 2, 4], ['redbush', 158, 421, 2, 2], ['whitebush', 158, 419, 2, 2],
+  ['bush', 149, 424, 2, 4], ['redbush', 149, 421, 2, 2], ['whitebush', 149, 419, 2, 2],
   // Across the street
-  ['eaveshouse', 137, 436, 8, 7], ['greenfence', 137, 434, 8, 1], ['stonepine', 162, 435, 1, 1],
+  ['eaveshouse', 128, 436, 8, 7], ['greenfence', 128, 434, 8, 1], ['stonepine', 153, 435, 1, 1],
 ];
 
 /**
@@ -68,7 +68,7 @@ export const config = {
     { name: 'Torreón del embarcadero', lat: 43.431569, lon: -4.806828 },
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Casa indiana', lat: 43.42955, lon: -4.80941 },
-    { name: 'Casa del jardinero', lat: 43.429426, lon: -4.807848 },
+    { name: 'Casa del jardinero', lat: 43.429426, lon: -4.808015 },
     { name: 'Restaurante Villamar', lat: 43.42970, lon: -4.80925 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
@@ -244,7 +244,7 @@ export const config = {
   /** Rows of terraced houses. */
   terraced: [
     563480085, 563480086, 563480087, 563480088, 563480089, 563480090, // Los Castros
-    563480080, 563480081, 563480082, 563480083, 563483787, 563483788, 563485038, 563485039, 563485040, 563485041, // Llagu de Mesto
+    563480080, 563480081, 563480082, 563480083, 563483787, 563483788, 563485039, 563485040, 563485041, // Llagu de Mesto
     563460987, 563460986, 563457280, 563457282, 563457283, 1088896441, 563593611, 563480077, 563480076,
   ],
   /** Buildings with paving instead of grass to their north and west, up to the street, by OpenStreetMap id. */
@@ -439,25 +439,30 @@ export const config = {
     {
       // The garden of the gardener: mown lawn within its wall, the ramp for the car and the path, which goes from the
       // gate to the door and on to the annex
-      ...spot(124, 400),
-      instead: [563477894, 563457284],
+      ...spot(123, 400),
+      // The long house that OpenStreetMap has west of it is the annex, which the straight streets had pushed aside
+      instead: [563477894, 563457284, 563485038],
       parts: [
-        [Terrain.Grass, 1, 0, 37, 31],
-        [Terrain.Wall, 0, 0, 37, 1],
+        [Terrain.Grass, 1, 0, 28, 31],
+        [Terrain.Wall, 0, 0, 29, 1],
         [Terrain.Wall, 0, 0, 1, 31],
-        [Terrain.Wall, 36, 0, 1, 31],
-        [Terrain.Concrete, 30, 9, 4, 22],
-        [Terrain.Concrete, 28, 27, 1, 4],
-        [Terrain.Concrete, 27, 26, 1, 2],
-        [Terrain.Concrete, 26, 25, 1, 2],
-        [Terrain.Concrete, 24, 25, 3, 1],
-        [Terrain.Concrete, 20, 24, 5, 1],
-        [Terrain.Concrete, 23, 22, 1, 3],
-        [Terrain.Concrete, 18, 25, 3, 1],
-        [Terrain.Concrete, 15, 26, 4, 1],
-        [Terrain.Concrete, 6, 27, 10, 1],
-        [Terrain.Wood, 8, 4, 2, 2],
-        [Terrain.Wood, 22, 2, 2, 2],
+        [Terrain.Wall, 28, 0, 1, 31],
+        [Terrain.Concrete, 22, 9, 4, 22],
+        [Terrain.Concrete, 20, 27, 1, 4],
+        [Terrain.Concrete, 19, 26, 1, 2],
+        [Terrain.Concrete, 18, 25, 1, 2],
+        [Terrain.Concrete, 16, 25, 3, 1],
+        [Terrain.Concrete, 12, 24, 5, 1],
+        [Terrain.Concrete, 15, 22, 1, 3],
+        [Terrain.Concrete, 10, 25, 3, 1],
+        [Terrain.Concrete, 7, 26, 4, 1],
+        [Terrain.Concrete, 6, 27, 2, 1],
+        [Terrain.Wood, 8, 2, 2, 2],
+        [Terrain.Wood, 17, 2, 2, 2],
+        // East of it, an empty field behind its wall (aerial photo)
+        [Terrain.Grass, 29, 0, 11, 30],
+        [Terrain.Wall, 29, 30, 12, 1],
+        [Terrain.Wall, 40, 0, 1, 30],
       ],
     },
     {
@@ -482,6 +487,12 @@ export const config = {
         [Terrain.Paved, 12, 15, 1, 5],
         [Terrain.Paved, 7, 19, 5, 1],
       ],
+    },
+    {
+      // The way in to the house with deep eaves, across the street from the gardener
+      ...spot(130, 434),
+      instead: [],
+      parts: [[Terrain.Concrete, 6, 0, 1, 9], [Terrain.Concrete, 0, 9, 7, 1]],
     },
     {
       // The ramp down to the beach, right at the end of the diagonal, and the garden fence of the yellow house
