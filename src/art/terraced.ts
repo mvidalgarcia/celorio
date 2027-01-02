@@ -37,6 +37,12 @@ type Look = {
   eaves?: string;
   /** A wall of the street that hides the ground floor, open at each door. */
   wall?: boolean;
+  /** A base of stone along the ground. */
+  plinth?: boolean;
+  /** A painted strip between the two floors. */
+  band?: string;
+  /** Wooden windows behind iron bars. */
+  grilles?: boolean;
 };
 const WHITE = { wall: '#f8f4ea', shade: '#d4d0c4' };
 const RED = { wall: '#c05438', shade: '#984030' };
@@ -46,6 +52,10 @@ const BLUE = { wall: '#88acd0', shade: '#6888b0' };
 const LLAGU: Look = { upper: [WHITE, RED], lower: RED, blind: '#6c2c30', leaves: '#6c2c30', chimney: 'stone' };
 const LLAGU_EAST: Look = { upper: [OCHRE, WHITE], lower: OCHRE, blind: '#e0dcd0', chimney: 'stone' };
 const MAROON = { wall: '#8c2c38', shade: '#6c1c28' };
+const PINK = { wall: '#d88478', shade: '#b4645c' };
+const CREAM = { wall: '#f0d894', shade: '#ccb470' };
+const SALMON = { wall: '#d8744c', shade: '#b05838' };
+const PALE_GREEN = { wall: '#d4d8a4', shade: '#b0b480' };
 /** The rows whose real front is known, by their id in OpenStreetMap. The rest get colours of the village. */
 const LOOKS: Record<number, Look> = {
   // Urbanización Llagu de Mesto
@@ -55,6 +65,12 @@ const LOOKS: Record<number, Look> = {
   563483787: { upper: [WHITE], lower: ORANGE, blind: '#2c5844', chimney: ORANGE },
   // Los Castros: only what shows above the wall of the street, so the ground floor goes like upstairs
   563480086: { upper: [MAROON], lower: MAROON, blind: '#e0dcd0', chimney: WHITE, eaves: WHITE.wall, wall: true },
+  // Number 105: pink, white surrounds, barred windows and a base of stone
+  563457282: { upper: [PINK], lower: PINK, blind: '#e0dcd0', chimney: PINK, plinth: true, grilles: true },
+  // Apartamentos La Encina
+  563457280: { upper: [CREAM], lower: PALE_GREEN, blind: '#e0dcd0', chimney: CREAM, band: '#a85040' },
+  // The cider house Castru Gaiteru
+  563593611: { upper: [CREAM, SALMON, CREAM], lower: SALMON, blind: '#6c4430', chimney: CREAM, eaves: '#48589c' },
   // The blue block of flats
   563460986: { upper: [BLUE], lower: BLUE, blind: '#f0f0ec', chimney: BLUE, bays: true },
 };
@@ -156,16 +172,24 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
       r(look.lower.wall, 0, top + 20, w, FRONT - 20);
       r(look.lower.shade, w - 2, top + 20, 2, FRONT - 20);
       r(look.lower.shade, 0, top + 20, w, 1);
+      if (look.band) r(look.band, 0, top + 19, w, 3);
       if (look.bays) for (const x of [2, w - 9]) masonry(r, b.id + i, x, top + 5, 7, FRONT - 9);
     }
     r(C.stone, 0, height - 4, w, 4);
     r(C.stoneDark, 0, height - 1, w, 1);
+    if (look?.plinth) masonry(r, b.id + i, 0, height - 8, w, 8);
     const pane = (x: number, y: number, wide: number, high: number, closed = false) => {
       r(C.frame, x - 1, y - 1, wide + 2, high + 2);
       r(C.glass, x, y, wide, high);
       r(C.glassLight, x, y, Math.ceil(wide / 3), 3);
       r(C.frame, x + Math.floor(wide / 2), y, 1, high);
       if (closed) for (let k = 0; k < high - 4; k += 2) r(look?.blind ?? C.shutter, x, y + k, wide, 1);
+      if (look?.grilles) {
+        r(C.wood, x + Math.floor(wide / 2), y, 1, high);
+        r(C.wood, x, y + high - 1, wide, 1);
+        r(C.wood, x, y + Math.floor(high / 2), wide, 1);
+        for (let u = 2; u < wide - 1; u += 3) r(C.rail, x + u, y, 1, high);
+      }
       if (look?.leaves && high > 9) for (const u of [x - 4, x + wide + 1]) r(look.leaves, u, y - 1, 3, high + 2);
     };
     // Pipe of the gutter, between each two houses, and damp above the ground
@@ -191,11 +215,13 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
       pane(Math.round((door - wide) / 2), height - 16, wide, 9, pick(4, 5) === 0);
       pane(Math.round((door + 10 + w - wide) / 2), height - 16, wide, 9, pick(4, 6) === 0);
       const pot = Math.round((door - wide) / 2);
-      r(C.leaf, pot, height - 7, wide, 2);
-      for (let x = 1; x < wide; x += 4) r(C.flower, pot + x, height - 8, 2, 2);
+      if (!look?.grilles) {
+        r(C.leaf, pot, height - 7, wide, 2);
+        for (let x = 1; x < wide; x += 4) r(C.flower, pot + x, height - 8, 2, 2);
+      }
     }
     // Upstairs: a balcony, or two windows
-    if ((i + base) % 2 === 0) {
+    if ((i + base) % 2 === 0 && !look?.grilles) {
       const wide = Math.min(w - 12, 34);
       const x = Math.round((w - wide) / 2);
       pane(x + 3, top + 6, wide - 6, 12);
