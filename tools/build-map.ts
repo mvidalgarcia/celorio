@@ -1330,6 +1330,17 @@ function walked(from: Pt, to: Pt): Pt[] {
     }
   throw new Error(`There is no way to walk from ${from} to ${to}`);
 }
+// The pumping station stands on a rhombus: only the tiles its drawing reaches are built
+for (const b of buildings.filter((o) => o.kind === 'pumping')) {
+  /** Its outline covers, on each column of pixels, from the edge of the roof down to the foot of the wall. */
+  const covers = (x: number, y: number) => {
+    const rise = (Math.abs(x - 80) * 40) / 80;
+    return x > 0 && x < 160 && y - 4 > rise && y - 4 < 140 - rise;
+  };
+  b.rows = b.rows.map((row, dy) =>
+    [...row].map((_, dx) => (Array.from({ length: 64 }, (_, i) => covers(dx * 16 + (i % 8) * 2 + 1, dy * 16 + Math.floor(i / 8) * 2 + 1)).some(Boolean) ? '#' : ' ')).join(''));
+}
+
 const strolls = config.strolls.map(([from, to]) => {
   const [a, b] = [from, to].map((name): Pt => {
     const place = places.find((p) => p.name === name);

@@ -144,7 +144,7 @@ export const config = {
    * their street. `kind` is for those OpenStreetMap does not say what they are. The point is the street tile their bottom-right corner faces, as the debug panel shows it.
    */
   pinned: [
-    { id: 563457322, lat: 43.42958, lon: -4.80727, wide: 7, high: 6, pavement: true }, // sewage pumping station
+    { id: 563457322, lat: 43.42958, lon: -4.80727, wide: 10, high: 9, pavement: false }, // sewage pumping station
     { id: 563457292, lat: 43.42962, lon: -4.80533, wide: 9, high: 6, pavement: false }, // on the slant beside the teardrop
     // Peñamesada supermarket. It really faces the street to the east, but façades are only seen from the south.
     { id: 563485035, lat: 43.429206, lon: -4.808962, wide: 11, high: 12, pavement: true, kind: 'market' },
@@ -275,8 +275,7 @@ export const config = {
     { kind: 'recycling', ...spot(165, 402), wide: 3, high: 2 },
     { kind: 'whitecar', ...spot(165, 405), wide: 3, high: 2 },
     { kind: 'gravelcar', ...spot(165, 408), wide: 3, high: 2 },
-    { kind: 'shed', ...spot(153, 396), wide: 2, high: 4 },
-    { kind: 'pumpingside', ...spot(156, 395), wide: 5, high: 7 },
+    { kind: 'shed', ...spot(155, 396), wide: 2, high: 4 },
     { kind: 'pole', ...spot(168, 409), wide: 1, high: 1 },
     { kind: 'pole', ...spot(168, 425), wide: 1, high: 1 },
     { kind: 'islet', ...spot(173, 402), wide: 3, high: 3 },

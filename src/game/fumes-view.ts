@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { drawPuff, PUFF_SIZES, puffAt, PUFFS } from '../art/fumes.ts';
-import { grilleOf } from '../art/pumpingside.ts';
+import { grilleOf } from '../art/pumping.ts';
 import { TILE } from '../art/tiles.ts';
 import type { WorldMap } from '../core/map.ts';
 
@@ -20,10 +20,10 @@ export class FumesView {
       texture.refresh();
     });
     this.clouds = world.data.buildings
-      .filter((b) => b.kind === 'pumpingside')
+      .filter((b) => b.kind === 'pumping')
       .map((b) => ({
-        x: b.x * TILE + grilleOf(TILE).x,
-        y: b.y * TILE + grilleOf(TILE).y,
+        x: b.x * TILE + grilleOf().x,
+        y: b.y * TILE + grilleOf().y,
         puffs: Array.from({ length: PUFFS }, () => scene.add.image(0, 0, 'puff-0').setOrigin(0).setDepth(DEPTH)),
       }));
   }
