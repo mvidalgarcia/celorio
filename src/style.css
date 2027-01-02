@@ -124,6 +124,17 @@ body {
   image-rendering: pixelated;
 }
 
+/* On a phone held sideways, all in one row so the button fits too */
+@media (max-height: 480px) and (min-width: 560px) {
+  #start > div {
+    width: min(660px, 100%);
+  }
+
+  #start-looks {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 #start button {
   min-width: 180px;
   min-height: 52px;

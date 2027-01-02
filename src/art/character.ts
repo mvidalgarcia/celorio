@@ -20,6 +20,20 @@ export type Look = {
   beret?: { color: string; light: string };
   /** Short hair. */
   short?: boolean;
+  /** A child: same head, shorter body. */
+  small?: boolean;
+  /** Bare legs below the trousers. */
+  shorts?: boolean;
+  /** The trousers are a skirt. */
+  skirt?: boolean;
+  /** Open collar and buttons of a shirt. */
+  collar?: string;
+  /** Jumper over the shoulders, with its sleeves tied in front. */
+  jumper?: { color: string; dark: string };
+  /** Sunglasses, pushed up on the hair. */
+  shades?: boolean;
+  /** Hair in a bun. */
+  bun?: boolean;
 };
 
 const PALE = { skin: '#f8c8a0', skinDark: '#d89878' };
@@ -34,6 +48,18 @@ export const LOOKS: Look[] = [
   {
     name: 'Surfista', badge: '#2898c8', skin: '#c88858', skinDark: '#a06840', hair: '#e8c050', hairLight: '#f8e088',
     shirt: '#404860', stripe: '#38b0d8', trousers: '#404860',
+  },
+  {
+    name: 'Guaje', badge: '#f0a020', ...PALE, hair: '#c87830', hairLight: '#f0a858', short: true, small: true,
+    shirt: '#f8c830', trousers: '#3060b0', shorts: true,
+  },
+  {
+    name: 'Madrileño', badge: '#e87890', skin: '#f0b888', skinDark: '#c88c60', hair: '#482c1c', hairLight: '#8c6040', short: true, shades: true,
+    shirt: '#a8d0f0', collar: '#ffffff', jumper: { color: '#f08098', dark: '#c05870' }, trousers: '#d8c090',
+  },
+  {
+    name: 'Güela', badge: '#9068b8', ...PALE, hair: '#c8c8d0', hairLight: '#f0f0f4', short: true, bun: true,
+    shirt: '#9068b8', collar: '#d8c8e8', trousers: '#50486c', skirt: true,
   },
 ];
 
@@ -52,6 +78,7 @@ export const CROWD: Look[] = ([
   { ...TANNED, hair: '#c0c0c0', hairLight: '#e0e0e0', shirt: '#c05040', stripe: '#802828', trousers: '#605040', short: true },
   { ...DARK, hair: '#281818', hairLight: '#483028', shirt: '#48a890', trousers: '#f0e8d8' },
   { ...PALE, hair: '#906040', hairLight: '#b08058', shirt: '#e88838', trousers: '#485878', beret: { color: '#d8d0b8', light: '#f0ecd8' } },
+  { ...PALE, hair: '#603820', hairLight: '#906040', shirt: '#e04848', stripe: '#f8f8f0', trousers: '#304070', short: true, small: true, shorts: true },
   { ...TANNED, hair: '#a83828', hairLight: '#d06048', shirt: '#70a848', trousers: '#585068' },
 ] satisfies Omit<Look, 'name' | 'badge'>[]).map((look) => ({ name: '', badge: '', ...look }));
 
@@ -86,18 +113,35 @@ export function drawCharacter(
     r(SHOE, 9, 13 + rr, 2, 2);
   }
 
-  const y = bob;
+  if (look.skirt) {
+    r(LINE, 3, 15, 10, 3);
+    r(look.trousers, 4, 15, 8, 2);
+  } else if (look.shorts)
+    if (side) r(look.skin, 6, 16, 4, 1);
+    else for (const x of [5, 9]) r(look.skin, x, 16, 2, 1);
+
+  const low = look.small ? 3 : 0;
+  const y = bob + low;
   // Body
   const [left, wide] = side ? [5, 6] : [4, 8];
-  r(LINE, left - 1, 10 + y, wide + 2, 6 - y);
-  r(look.shirt, left, 10 + y, wide, 5 - y);
+  r(LINE, left - 1, 10 + y, wide + 2, Math.max(3, 6 - y));
+  r(look.shirt, left, 10 + y, wide, Math.max(2, 5 - y));
   if (look.stripe) for (const row of [11, 13]) r(look.stripe, left, row + y, wide, 1);
-  if (side) r(look.skin, 7 + (frame === 1 ? 1 : frame === 2 ? -1 : 0), 13, 2, 2);
+  if (side) r(look.skin, 7 + (frame === 1 ? 1 : frame === 2 ? -1 : 0), 13 + (low ? 1 : 0), 2, 2);
   else {
-    r(LINE, 2, 11 + y, 2, 4);
-    r(LINE, 12, 11 + y, 2, 4);
-    r(look.skin, 3, 13 + (frame === 1 ? 0 : y), 1, 2);
-    r(look.skin, 12, 13 + (frame === 2 ? 0 : y), 1, 2);
+    r(LINE, 2, 11 + y, 2, low ? 3 : 4);
+    r(LINE, 12, 11 + y, 2, low ? 3 : 4);
+    const hand = low ? 14 : 13;
+    r(look.skin, 3, hand + (frame === 1 ? 0 : bob), 1, 2);
+    r(look.skin, 12, hand + (frame === 2 ? 0 : bob), 1, 2);
+  }
+  if (look.collar && dir !== 'up') {
+    const x = side ? 5 : 6;
+    r(look.collar, x, 11 + y, side ? 2 : 4, 1);
+    if (!side) {
+      r(look.skin, 7, 11 + y, 2, 1);
+      r(look.collar, 7, 13 + y, 1, 1);
+    }
   }
 
   // Head
@@ -131,6 +175,30 @@ export function drawCharacter(
   r(look.hair, 4, 1 + y, 8, 1);
   r(look.hair, 3, 2 + y, 10, 3);
   r(look.hairLight, 5, 2 + y, 4, 1);
+  if (look.shades) {
+    r(LINE, side ? 3 : 4, 3 + y, side ? 7 : 8, 1);
+    if (dir !== 'up') for (const x of side ? [3] : [4, 9]) r('#587090', x, 3 + y, 3, 1);
+  }
+  if (look.bun) {
+    const x = side ? 10 : 6;
+    r(LINE, x - 1, 0, 6, 2 + y);
+    r(look.hair, x, y, 4, 2);
+    r(look.hairLight, x + 1, y, 2, 1);
+  }
+  if (look.jumper) {
+    const [x, w] = side ? [5, 6] : [3, 10];
+    r(look.jumper.dark, x, 11 + y, w, 1);
+    r(look.jumper.color, x, 10 + y, w, 1);
+    if (dir === 'down') {
+      r(look.jumper.color, 6, 11 + y, 4, 1);
+      r(look.jumper.dark, 7, 12 + y, 2, 1);
+      r(look.jumper.color, 6, 12 + y, 1, 3);
+      r(look.jumper.color, 9, 12 + y, 1, 2);
+    } else if (dir === 'up') {
+      r(look.jumper.color, 4, 11 + y, 8, 2);
+      r(look.jumper.dark, 5, 13 + y, 6, 1);
+    }
+  }
   if (look.short) return;
   if (dir === 'down')
     for (const [line, x] of [[2, 3], [12, 12]]) {

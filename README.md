@@ -12,7 +12,7 @@ around without zigzagging.
 
 ## What you can do
 
-- Choose one of three characters. The game remembers your last choice.
+- Choose one of six characters: neighbours, a surfer, a kid, a grandmother or a visitor from Madrid. The game remembers your last choice.
 - Walk the streets and beaches around Palombina and the convent, an area of about 480 × 835 m.
 - Come across real places: the church and its hoguera, La Rotonda kiosk, El Tábanu, the Palombina beach bar, the Peñamesada supermarket, the sports court, the Chiki Bar, a house in ruins, the old tower on the beach…
 - Go down the road to the port, with its slipway and its boats.
