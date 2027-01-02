@@ -21,6 +21,7 @@ import { HogueraView } from './hoguera-view.ts';
 import type { Input } from './input.ts';
 import { NeighboursView } from './neighbours-view.ts';
 import { addLamps } from './lamps-view.ts';
+import { NightView } from './night-view.ts';
 import { GateView } from './gate-view.ts';
 import { InteriorView } from './interior-view.ts';
 import { Net } from './net.ts';
@@ -49,6 +50,7 @@ export class WorldScene extends Phaser.Scene {
   private gulls!: GullsView;
   private hoguera!: HogueraView;
   private tallTrees!: TallTreesView;
+  private night!: NightView;
   private readonly swell = new Swell();
   private readonly surfHint = new SurfHint();
   private waves!: WavesView;
@@ -84,6 +86,7 @@ export class WorldScene extends Phaser.Scene {
     this.hoguera = new HogueraView(this, world);
     addLamps(this, world);
     this.tallTrees = new TallTreesView(this, world);
+    this.night = new NightView(this, world);
     this.player = new Actor(world, spawn.x, spawn.y);
     this.playerView = new ActorView(this, this.player);
     this.traffic = new Traffic(world, CARS);
@@ -151,6 +154,7 @@ export class WorldScene extends Phaser.Scene {
     this.gulls.update(view, time);
     this.hoguera.update(time);
     this.tallTrees.update(this.playerView.center, delta);
+    this.night.update(now, view, this.playerView.center);
     this.debugPanel.update(view);
     this.others.placeNames(view, this.cameras.main.zoom);
     this.chat.update(view, this.cameras.main.zoom, this.playerView.center, !this.debugMap.isOpen);

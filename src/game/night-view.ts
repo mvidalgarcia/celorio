@@ -1,0 +1,75 @@
+import Phaser from 'phaser';
+import { LAMP } from '../art/streetlamp.ts';
+import { TILE } from '../art/tiles.ts';
+import { darkness, glow, sunAltitude } from '../core/daylight.ts';
+import { doorOf, type BuildingKind, type WorldMap } from '../core/map.ts';
+import { hash } from '../core/route.ts';
+
+/** Over everything in the village, and below the debug drawings. */
+const DEPTH = 2e5;
+const HOMES = new Set<BuildingKind>(['house', 'chalet', 'terraced', 'redhouse', 'yellowhouse', 'twotone', 'cancelas', 'tabanu', 'chiki', 'market', 'kiosk', 'convent', 'church']);
+/** What is left of each colour, in the middle of the night and at sunset. */
+const NIGHT = [0.38, 0.44, 0.72];
+const SUNSET = [1, 0.84, 0.68];
+
+type Light = { image: Phaser.GameObjects.Image; x: number; y: number; strength: number };
+
+/** A round light, in steps, like the rest of the drawing. */
+function disc(scene: Phaser.Scene, key: string, radius: number, [red, green, blue]: number[]) {
+  const texture = scene.textures.createCanvas(key, radius * 2, radius * 2)!;
+  const steps = 12;
+  for (let y = 0; y < radius * 2; y++)
+    for (let x = 0; x < radius * 2; x++) {
+      const near = 1 - Math.hypot(x + 0.5 - radius, y + 0.5 - radius) / radius;
+      if (near <= 0) continue;
+      texture.context.fillStyle = `rgba(${red},${green},${blue},${(Math.ceil(near * steps) / steps) ** 2})`;
+      texture.context.fillRect(x, y, 1, 1);
+    }
+  texture.refresh();
+}
+
+/** The light of each hour of the day, with the street lamps and the houses lit at night. */
+export class NightView {
+  private readonly veil: Phaser.GameObjects.Rectangle;
+  private readonly lights: Light[] = [];
+  private readonly player: Phaser.GameObjects.Image;
+  private readonly outdoors: number;
+
+  constructor(scene: Phaser.Scene, world: WorldMap) {
+    this.outdoors = world.data.outdoors * TILE;
+    this.veil = scene.add.rectangle(0, 0, 1, 1, 0xffffff).setOrigin(0).setDepth(DEPTH).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    disc(scene, 'light-lamp', 56, [255, 196, 104]);
+    disc(scene, 'light-home', 26, [255, 176, 88]);
+    const light = (key: string, x: number, y: number, strength: number) => {
+      const image = scene.add.image(x, y, key).setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+      this.lights.push({ image, x, y, strength });
+    };
+    for (const b of world.data.buildings) {
+      if (b.kind === 'lamp') light('light-lamp', b.x * TILE + TILE / 2 - LAMP.foot + 16, (b.y + 1) * TILE - LAMP.height + 24, 0.5);
+      // Not everybody is at home
+      if (!HOMES.has(b.kind) || hash(b.x, b.y) > 0.75) continue;
+      const door = doorOf(b);
+      light('light-home', (door.x + 0.5) * TILE, (door.y + 0.5 - (b.kind === 'twotone' ? 3 : 0)) * TILE, 0.55);
+    }
+    this.player = scene.add.image(0, 0, 'light-lamp').setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+  }
+
+  update(now: number, view: { x: number; y: number; width: number; height: number }, player: { x: number; y: number }) {
+    const altitude = sunAltitude(now);
+    const [dark, golden] = [darkness(altitude), glow(altitude)];
+    const outside = view.y < this.outdoors;
+    this.veil.setVisible(outside && dark + golden > 0);
+    if (this.veil.visible) {
+      const [r, g, b] = [0, 1, 2].map((i) => Math.round(255 * (1 - dark * (1 - NIGHT[i])) * (1 - golden * (1 - SUNSET[i]))));
+      this.veil.setFillStyle(Phaser.Display.Color.GetColor(r, g, b)).setPosition(view.x - TILE, view.y - TILE).setSize(view.width + 2 * TILE, view.height + 2 * TILE);
+    }
+    const lit = outside && dark > 0.3;
+    for (const { image, x, y, strength } of this.lights) {
+      const seen = lit && x > view.x - 60 && x < view.x + view.width + 60 && y > view.y - 60 && y < view.y + view.height + 60;
+      image.setVisible(seen);
+      if (seen) image.setAlpha(strength * dark);
+    }
+    // Just enough to find oneself
+    this.player.setVisible(lit).setPosition(player.x, player.y).setAlpha(0.16 * dark);
+  }
+}
