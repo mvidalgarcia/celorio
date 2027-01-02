@@ -1,5 +1,6 @@
 import { strokeAt } from '../core/bells.ts';
 import { Terrain, type WorldMap } from '../core/map.ts';
+import type { Car } from '../core/traffic.ts';
 import type { Sky } from './sky.ts';
 import { isTyping } from './typing.ts';
 
@@ -8,12 +9,14 @@ const SEA_REACH = 48;
 const GULLS_REACH = 45;
 const BELLS_REACH = 190;
 const COWS_REACH = 26;
+const HORN_REACH = 30;
+const CAR_REACH = 15;
 /** How often the distance to the sea is measured again. */
 const LISTEN_MS = 400;
 const VOLUME = 0.8;
 
 type Loop = { gain: GainNode; filter: BiquadFilterNode };
-type Speakers = { context: AudioContext; out: GainNode; sea: Loop; rain: Loop; wind: Loop };
+type Speakers = { context: AudioContext; out: GainNode; sea: Loop; rain: Loop; wind: Loop; road: Loop };
 
 /** What can be heard: the sea, the rain, the wind, the gulls and the bells. All of it is made here, without recordings. */
 export class Sounds {
@@ -57,6 +60,28 @@ export class Sounds {
     const context = this.speakers?.context;
     if (!context) return;
     void (this.muted || document.hidden ? context.suspend() : context.resume()).catch(() => {});
+  }
+
+  /** The horn of a car so many tiles away: one long blast, or a short one before it. Each car has its own pitch. */
+  horn(car: number, twice: boolean, away: number) {
+    if (this.speakers?.context.state !== 'running') return;
+    const { context, out } = this.speakers;
+    const volume = 0.16 * Math.max(0.15, 1 - away / HORN_REACH);
+    const pitch = 350 + ((car * 37) % 110);
+    if (twice) blast(context, out, pitch, volume, 0, 0.12);
+    blast(context, out, pitch, volume, twice ? 0.2 : 0, 0.55);
+  }
+
+  /** Engines and tyres of the cars going by: it swells as they come near and fades as they leave. */
+  drive(cars: Car[], at: { x: number; y: number }) {
+    if (this.speakers?.context.state !== 'running') return;
+    const { context, road } = this.speakers;
+    let near = 0;
+    // One that is waiting only ticks over
+    for (const c of cars) if (c.out) near += Math.max(0, 1 - Math.hypot(c.x - at.x - 0.5, c.y - at.y - 0.5) / CAR_REACH) ** 2 * (c.waiting > 0.3 ? 0.3 : 1);
+    near = Math.min(1, near);
+    road.gain.gain.setTargetAtTime(near * 1.3, context.currentTime, 0.1);
+    road.filter.frequency.setTargetAtTime(300 + near * 900, context.currentTime, 0.1);
   }
 
   /** `at` is where the player is, in tiles, and `cows` where the cows are. */
@@ -143,6 +168,7 @@ function build(): Speakers {
     out,
     sea: loop('lowpass', 1300, { every: 7.5, depth: 0.42 }),
     rain: loop('lowpass', 5200),
+    road: loop('lowpass', 300),
     wind: loop('bandpass', 320, { every: 11, depth: 0.4 }),
   };
 }
@@ -159,6 +185,24 @@ function bell(context: AudioContext, out: AudioNode, volume: number) {
     tone.connect(gain).connect(out);
     tone.start(now);
     tone.stop(now + seconds);
+  }
+}
+
+/** A car horn: two notes at once, a third apart. */
+function blast(context: AudioContext, out: AudioNode, pitch: number, volume: number, after: number, seconds: number) {
+  const from = context.currentTime + after;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0, from);
+  gain.gain.linearRampToValueAtTime(volume, from + 0.015);
+  gain.gain.setValueAtTime(volume, from + seconds - 0.04);
+  gain.gain.linearRampToValueAtTime(0, from + seconds);
+  const filter = new BiquadFilterNode(context, { type: 'lowpass', frequency: 2400 });
+  filter.connect(gain).connect(out);
+  for (const ratio of [1, 1.25]) {
+    const tone = new OscillatorNode(context, { type: 'sawtooth', frequency: pitch * ratio });
+    tone.connect(filter);
+    tone.start(from);
+    tone.stop(from + seconds);
   }
 }
 

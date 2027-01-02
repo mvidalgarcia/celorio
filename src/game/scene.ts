@@ -103,7 +103,7 @@ export class WorldScene extends Phaser.Scene {
     this.player = new Actor(world, spawn.x, spawn.y);
     this.playerView = new ActorView(this, this.player);
     this.traffic = new Traffic(world, CARS);
-    this.trafficView = new TrafficView(this, this.traffic);
+    this.trafficView = new TrafficView(this, this.traffic, (car, twice) => this.sounds.horn(car.id, twice, Math.hypot(car.x - this.player.x, car.y - this.player.y)));
     this.sky = new Sky();
     this.night = new NightView(this, world, this.traffic);
     this.weather = new WeatherView(this, world);
@@ -179,6 +179,7 @@ export class WorldScene extends Phaser.Scene {
     this.tallTrees.update(this.playerView.center, delta);
     this.night.update(this.sky, view, this.playerView.center);
     this.weather.update(this.sky, now, time, seconds, view);
+    this.sounds.drive(this.traffic.cars, this.player);
     this.sounds.update(this.sky, now, time, this.player, this.cows);
     this.debugPanel.update(view);
     this.others.placeNames(view, this.cameras.main.zoom);

@@ -82,7 +82,7 @@ players never contact it. Without a server the sky is clear; the debug panel let
 
 ### Sound
 
-The sea, the rain, the wind, the gulls and the church bells are synthesised in the browser (`src/game/sounds.ts`), with no
+The sea, the rain, the wind, the gulls, the cowbells, the cars and their horns and the church bells are synthesised in the browser (`src/game/sounds.ts`), with no
 recordings. The sea gets louder towards the shore, and the bells strike the hours and half hours of the real clock.
 
 ### Debug panel

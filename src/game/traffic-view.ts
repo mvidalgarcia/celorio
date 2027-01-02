@@ -20,8 +20,10 @@ function slant(car: Car): number {
 export class TrafficView {
   private readonly cars: { image: Phaser.GameObjects.Image; label: HTMLElement; beeps: number }[];
   private readonly traffic: Traffic;
+  private readonly onHorn: (car: Car, twice: boolean) => void;
 
-  constructor(scene: Phaser.Scene, traffic: Traffic) {
+  constructor(scene: Phaser.Scene, traffic: Traffic, onHorn: (car: Car, twice: boolean) => void) {
+    this.onHorn = onHorn;
     this.traffic = traffic;
     const texture = scene.textures.createCanvas('cars', CAR.width * DIRECTIONS.length, CAR.height * CARS.length)!;
     CARS.forEach((model, row) =>
@@ -50,7 +52,11 @@ export class TrafficView {
       const upright = car.facing === 'up' || car.facing === 'down';
       shown.image.setFrame(`${car.id % CARS.length}-${car.facing}`).setPosition(x + CAR.width / 2, y + CAR.height / 2).setRotation(slant(car)).setDepth(car.y + (upright ? 1 : 0.5));
       const beeps = Math.floor(car.waiting / PATIENCE);
-      if (beeps > shown.beeps) say(shown.label, beeps % 2 ? '¡Piiii!' : '¡Pi, piiii!');
+      if (beeps > shown.beeps) {
+        const twice = beeps % 2 === 0;
+        say(shown.label, twice ? '¡Pi, piiii!' : '¡Piiii!');
+        this.onHorn(car, twice);
+      }
       shown.beeps = beeps;
       stayOnScreen(shown.label, Math.round((car.x * TILE - view.x) * zoom), Math.round((y - view.y + 4) * zoom));
     });
