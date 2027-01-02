@@ -1,0 +1,221 @@
+/**
+ * The ordinary houses of the village, of any shape. They are drawn by stretches of façade: the columns in a row whose
+ * south wall is on the same line. Each house keeps its style: whitewashed with a wooden balcony, of stone, with a
+ * glazed gallery, like those of the emigrants who came back from America, or plain with shutters.
+ */
+import { hash } from '../core/route.ts';
+import type { Building } from '../core/map.ts';
+
+type Ctx = CanvasRenderingContext2D;
+type Rect = (color: string, x: number, y: number, w: number, h: number) => void;
+
+const C = {
+  stone: '#b8ac98', stoneLight: '#d0c4b0', stoneDark: '#988c7c', seam: '#80766a', quoin: '#d8ccb8',
+  wood: '#8c5430', woodLight: '#b07444', woodDark: '#583420', frame: '#f8f8f4', frameDark: '#c8c8c0',
+  glass: '#587090', glassLight: '#a8d0e8', leaf: '#48984c', flowers: ['#e04858', '#f088b0', '#f8c840'],
+  shadow: 'rgba(40,40,64,.28)', chimney: '#ecdcc8', chimneyDark: '#c4b094', garage: '#b8b4ac', garageDark: '#94908c',
+};
+type Style = { wall: string; shade: string; trim: string; kind: 'balcony' | 'stone' | 'gallery' | 'shutters' };
+const STYLES: Style[] = [
+  { wall: '#f8f4ea', shade: '#d4d0c4', trim: '#487848', kind: 'balcony' },
+  { wall: '#c0b4a0', shade: '#988c7c', trim: '#8c5430', kind: 'stone' },
+  { wall: '#f0cc80', shade: '#cca460', trim: '#f8f8f4', kind: 'gallery' },
+  { wall: '#f4e4c8', shade: '#d4c0a0', trim: '#a04038', kind: 'shutters' },
+  { wall: '#a8ccd8', shade: '#84a8b8', trim: '#f8f8f4', kind: 'gallery' },
+  { wall: '#f0c4ac', shade: '#cc9c84', trim: '#487088', kind: 'shutters' },
+  { wall: '#f4ecd8', shade: '#d0c4ac', trim: '#8c5430', kind: 'balcony' },
+];
+const TILES = [
+  { roof: '#d8704c', light: '#f09068', dark: '#a84c34' },
+  { roof: '#c8603c', light: '#e07c50', dark: '#943c28' },
+  { roof: '#dc8058', light: '#f4a078', dark: '#b05c3c' },
+];
+const SLATES = [
+  { roof: '#6c7484', light: '#8c94a4', dark: '#4c5464' },
+  { roof: '#747480', light: '#9494a0', dark: '#54545f' },
+];
+
+/** What one cell of the house shows: which stretch of its façade it is in, or its place on the roof. */
+export type HouseCell = {
+  /** Stretch of façade or of roof under which it is: how many tiles wide, and which one of them this is. */
+  wide: number;
+  at: number;
+  /** Rows from the top of its column, and how many the roof and the façade have. */
+  row: number;
+  roof: number;
+  front: number;
+  /** Tile of the stretch with the front door, or -1. */
+  door: number;
+  /** Is there more of the same house, with the same ridge, on that side? */
+  left: boolean;
+  right: boolean;
+};
+
+export function drawHouseCell(c: Ctx, b: Building, cell: HouseCell, px: number, py: number, tile: number) {
+  c.save();
+  c.beginPath();
+  c.rect(px, py, tile, tile);
+  c.clip();
+  const ox = px - cell.at * tile;
+  const front = cell.row >= cell.roof;
+  const oy = front ? py - (cell.row - cell.roof) * tile : py;
+  const r: Rect = (color, x, y, w, h) => {
+    c.fillStyle = color;
+    c.fillRect(ox + x, oy + y, w, h);
+  };
+  if (front) drawFront(r, b, cell, tile);
+  else drawRoof(r, b, cell, tile);
+  c.restore();
+}
+
+function drawRoof(r: Rect, b: Building, { wide, at, row, roof, left, right }: HouseCell, tile: number) {
+  const p = b.roof === 'slate' ? SLATES[b.id % SLATES.length] : TILES[b.id % TILES.length];
+  const ridge = Math.max(0, Math.round(roof * 0.42) - 1);
+  const near = row > ridge;
+  const x0 = at * tile;
+  const [main, line, spark] = near ? [p.roof, p.dark, p.light] : [p.dark, p.roof, p.roof];
+  r(main, x0, 0, tile, tile);
+  for (let y = 0; y < tile; y += 4) {
+    r(line, x0, y + 3, tile, 1);
+    for (let x = (row * 4 + y / 4) % 2 ? 1 : 4; x < tile; x += 6) r(spark, x0 + x, y + 1, 2, 1);
+  }
+  if (row === ridge && roof > 1) {
+    r(p.light, x0, 12, tile, 3);
+    r(p.dark, x0, 15, tile, 1);
+    for (let x = 4; x < tile; x += 6) r(p.roof, x0 + x, 12, 1, 3);
+  }
+  if (row === 0) r(p.dark, x0, 0, tile, 1);
+  if (!left) {
+    r(p.light, x0, 0, 2, tile);
+    r(p.dark, x0 + 2, 0, 1, tile);
+  }
+  if (!right) {
+    r(p.light, x0 + tile - 3, 0, 1, tile);
+    r(p.dark, x0 + tile - 2, 0, 2, tile);
+  }
+  // A chimney on the ridge of each stretch, and now and then a skylight
+  const stack = Math.floor(hash(b.id, wide) * (wide - 2)) + 1;
+  if (wide >= 4 && roof > 2 && row === ridge && at === stack) {
+    r(C.shadow, x0 + 12, 6, 3, 10);
+    r(C.chimney, x0 + 4, 3, 8, 13);
+    r(C.chimneyDark, x0 + 9, 3, 3, 13);
+    r(p.dark, x0 + 3, 1, 10, 3);
+    r(p.light, x0 + 3, 1, 10, 1);
+  }
+  if (wide >= 5 && roof - ridge > 2 && row === ridge + 1 && at === 1 + ((stack + 1) % (wide - 2)) && hash(b.id, 5) > 0.4) {
+    r(C.frame, x0 + 3, 4, 10, 9);
+    r(C.glass, x0 + 4, 5, 8, 7);
+    r(C.glassLight, x0 + 4, 5, 4, 3);
+  }
+}
+
+function masonry(r: Rect, x0: number, y0: number, w: number, h: number, seed: number) {
+  r(C.seam, x0, y0, w, h);
+  for (let y = 0, row = 0; y < h; y += 4, row++)
+    for (let x = row % 2 ? -4 : 0; x < w; x += 8) {
+      const from = Math.max(0, x);
+      const long = Math.min(w, x + 7) - from;
+      if (long > 0) r([C.stone, C.stoneLight, C.stoneDark][Math.floor(hash(seed + x, y * 7 + y0) * 3)], x0 + from, y0 + y, long, Math.min(3, h - y));
+    }
+}
+
+function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile: number) {
+  const s = STYLES[b.kind === 'shed' ? 1 : b.id % STYLES.length];
+  const [w, h] = [wide * tile, front * tile];
+  const ground = h - tile;
+  if (s.kind === 'stone') masonry(r, 0, 0, w, h, b.id);
+  else {
+    r(s.wall, 0, 0, w, h);
+    r(C.stoneDark, 0, h - 4, w, 4);
+    r(C.stone, 0, h - 4, w, 1);
+    // Corners of dressed stone
+    if (s.kind !== 'shutters' && wide > 2)
+      for (let y = 0; y < h; y += 4)
+        for (const right of [false, true]) {
+          const long = (y / 4) % 2 ? 4 : 6;
+          r(C.quoin, right ? w - long : 0, y, long, 3);
+          r(C.stoneDark, right ? w - long : 0, y + 3, long, 1);
+        }
+  }
+
+  const pane = (x: number, y: number, wd: number, hg: number) => {
+    r(s.kind === 'stone' ? C.quoin : C.frame, x - 1, y - 1, wd + 2, hg + 2);
+    r(C.glass, x, y, wd, hg);
+    r(C.glassLight, x, y, Math.ceil(wd / 2) - 1, Math.ceil(hg / 2));
+    r(s.kind === 'stone' ? C.woodDark : C.frame, x + Math.floor(wd / 2), y, 1, hg);
+  };
+  const shutters = (x: number, y: number, wd: number, hg: number) => {
+    for (const k of [x - 4, x + wd + 1]) {
+      r(s.trim, k, y - 1, 3, hg + 2);
+      for (let j = 1; j < hg; j += 2) r(C.shadow, k, y - 1 + j, 3, 1);
+    }
+  };
+  const flowers = (x: number, y: number, long: number) => {
+    r(C.leaf, x, y, long, 2);
+    for (let k = 0; k < long; k += 3) r(C.flowers[(b.id + k) % 3], x + k, y - 1 + (k % 2), 2, 1);
+  };
+
+  // Ground floor: the door, windows at its sides and, where there is no door but plenty of wall, a garage
+  const garage = b.kind === 'house' && door < 0 && wide >= 4 ? 1 : -9;
+  for (let t = 0; t < wide; t++) {
+    const x = t * tile;
+    if (t === door) {
+      r(C.quoin, x + 1, ground, 14, 16);
+      r(s.kind === 'shutters' ? s.trim : C.wood, x + 3, ground + 2, 10, 14);
+      r(C.shadow, x + 8, ground + 2, 1, 14);
+      r(C.glassLight, x + 5, ground + 4, 2, 4);
+      r(C.glassLight, x + 10, ground + 4, 2, 4);
+      r('#f8d860', x + 10, ground + 10, 1, 2);
+      r(C.stoneLight, x, ground + 15, 16, 1);
+    } else if (t === garage) {
+      r(C.quoin, x, ground + 1, tile * 2 - 1, 15);
+      r(C.garage, x + 2, ground + 3, tile * 2 - 5, 13);
+      for (let y = 5; y < 15; y += 3) r(C.garageDark, x + 2, ground + y, tile * 2 - 5, 1);
+    } else if (t !== garage + 1 && (door < 0 ? t % 2 === (garage > 0 ? 0 : 1) || wide === 1 : Math.abs(t - door) % 2 === 1 || wide < 4)) {
+      pane(x + 4, ground + 4, 8, 7);
+      if (s.kind === 'shutters') shutters(x + 4, ground + 4, 8, 7);
+    }
+  }
+
+  // Upstairs
+  if (front > 1) {
+    if (s.kind === 'balcony' && wide >= 4) {
+      const [x0, x1] = [8, w - 8];
+      for (let x = x0 + 5; x < x1 - 8; x += 16) {
+        r(C.woodDark, x, 3, 8, 12);
+        pane(x + 1, 4, 6, 9);
+      }
+      r(C.shadow, x0, ground, x1 - x0, 3);
+      r(C.woodLight, x0, 8, x1 - x0, 1);
+      r(C.wood, x0, 9, x1 - x0, 1);
+      for (let x = x0; x < x1; x += 3) r(C.wood, x, 10, 1, 5);
+      r(C.woodDark, x0, 14, x1 - x0, 2);
+      for (let x = x0; x < x1; x += 24) r(C.woodDark, x, 2, 2, 13);
+      r(C.woodDark, x1 - 2, 2, 2, 13);
+      flowers(x0 + 4, 8, 7);
+      if (wide > 5) flowers(x1 - 13, 8, 7);
+    } else if (s.kind === 'gallery' && wide >= 4) {
+      const long = Math.min(w - 20, 72);
+      const x0 = Math.round((w - long) / 2);
+      r(C.shadow, x0, ground, long, 2);
+      r(C.frame, x0, 2, long, 14);
+      for (let x = 2; x < long - 3; x += 5) {
+        r(C.glass, x0 + x, 4, 4, 7);
+        r(C.glassLight, x0 + x, 4, 2, 4);
+        r(C.frame, x0 + x, 7, 4, 1);
+      }
+      r(C.frameDark, x0, 12, long, 1);
+      r(C.frameDark, x0, 15, long, 1);
+      if (x0 > 22) for (const x of [x0 - 14, x0 + long + 6]) pane(x, 5, 8, 8);
+    } else
+      for (let t = 0; t < wide; t++) {
+        if (wide > 2 && (door < 0 ? t % 2 === 0 : Math.abs(t - door) % 2 === 1) === (wide % 2 === 1 && door < 0)) continue;
+        pane(t * tile + 4, 4, 8, 8);
+        if (s.kind === 'shutters') shutters(t * tile + 4, 4, 8, 8);
+        else if (hash(b.id + t, 8) > 0.5) flowers(t * tile + 4, 12, 8);
+      }
+  }
+  // Shadow of the eaves, and the side away from the light
+  r(C.shadow, 0, 0, w, 2);
+  r(C.shadow, w - 1, 0, 1, h);
+}

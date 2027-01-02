@@ -28,6 +28,7 @@ import { drawPlanter, drawPortalFloor, drawSideWall } from './portal.ts';
 import { drawRampart } from './rampart.ts';
 import { drawRuin } from './ruin.ts';
 import { drawLampBase, drawWicket } from './streetlamp.ts';
+import { drawHouseCell } from './villagehouse.ts';
 import { drawTwoTone } from './twotone.ts';
 import { drawTallTreeBase } from './talltree.ts';
 import { drawParasol, drawTabanu } from './tabanu.ts';
@@ -530,17 +531,7 @@ function islands(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: numb
 
 type Palette = { roof: string; light: string; dark: string; wall: string; shade: string };
 const TILES_ROOF = { roof: '#d8683c', light: '#f09058', dark: '#a84428' };
-const HOUSES: Palette[] = [
-  { ...TILES_ROOF, wall: '#f8f4e8', shade: '#d0c8b8' },
-  { roof: '#c8583c', light: '#e07c50', dark: '#983828', wall: '#f8e4b0', shade: '#d4b880' },
-  { roof: '#e07848', light: '#f8a068', dark: '#b05030', wall: '#f0d0b8', shade: '#c8a088' },
-  { roof: '#b85040', light: '#d87458', dark: '#883430', wall: '#d8e4ec', shade: '#a8b8c8' },
-];
-const SLATES: Palette[] = [
-  { roof: '#707c8c', light: '#8c98a8', dark: '#4c5668', wall: '#f8f4e8', shade: '#d0c8b8' },
-  { roof: '#788088', light: '#949ca4', dark: '#525a64', wall: '#f8e8c8', shade: '#d4bc94' },
-];
-const SPECIAL: Partial<Record<BuildingKind, Palette>> = {
+const LARGE: Record<'convent' | 'hotel', Palette> = {
   convent: { roof: '#c06040', light: '#d88458', dark: '#8c4030', wall: '#f4d49c', shade: '#d8b078' },
   hotel: { ...TILES_ROOF, wall: '#f8d888', shade: '#d0a858' },
 };
@@ -581,7 +572,7 @@ function plainBuilding(c: Ctx, w: WorldMap, index: number, x: number, y: number,
     c.restore();
     return;
   }
-  const p = SPECIAL[b.kind] ?? (b.roof === 'slate' ? SLATES[b.id % SLATES.length] : HOUSES[b.id % HOUSES.length]);
+  const p = LARGE[b.kind === 'hotel' ? 'hotel' : 'convent'];
   const same = (dx: number, dy: number) => w.buildingIndex(x + dx, y + dy) === index;
 
   // Vertical run of this column: the south-facing façade at the bottom, the roof above it.
@@ -590,7 +581,33 @@ function plainBuilding(c: Ctx, w: WorldMap, index: number, x: number, y: number,
   let above = 0;
   while (same(0, -above - 1)) above++;
   const length = above + below + 1;
-  const stories = b.kind === 'convent' ? CONVENT_FRONT : b.kind === 'shed' ? 1 : 2;
+  if (b.kind === 'house' || b.kind === 'shed') {
+    const front = Math.min(b.kind === 'shed' ? 1 : 2, Math.floor(length / 2));
+    // On the façade a stretch is whatever has its base on the same line; on the roof, also its ridge
+    const run = (cx: number) => {
+      if (w.buildingIndex(cx, y) !== index) return null;
+      let [top, bottom] = [y, y];
+      while (w.buildingIndex(cx, top - 1) === index) top--;
+      while (w.buildingIndex(cx, bottom + 1) === index) bottom++;
+      return { top, bottom };
+    };
+    const alike = (cx: number) => {
+      const o = run(cx);
+      return !!o && o.bottom === y + below && (below < front ? Math.floor((o.bottom - o.top + 1) / 2) >= front : o.top === y - above);
+    };
+    let [from, to] = [x, x];
+    while (alike(from - 1)) from--;
+    while (alike(to + 1)) to++;
+    const door = doorOf(b);
+    const has = b.kind === 'house' || to > from;
+    drawHouseCell(c, b, {
+      wide: to - from + 1, at: x - from, row: above, roof: length - front, front,
+      door: has && door.y === y + below && door.x >= from && door.x <= to ? door.x - from : -1,
+      left: from < x, right: to > x,
+    }, px, py, TILE);
+    return;
+  }
+  const stories = b.kind === 'convent' ? CONVENT_FRONT : 2;
   const facade = Math.min(stories, Math.floor(length / 2));
 
   if (below < facade) {
@@ -598,11 +615,11 @@ function plainBuilding(c: Ctx, w: WorldMap, index: number, x: number, y: number,
     if (below === facade - 1) rect(c, p.shade, px, py, TILE, 3); // shadow under the eaves
     const atGround = below === 0;
     const door = doorOf(b);
-    if (atGround && y === door.y && x === door.x && b.kind !== 'shed') {
+    if (atGround && y === door.y && x === door.x) {
       rect(c, '#583828', px + 2, py + 2, 12, 14);
       rect(c, '#986040', px + 4, py + 4, 8, 12);
       rect(c, '#f8d860', px + 10, py + 9, 1, 2);
-    } else if ((x - b.x) % 2 === 1 || b.kind === 'shed') {
+    } else if ((x - b.x) % 2 === 1) {
       rect(c, '#506078', px + 3, py + 4, 10, 8);
       rect(c, '#90d0f0', px + 4, py + 5, 8, 6);
       rect(c, '#e0f8ff', px + 5, py + 5, 2, 4);
