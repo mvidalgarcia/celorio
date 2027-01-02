@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type MapData, WorldMap } from '../src/core/map.ts';
-import { Neighbours } from '../src/core/neighbours.ts';
+import { Neighbours, phrases } from '../src/core/neighbours.ts';
 import mapData from '../src/map.json';
 
 const world = new WorldMap(mapData as unknown as MapData);
@@ -42,5 +42,15 @@ describe('Neighbours', () => {
     expect(said.length).toBeGreaterThan(0);
     run(1, []);
     expect(p.moving).toBe(true);
+  });
+});
+
+describe('What the neighbours say', () => {
+  it('depends on the place, the hour and the dog, and fits in a bubble', () => {
+    expect(phrases(['church'], 10, false).some((t) => t.includes('bóveda'))).toBe(true);
+    expect(phrases([], 10, false).some((t) => t.includes('bóveda') || t.includes('perr'))).toBe(false);
+    expect(phrases([], 10, false)).toContain('¡Bonos díes!');
+    expect(phrases([], 23, true)).not.toContain('¡Bonos díes!');
+    for (const t of phrases(['beach', 'church', 'port', 'bar', 'tower'], 15, true)) expect(t.length, t).toBeLessThan(60);
   });
 });

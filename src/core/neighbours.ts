@@ -18,12 +18,44 @@ const VERGE = 0.75;
 /** Tiles between someone and their dog. */
 const LEASH = 1.4;
 
-const GREETINGS = [
-  '¡Buenas!', '¡Buenes, ho!', '¿Qué tal? ¿De paseo?', 'Hoy hay buena ola, ¿eh?', 'Cuidado con los coches, que van como van.',
-  'Voy al súper, que me cierran.', 'Esta tarde, una sidrina.', 'Dicen que mañana orbaya.', 'El torreón lleva ahí toda la vida.',
-  'Como en Celorio, en ningún sitio.', '¿Bajas a la playa?', 'La marea está subiendo.', '¡Hasta luego!', 'Vengo de ver los barcos del puerto.',
-  'El agua está fresquina.', 'Qué tranquilo se está aquí.',
+/** What they say anywhere. */
+const ANYWHERE = [
+  '¡Buenas!', '¡Buenes, ho!', '¡Meca, cuánto tiempo!', '¿Qué hay, ho?', '¿Qué tal? ¿De paseo?', '¿Y luego? ¿Tú de quién yes?',
+  '¡Ye lo que hay!', 'Aquí tamos, tirandín.', 'Home, ¿tú por aquí?', '¡Hala, hasta lueguín!', '¡Vamos tirando!', '¡Cagonmimanto, qué cuesta!',
+  'Cuidado con los coches, que van como van.', 'Voy al súper, que me cierran.', 'Esta tarde, una sidrina.', 'Ye prestoso esto, ¿eh?',
+  'Dicen que mañana orbaya.', 'Ta nublao, pero abre, ya verás.', 'Coge una chaquetina, que refresca.', 'Hoy se ven los Picos. Mañana llueve.',
+  'Como en Celorio, en ningún sitio.', 'Qué tranquilo se está aquí.', '¡Qué guapo ta’l día!', 'Préstame muncho verte.', 'Home, claro, ho.',
+  'Toy fartucu. ¡Vaya fabada!', 'Comí un cachopu como una sábana.', 'Nun te me esmorezas, que ya queda poco.', 'Tengo una fame que nun veo.',
+  'Va por ahí un orbayu finu que cala.', '¡Puxa Asturies!', '¡Ay, fíu, qué vieyu toy!', 'Esi coche ta mal aparcáu.', 'Nun corras tanto, ne.',
+  'Voy pa casa, que se me quema’l pote.', 'A ver si echamos una partida a la llave.', 'En agosto esto ye un fervinchu.',
 ];
+const MORNING = ['¡Bonos díes!', '¿Ya desayunaste, ho?', 'Voy por el pan, que luego nun queda.', 'Madrugaste, ¿eh?'];
+const AFTERNOON = ['¡Bones tardes!', 'Vengo de echar la siestina.', '¿Merendaste ya?', 'Ya pasó la hora del vermú, pero sidra siempre hay.'];
+const NIGHT = ['¡Bones nueches!', '¿A estes hores por ahí?', 'Voy pa la cama, que mañana hay que madrugar.', 'Mira qué guapa ta la lluna.'];
+const WITH_DOG = ['Tranquilu, que’l perru nun fai nada.', 'El perrín quier xugar.', 'Ye más bon que’l pan, acaríñalu.', 'Sácame él a mí de paseo.'];
+/** What they say near some places. */
+const NEAR: Record<string, string[]> = {
+  beach: ['Hoy hay buena ola, ¿eh?', '¿Bajas a la playa?', 'La marea está subiendo.', 'El agua está fresquina.', '¿Ta fría? ¡Qué va, ho, métete!', 'Echa crema, que tas como un cámbaru.', 'Con marea baja saco yo unes llámpares…'],
+  church: ['Por San Juan se planta aquí la hoguera.', 'Entra a la iglesia, que ta abierta.', 'Aquí había monjes, va pa mil años.', 'Mira pa la bóveda cuando entres.'],
+  port: ['Vengo de ver los barcos del puerto.', 'Hoy la mar ta picada.', 'Antes salíen de aquí munches llanches.', '¿Picaron, ho? Yo, nin un.'],
+  bar: ['¿Echamos un culín?', 'Pon ahí una de sidra, ¡y escánciala bien!', 'Unos calamarinos y p’alante.', 'Esta ronda ye mía, home.'],
+  tower: ['El torreón lleva ahí toda la vida.'],
+};
+/** Which places of the map are of each of those kinds. */
+const KIND: [RegExp, string][] = [
+  [/playa|chiringuito/i, 'beach'], [/iglesia/i, 'church'], [/puerto/i, 'port'], [/torre/i, 'tower'],
+  [/bar|kiosko|tábanu|cancelas|chiringuito/i, 'bar'],
+];
+/** Tiles around a place where it is talked about. */
+const AROUND = 32;
+/** Greetings in a row that are all different. */
+const MEMORY = 20;
+
+/** What someone could say there, at that hour. What belongs to the place or the hour comes up as often as the rest. */
+export function phrases(near: string[], hour: number, dog: boolean): string[] {
+  const special = [...near.flatMap((n) => NEAR[n] ?? []), ...(hour < 6 || hour >= 21 ? NIGHT : hour < 13 ? MORNING : AFTERNOON), ...(dog ? WITH_DOG : [])];
+  return [...ANYWHERE, ...special, ...special];
+}
 
 export type Neighbour = {
   id: number;
@@ -48,6 +80,8 @@ export class Neighbours {
   private readonly routes: Route[];
   private readonly state: { late: number; stopped: number; greeted: number }[];
   private readonly world: WorldMap;
+  /** The last things heard, so as not to repeat them. */
+  private said: string[] = [];
 
   constructor(world: WorldMap, count: number) {
     this.world = world;
@@ -91,7 +125,12 @@ export class Neighbours {
 
       if (players.length && ms / 1000 - state.greeted > AGAIN && close(players[0], HELLO)) {
         state.greeted = ms / 1000;
-        hello(p.id, GREETINGS[Math.floor(hash(i, Math.floor(ms / 1000)) * GREETINGS.length)]);
+        const near = this.world.data.places.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < AROUND);
+        const kinds = KIND.filter(([name]) => near.some((q) => name.test(q.name))).map(([, kind]) => kind);
+        const list = phrases(kinds, new Date(ms).getHours(), !!p.dog).filter((text) => !this.said.includes(text));
+        const text = list[Math.floor(hash(i, Math.floor(ms / 1000)) * list.length)];
+        this.said = [...this.said, text].slice(-MEMORY);
+        hello(p.id, text);
       }
     });
   }
