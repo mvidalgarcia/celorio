@@ -23,6 +23,7 @@ export const config = {
     { name: 'Cruz de piedra', lat: 43.4293, lon: -4.80731 },
     { name: 'Casa en ruinas', lat: 43.428518, lon: -4.805529 },
     { name: 'Barrera de El Bosque', lat: 43.428977, lon: -4.805993 },
+    { name: 'Hotel A Mares', lat: 43.428885, lon: -4.808721 },
     { name: 'Chiki Bar', lat: 43.427641, lon: -4.809871 },
     { name: 'Parque infantil', lat: 43.427911, lon: -4.80937 },
     { name: 'Cancha polideportiva', lat: 43.428194, lon: -4.809333 },
@@ -75,6 +76,7 @@ export const config = {
     { id: 563478866, lat: 43.431285, lon: -4.807274, wide: 8, high: 10, pavement: false, kind: 'yellowhouse' },
     // Half red, half yellow, over rough stone, beside the ramp to the beach, with its walled yard
     { id: 563478867, lat: 43.431056, lon: -4.807273, wide: 7, high: 9, pavement: false, kind: 'twotone' },
+    { id: 1423976878, lat: 43.428896, lon: -4.808554, wide: 13, high: 11, pavement: false }, // Hotel A Mares, on the car park
     // Las Cancelas, with its front garden. It really faces the south-west.
     { id: 563482572, lat: 43.431042, lon: -4.809983, wide: 14, high: 12, pavement: false, kind: 'cancelas' },
   ] as { id: number; lat: number; lon: number; wide: number; high: number; pavement: boolean; kind?: BuildingKind }[],
@@ -269,6 +271,13 @@ export const config = {
     { kind: 'lamp', lat: 43.430421, lon: -4.807199, wide: 1, high: 1 },
     { kind: 'wicket', lat: 43.430030, lon: -4.807144, wide: 1, high: 1 },
     { kind: 'lamp', lat: 43.431096, lon: -4.807478, wide: 1, high: 1 },
+    // Terrace of the Hotel A Mares
+    { kind: 'parasol', lat: 43.429018, lon: -4.808851, wide: 2, high: 2 },
+    { kind: 'parasol', lat: 43.428964, lon: -4.808851, wide: 2, high: 2 },
+    { kind: 'table', lat: 43.428977, lon: -4.808851, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.428991, lon: -4.808814, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.428923, lon: -4.808851, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.428937, lon: -4.808814, wide: 1, high: 1 },
     // Ruined tower of the old landing place. It really faces the sea, to the north, a few metres further back
     { kind: 'keep', lat: 43.431690, lon: -4.806865, wide: 6, high: 8 },
     // Boats of the port, on the quay and at anchor
@@ -458,6 +467,19 @@ export const config = {
         ...[2, 16, 24, 32, 40, 48, 56, 64].map((y): Part => [Terrain.Wood, 1, y, 2, 2]),
         // and between the court and the flats
         ...[42, 46, 50, 54].map((y): Part => [Terrain.Wood, 21, y, 2, 2]),
+      ],
+    },
+    {
+      // Terrace of the Hotel A Mares, within a low wall, with its way out to the car park
+      lat: 43.429045, lon: -4.808869,
+      instead: [],
+      parts: [
+        [Terrain.Square, 0, 0, 4, 13],
+        [Terrain.Square, 4, 11, 13, 2],
+        [Terrain.Wall, 0, 12, 6, 1],
+        [Terrain.Wall, 10, 12, 8, 1],
+        [Terrain.Wall, 17, 0, 1, 12],
+        [Terrain.Square, 6, 13, 4, 3],
       ],
     },
   ] as { lat: number; lon: number; instead: number[]; parts: Part[] }[],
