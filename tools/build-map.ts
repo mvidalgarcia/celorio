@@ -61,6 +61,11 @@ const roadNodes = roads.map((w) => w.nodes.filter((id) => original.has(id)));
 const real = (id: number) => original.get(id)!;
 const upright = config.upright.map(({ lon, nodes }) => ({ x: Math.floor(project(bounds.north, lon)[0]), nodes }));
 const straight = straighten(roadNodes, real, STREETS, config.level, upright);
+for (const id of config.lateTurns) {
+  const line = straight.lines[roads.findIndex((w) => w.id === id)].at(-1)!;
+  const [a, b, c] = line.slice(-3);
+  line[line.length - 2] = [a[0] + c[0] - b[0], a[1] + c[1] - b[1]];
+}
 const shifted = config.shifted.flatMap(({ east, points }) =>
   points.map(([lat, lon]) => {
     const [x, y] = project(lat, lon);

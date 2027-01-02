@@ -23,7 +23,7 @@ export const config = {
     { name: 'Cruz de piedra', lat: 43.4293, lon: -4.80731 },
     { name: 'Casa en ruinas', lat: 43.428518, lon: -4.805529 },
     { name: 'Barrera de El Bosque', lat: 43.428977, lon: -4.805993 },
-    { name: 'Chiki Bar', lat: 43.427641, lon: -4.809945 },
+    { name: 'Chiki Bar', lat: 43.427641, lon: -4.809871 },
     { name: 'Parque infantil', lat: 43.427911, lon: -4.80937 },
     { name: 'Cancha polideportiva', lat: 43.428194, lon: -4.809333 },
     { name: 'Puerto de Celorio', lat: 43.434241, lon: -4.808127 },
@@ -79,6 +79,11 @@ export const config = {
    * look parallel to their neighbours, but too much for the straightening to notice.
    */
   level: [[1607456858, 521632259]] as [number, number][], // El Bosque, from the stone cross
+  /**
+   * Streets, by OpenStreetMap id, whose last corner goes on the opposite side: the road from the Chiki Bar comes up to
+   * the crossroads from the south, so that the bar stands right on the corner, as it does.
+   */
+  lateTurns: [157511116],
   /**
    * Streets that must come out as one vertical line, by the OpenStreetMap ids of their crossings and ends: the road
    * from the supermarket to La Rotonda, which really runs diagonally, in line with the promenade.
@@ -186,14 +191,20 @@ export const config = {
     { kind: 'bench', lat: 43.428019, lon: -4.808739, wide: 2, high: 1 },
     { kind: 'bench', lat: 43.428019, lon: -4.808647, wide: 2, high: 1 },
     // Chiki Bar, which OpenStreetMap has as part of the row of houses beside it. It really faces the road, to the south-east.
-    { kind: 'chiki', lat: 43.427803, lon: -4.809463, wide: 11, high: 8 },
-    { kind: 'awning', lat: 43.427695, lon: -4.8095, wide: 4, high: 3 },
-    { kind: 'awning', lat: 43.427695, lon: -4.809296, wide: 4, high: 3 },
-    { kind: 'table', lat: 43.427681, lon: -4.809407, wide: 1, high: 1 },
-    { kind: 'table', lat: 43.427654, lon: -4.809407, wide: 1, high: 1 },
-    { kind: 'table', lat: 43.427668, lon: -4.809333, wide: 1, high: 1 },
-    { kind: 'westwall', lat: 43.427641, lon: -4.8095, wide: 6, high: 2 },
-    { kind: 'eastwall', lat: 43.427641, lon: -4.809333, wide: 6, high: 2 },
+    { kind: 'chiki', lat: 43.427803, lon: -4.809389, wide: 11, high: 8 },
+    { kind: 'awning', lat: 43.427695, lon: -4.809426, wide: 4, high: 3 },
+    { kind: 'awning', lat: 43.427695, lon: -4.809222, wide: 4, high: 3 },
+    { kind: 'table', lat: 43.427681, lon: -4.809333, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.427654, lon: -4.809333, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.427668, lon: -4.809259, wide: 1, high: 1 },
+    { kind: 'westwall', lat: 43.427641, lon: -4.809426, wide: 6, high: 2 },
+    { kind: 'eastwall', lat: 43.427641, lon: -4.809259, wide: 6, high: 2 },
+    // Its dining room, closed with windows, and the fenced corner at the crossroads
+    { kind: 'diningroom', lat: 43.427803, lon: -4.809185, wide: 8, high: 8 },
+    { kind: 'slats', lat: 43.427816, lon: -4.809036, wide: 4, high: 5 },
+    { kind: 'parasol', lat: 43.427681, lon: -4.809148, wide: 2, high: 2 },
+    { kind: 'table', lat: 43.427681, lon: -4.809092, wide: 1, high: 1 },
+    { kind: 'table', lat: 43.427641, lon: -4.809092, wide: 1, high: 1 },
     // Way into El Bosque: the barrier is up, on one side of the street, and the sign on the other
     { kind: 'barrier', lat: 43.429274, lon: -4.805808, wide: 1, high: 5 },
     { kind: 'noentry', lat: 43.429247, lon: -4.805882, wide: 1, high: 3 },
@@ -223,7 +234,7 @@ export const config = {
   terraces: [
     { lat: 43.432891, lon: -4.810150, wide: 4, high: 20 }, // El Tábanu: beside the beach, from the street
     { lat: 43.432702, lon: -4.810391, wide: 13, high: 6 }, // and in front of the house
-    { lat: 43.427695, lon: -4.8095, wide: 15, high: 6 }, // Chiki Bar, from its door to the road
+    { lat: 43.427695, lon: -4.809426, wide: 25, high: 6 }, // Chiki Bar, from its door to the road and the crossroads
   ],
   /** Hedges between the gardens around the teardrop, from end to end; straight, along the grid. */
   hedges: [
