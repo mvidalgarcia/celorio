@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { hash } from '../src/core/route.ts';
 import { type Interior, type InteriorKind, isFloor, PLANS } from '../src/core/interiors.ts';
 import { BEND, bendAt } from '../src/core/bends.ts';
-import { doorOf, fenceBearing, insideIsland, isSand, isLawn, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Fence, type Drive, type Island } from '../src/core/map.ts';
+import { doorOf, fenceBearing, insideIsland, isSand, isLawn, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Fence, type Gardens, type Drive, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
@@ -1114,6 +1114,110 @@ for (const [key, plant] of planted) {
   if (plant === 'h' && plantable(x, y)) grid[y][x] = Terrain.Hedge;
 }
 
+// ---------- The houses around the teardrop ----------
+
+// Each one at its real angle, facing the bulb, with its ways, hedges and trees
+const teardropGardens: Gardens = { ways: [], bushes: [], trees: [] };
+{
+  const { origin, shift, houses, walks, drives: wide, hedges, redHedges, trees, plots } = config.teardrop;
+  const at = ([u, v]: number[]): Pt => [origin[0] + u / 20, origin[1] + v / 20];
+  const within = (ring: Pt[], x: number, y: number) =>
+    ring.reduce((odd, a, i) => {
+      const c = ring[(i + 1) % ring.length];
+      return a[1] > y !== c[1] > y && x < ((c[0] - a[0]) * (y - a[1])) / (c[1] - a[1]) + a[0] ? !odd : odd;
+    }, false);
+  const bulb = islands[0].bulb;
+  const fromBulb = (x: number, y: number) => Math.hypot(x - bulb.x, y - bulb.y);
+  const ids = new Set<number>(houses.flat());
+  for (let i = buildings.length - 1; i >= 0; i--) {
+    const old = buildings[i];
+    if (!ids.has(old.id)) continue;
+    eachCell({ x0: old.x, y0: old.y, x1: old.x + old.rows[0].length, y1: old.y + old.rows.length }, (x, y) => {
+      if (old.rows[y - old.y][x - old.x] !== '#') return;
+      occupied.delete(`${x},${y}`);
+      grid[y][x] = Terrain.Grass;
+    });
+    buildings.splice(i, 1);
+  }
+  const area = plots.map(at);
+  eachCell({ x0: origin[0], y0: origin[1], x1: origin[0] + 66, y1: origin[1] + 60 }, (x, y) => {
+    const cleared = grid[y][x] === Terrain.Paved || grid[y][x] === Terrain.Hedge;
+    if (cleared && within(area, x + 0.5, y + 0.5) && fromBulb(x + 0.5, y + 0.5) > 9.4) grid[y][x] = Terrain.Grass;
+  });
+
+  for (const [list, width] of [[walks, 0.9], [wide, 1.9]] as const) for (const way of list) teardropGardens.ways.push({ wide: width, points: way.map(at) });
+  /** How far from the edge of the closest way. */
+  const clear = (x: number, y: number) => Math.min(...teardropGardens.ways.flatMap((w) => w.points.slice(1).map((to, i) => distToSegment(x, y, w.points[i], to) - w.wide / 2)));
+
+  for (const group of houses) {
+    const shapesOf = group.map((id) => {
+      const way = ways.get(id);
+      if (!way?.nodes) throw new Error(`The house ${id} is not in OpenStreetMap`);
+      return way.nodes.slice(1).map((n): Pt => [original.get(n)![0] + shift[0], original.get(n)![1] + shift[1]]);
+    });
+    // Shrunk around its point closest to the bulb, and moved
+    const [near] = [...shapesOf.flat()].sort((a, z) => fromBulb(...a) - fromBulb(...z));
+    const cellsAt = (north: number, east: number, size: number) => {
+      const rings = shapesOf.map((r) => r.map(([x, y]): Pt => [near[0] + (x - near[0]) * size + east, near[1] + (y - near[1]) * size - north]));
+      const xs = rings.flat().map((p) => p[0]);
+      const ys = rings.flat().map((p) => p[1]);
+      const cells: Pt[] = [];
+      let taken = 0;
+      eachCell({ x0: Math.floor(Math.min(...xs)), y0: Math.floor(Math.min(...ys)), x1: Math.ceil(Math.max(...xs)), y1: Math.ceil(Math.max(...ys)) }, (x, y) => {
+        if (!rings.some((r) => within(r, x + 0.5, y + 0.5))) return;
+        if (isStreet(grid[y][x]) || occupied.has(`${x},${y}`)) taken++;
+        else cells.push([x, y]);
+      });
+      return { rings, cells, taken };
+    };
+    // Where the moved streets leave less room than there is, as little moved or shrunk as will fit
+    const tries = [0, 0.5, 1, 1.5, 2, 2.5, 3].flatMap((north) => [0, 0.5, 1, 1.5, 2, 2.5, 3].flatMap((east) => [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7].map((size) => ({ north, east, size, cost: north + east + (1 - size) * 25 }))));
+    const fit = tries.sort((a, z) => a.cost - z.cost).find((t) => !cellsAt(t.north, t.east, t.size).taken) ?? { north: 0, east: 0, size: 1 };
+    const { rings, cells, taken } = cellsAt(fit.north, fit.east, fit.size);
+    if (fit.north || fit.east || fit.size < 1 || taken) console.log(`house ${group[0]}: ${fit.north} north, ${fit.east} east, size ${fit.size}, ${taken} cells taken`);
+    const x0 = Math.min(...cells.map((p) => p[0]));
+    const y0 = Math.min(...cells.map((p) => p[1]));
+    const wideness = Math.max(...cells.map((p) => p[0])) - x0 + 1;
+    const rows = Array.from({ length: Math.max(...cells.map((p) => p[1])) - y0 + 1 }, (_, dy) =>
+      Array.from({ length: wideness }, (_, dx) => (cells.some(([x, y]) => x === x0 + dx && y === y0 + dy) ? '#' : ' ')).join(''),
+    );
+    for (const [x, y] of cells) {
+      occupied.set(`${x},${y}`, -1);
+      grid[y][x] = Terrain.Grass;
+    }
+    const round = (v: number) => Math.round(v * 100) / 100;
+    buildings.push({ id: group[0], kind: 'bulbhouse', roof: 'slate', x: x0, y: y0, rows, outlines: rings.map((r) => r.map(([x, y]): Pt => [round(x - x0), round(y - y0)])) });
+  }
+  buildings.sort((a, z) => a.y - z.y || a.x - z.x);
+
+  const free = (x: number, y: number) => !occupied.has(`${x},${y}`) && natural.has(grid[y][x]);
+  eachCell({ x0: origin[0], y0: origin[1], x1: origin[0] + 66, y1: origin[1] + 60 }, (x, y) => {
+    const wall = y > bulb.y && grid[y][x] === Terrain.GardenWall && !occupied.has(`${x},${y}`);
+    if ((free(x, y) || wall) && fromBulb(x + 0.5, y + 0.5) > 8 && clear(x + 0.5, y + 0.5) < 0.4) grid[y][x] = Terrain.Grass;
+  });
+  for (const [list, red] of [[hedges, 0], [redHedges, 1]] as const)
+    for (const hedge of list.map((h) => h.map(at)))
+      hedge.slice(1).forEach((to, i) => {
+        const from = hedge[i];
+        const n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) * 4);
+        for (let k = 0; k <= n; k++) {
+          const [x, y] = [from[0] + ((to[0] - from[0]) * k) / n, from[1] + ((to[1] - from[1]) * k) / n];
+          const [cx, cy] = [Math.floor(x), Math.floor(y)];
+          if (fromBulb(x, y - 0.5) < 9.7 || clear(x, y) < 0.35 || !(free(cx, cy) || grid[cy][cx] === Terrain.HedgeFoot)) continue;
+          teardropGardens.bushes.push([Math.round(x * 100) / 100, Math.round(y * 100) / 100, red && k % 3 === 0 ? 1 : 0]);
+          grid[cy][cx] = Terrain.HedgeFoot;
+        }
+      });
+  for (const [u, v, size] of trees) {
+    const [x, y] = at([u, v]);
+    const radius = Math.round(size * 0.65);
+    const [cx, cy] = [Math.floor(x), Math.floor(y + radius / 32)];
+    if (!free(cx, cy)) continue;
+    teardropGardens.trees.push([Math.round(x * 100) / 100, Math.round(y * 100) / 100, radius]);
+    if (clear(cx + 0.5, cy + 0.5) >= 0.4) grid[cy][cx] = Terrain.HedgeFoot;
+  }
+}
+
 // ---------- Starting point ----------
 
 const walkable = (x: number, y: number) =>
@@ -1165,6 +1269,7 @@ park('parked', Terrain.Parking, 2, 3);
 park('parkedside', Terrain.SideParking, 3, 2);
 
 const areas = regions();
+
 /** Tile in the list closest to a real-world point. */
 function closest(cells: Pt[], place: { lat: number; lon: number }): { x: number; y: number } {
   const real = project(place.lat, place.lon);
@@ -1418,7 +1523,8 @@ for (const island of islands) {
     const [dx, dy] = [x + 0.5 - cx, y + 0.5 - cy];
     const b = fenceBearing(dx, dy);
     if (Math.abs(Math.hypot(dx, dy) - fence.radius) > 0.5 || (b < fence.from && b > fence.to)) return;
-    if (grid[y][x] === Terrain.Paved) ways.push(b);
+    const way = teardropGardens.ways.some((w) => w.points.slice(1).some((to, i) => distToSegment(x + 0.5, y + 0.5, w.points[i], to) < w.wide / 2));
+    if (grid[y][x] === Terrain.Paved || way) ways.push(b);
     else if (!isStreet(grid[y][x]) && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.CurvedWall;
   });
   const half = (0.75 / fence.radius) * (180 / Math.PI);
@@ -1435,9 +1541,39 @@ for (const island of islands) {
   island.fence = fence;
 }
 
+// ---------- Doors around the teardrop ----------
+
+// The doors of the houses around the teardrop, where their ways arrive, or on the side of the bulb
+{
+  const bulb = islands[0].bulb;
+  const toWay = (x: number, y: number) => Math.min(...teardropGardens.ways.flatMap((w) => w.points.slice(1).map((to, i) => distToSegment(x, y, w.points[i], to) - w.wide / 2)));
+  // Each door, where its way arrives, or on the side of the bulb
+  // What can be walked to, lawns included, now that the enclosure stands
+  const open = (x: number, y: number) => inside(x, y) && isWalkableTerrain(grid[y][x]) && !occupied.has(`${x},${y}`);
+  const queue: Pt[] = [areas[0][0]];
+  const joined = new Set([`${areas[0][0][0]},${areas[0][0][1]}`]);
+  for (const [x, y] of queue)
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const [nx, ny] = [x + dx, y + dy];
+      if (!open(nx, ny) || joined.has(`${nx},${ny}`)) continue;
+      joined.add(`${nx},${ny}`);
+      queue.push([nx, ny]);
+    }
+  for (const b of buildings) {
+    if (b.kind !== 'bulbhouse') continue;
+    const cells = b.rows.flatMap((row, dy) => [...row].flatMap((c, dx): Pt[] => (c === '#' ? [[b.x + dx, b.y + dy]] : [])));
+    const away = ([x, y]: Pt) => {
+      const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]): Pt => [x + dx, y + dy]).filter(([ax, ay]) => joined.has(`${ax},${ay}`) && Math.hypot(ax + 0.5 - bulb.x, ay + 0.5 - bulb.y) > 9.5);
+      return beside.length ? Math.max(0, Math.min(...beside.map(([ax, ay]) => toWay(ax + 0.5, ay + 0.5)))) * 100 + Math.hypot(x + 0.5 - bulb.x, y + 0.5 - bulb.y) : 1e9;
+    };
+    const [door] = cells.sort((a, z) => away(a) - away(z));
+    b.door = { x: door[0], y: door[1] };
+  }
+}
+
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify({ ...head, height: grid.length, outdoors: height }).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"interiors":${list(interiors)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"sunbathers":${list(sunbathers)},\n"bathers":${list(bathers)},\n"vehicles":${list(vehicles)},\n"herds":${list(herds)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
+  `${JSON.stringify({ ...head, height: grid.length, outdoors: height }).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"interiors":${list(interiors)},\n"islands":${list(islands)},\n"gardens":${JSON.stringify(teardropGardens)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"sunbathers":${list(sunbathers)},\n"bathers":${list(bathers)},\n"vehicles":${list(vehicles)},\n"herds":${list(herds)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);

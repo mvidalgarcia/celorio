@@ -3,6 +3,7 @@ import { drawBeachBar, drawTable } from './beachbar.ts';
 import { drawRedHouse, drawYellowHouse } from './beachhouses.ts';
 import { drawCancelas } from './cancelas.ts';
 import { drawChalet } from './chalet.ts';
+import { drawGarden } from './bulbgarden.ts';
 import { roadMarkings } from './road.ts';
 import { asphalt, bay, bricks, ironwork, mottle, pavement, square, track } from './street.ts';
 import { DARK, drawChurchInside } from './churchinside.ts';
@@ -63,7 +64,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, B: 4, H: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, s: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, W: 4, 0: 8, _: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, B: 4, H: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, s: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, W: 4, J: 4, 0: 8, _: 8,
 };
 
 function base(t: Terrain): string {
@@ -560,7 +561,7 @@ const THREE_FLOORS = new Set([563485039, 563485040, 563485041]);
 
 /** Buildings with their own drawing, instead of the generic roof and façade. */
 const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
-  church: drawChurch, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross, hoguera: drawHogueraBase, beachbar: drawBeachBar, table: drawTable,
+  church: drawChurch, bulbhouse: () => {}, pumping: drawPumping, market: drawMarket, kiosk: drawKiosk, cross: drawCross, hoguera: drawHogueraBase, beachbar: drawBeachBar, table: drawTable,
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
@@ -571,7 +572,7 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['fruittree', 'plumtree', 'lemontree', 'redtree', 'sapling', 'netting', 'lilacbush', 'rosebed', 'ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'brickwall', 'ruinwall', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'boatrack', 'bluerack', 'davit', 'bollard', 'buoy', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'greybins', 'cypress', 'litter', 'stop', 'seat', 'recycling', 'whitecar', 'gravelcar', 'islet', 'pumping']);
+const SLIGHT = new Set<BuildingKind>(['fruittree', 'plumtree', 'lemontree', 'redtree', 'sapling', 'netting', 'lilacbush', 'rosebed', 'ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'brickwall', 'ruinwall', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'boatrack', 'bluerack', 'davit', 'bollard', 'buoy', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'greybins', 'cypress', 'litter', 'stop', 'seat', 'recycling', 'whitecar', 'gravelcar', 'islet', 'pumping', 'bulbhouse']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
@@ -739,6 +740,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   if (t === Terrain.Railing) railing(c, w, x, y, px, py);
   islands(c, w, x, y, px, py);
   bends(c, w, x, y, px, py, frame);
+  drawGarden(c, w.data.gardens, t, x, y, px, py);
   for (const i of w.data.islands) drawFence(c, i, x, y, px, py);
 
   const index = w.buildingIndex(x, y);

@@ -9,7 +9,7 @@ import type { Sky } from './sky.ts';
 
 /** Over everything in the village, and below the debug drawings. */
 const DEPTH = 2e5;
-const HOMES = new Set<BuildingKind>(['house', 'chalet', 'terraced', 'redhouse', 'yellowhouse', 'twotone', 'cancelas', 'tabanu', 'chiki', 'market', 'kiosk', 'convent', 'church', 'hotel', 'indiana', 'villamar', 'gardenhouse', 'eaveshouse', 'cornerhouse']);
+const HOMES = new Set<BuildingKind>(['house', 'chalet', 'terraced', 'redhouse', 'yellowhouse', 'twotone', 'cancelas', 'tabanu', 'chiki', 'market', 'kiosk', 'convent', 'church', 'hotel', 'indiana', 'villamar', 'gardenhouse', 'eaveshouse', 'cornerhouse', 'bulbhouse']);
 /** What is left of each colour, in the middle of the night and at sunset. */
 const NIGHT = [0.38, 0.44, 0.72];
 const SUNSET = [1, 0.84, 0.68];

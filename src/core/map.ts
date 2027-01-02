@@ -14,6 +14,8 @@ export const Terrain = {
   Wood: 'T',
   /** Trimmed hedge between two gardens. */
   Hedge: 'h',
+  /** Ground under a hedge or a trunk drawn from the gardens of the teardrop. */
+  HedgeFoot: 'J',
   Rock: 'r',
   /** Loose rock on the sand. */
   Boulder: 'R',
@@ -64,7 +66,7 @@ export const Terrain = {
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'harbourhouse' | 'boatrack' | 'bluerack' | 'davit' | 'bollard' | 'buoy' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside' | 'diningroom' | 'slats' | 'terraced' | 'portal' | 'planter' | 'hydrangea' | 'sidewall' | 'twotone' | 'lamp' | 'wicket' | 'pole' | 'bins' | 'litter' | 'stop' | 'seat' | 'indiana' | 'villamar' | 'gardenhouse' | 'gardenannex' | 'ironfence' | 'well' | 'pergola' | 'flowerbed' | 'flowerpot' | 'crops' | 'bush' | 'redbush' | 'whitebush' | 'juniper' | 'gardenvan' | 'eaveshouse' | 'greenfence' | 'brickwall' | 'ruinwall' | 'stonepine' | 'cornerhouse' | 'fruittree' | 'plumtree' | 'lemontree' | 'redtree' | 'sapling' | 'netting' | 'lilacbush' | 'rosebed' | 'cypress' | 'recycling' | 'whitecar' | 'gravelcar' | 'islet' | 'greybins';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'harbourhouse' | 'boatrack' | 'bluerack' | 'davit' | 'bollard' | 'buoy' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside' | 'diningroom' | 'slats' | 'terraced' | 'portal' | 'planter' | 'hydrangea' | 'sidewall' | 'twotone' | 'lamp' | 'wicket' | 'pole' | 'bins' | 'litter' | 'stop' | 'seat' | 'indiana' | 'villamar' | 'gardenhouse' | 'gardenannex' | 'ironfence' | 'well' | 'pergola' | 'flowerbed' | 'flowerpot' | 'crops' | 'bush' | 'redbush' | 'whitebush' | 'juniper' | 'gardenvan' | 'eaveshouse' | 'greenfence' | 'brickwall' | 'ruinwall' | 'stonepine' | 'cornerhouse' | 'fruittree' | 'plumtree' | 'lemontree' | 'redtree' | 'sapling' | 'netting' | 'lilacbush' | 'rosebed' | 'cypress' | 'recycling' | 'whitecar' | 'gravelcar' | 'islet' | 'greybins' | 'bulbhouse';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */
@@ -78,6 +80,10 @@ export type Building = {
   rows: string[];
   /** Which half of a semi-detached pair it is. */
   half?: 'left' | 'right';
+  /** Walls of a house that stands at its real angle, as rings of corners in tiles from (x, y). */
+  outlines?: [x: number, y: number][][];
+  /** Cell of the front door, if it does not look south. */
+  door?: { x: number; y: number };
 };
 
 /** Sports court with its markings, over pitch terrain. Measured in tiles. */
@@ -124,6 +130,13 @@ export type Crossing = { x: number; y: number; wide: number; high: number };
 /** Way of a car through the village: ends and corners of the line of its streets, and how many tiles wide each one is from there on. */
 export type Drive = [x: number, y: number, wide: number][];
 
+/** Ways, hedges and trees around the teardrop, in tiles. */
+export type Gardens = {
+  ways: { wide: number; points: [x: number, y: number][] }[];
+  bushes: [x: number, y: number, red: number][];
+  trees: [x: number, y: number, radius: number][];
+};
+
 export type VehicleKind = 'bike' | 'boat' | 'surf';
 
 export type MapData = {
@@ -139,6 +152,7 @@ export type MapData = {
   outdoors: number;
   interiors: Interior[];
   islands: Island[];
+  gardens: Gardens;
   courts: Court[];
   crossings: Crossing[];
   drives: Drive[];
@@ -180,6 +194,7 @@ export const isWalkableTerrain = (t: string) => isStreet(t) || isSand(t) || isLa
 
 /** Cell of the front door, on the south-facing façade. */
 export function doorOf(b: Building): { x: number; y: number } {
+  if (b.door) return b.door;
   const front = b.rows[b.rows.length - 1];
   return { x: b.x + Math.floor((front.indexOf('#') + front.lastIndexOf('#')) / 2), y: b.y + b.rows.length - 1 };
 }

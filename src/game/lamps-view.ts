@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { standing } from '../art/bulbgarden.ts';
 import { drawCables, drawPole, drawStop, POLE, SAG, STOP } from '../art/furniture.ts';
 import { drawTwinLamp, TWIN } from '../art/islet.ts';
 import { drawLamp, drawTripleLamp, LAMP, TRIPLE } from '../art/streetlamp.ts';
@@ -42,6 +43,12 @@ export function addLamps(scene: Phaser.Scene, world: WorldMap) {
     const { x, y } = tripleLampAt(island);
     scene.add.image(x * TILE - TRIPLE.foot, y * TILE - TRIPLE.height, 'triplelamp').setOrigin(0).setDepth(y);
   }
+
+  // The houses, hedges and trees around the teardrop that stand taller than a character
+  standing(world.data).forEach((s, i) => {
+    paint(`bulb-${i}`, s.width, s.height, s.draw);
+    scene.add.image(s.x, s.y, `bulb-${i}`).setOrigin(0).setDepth(s.depth);
+  });
 
   // Each pole shares its cables with the next one to the east and to the south, if they are in line
   const poles = buildings.filter((b) => b.kind === 'pole');

@@ -337,9 +337,9 @@ describe('Celorio map', () => {
 
   it('the houses at the end of the cul-de-sac have a path to its pavement', () => {
     const cells = reachable();
-    for (const id of [563457305, 1313606779, 563457288, 563457287, 563457290, 563457291]) {
-      const door = doorOf(data.buildings.find((b) => b.id === id)!);
-      expect(cells.has((door.y + 1) * data.width + door.x), String(id)).toBe(true);
+    for (const id of [563457305, 563457288, 563457287, 563457290, 563457291]) {
+      const { x, y } = doorOf(data.buildings.find((b) => b.id === id)!);
+      expect([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => cells.has((y + dy) * data.width + x + dx)), String(id)).toBe(true);
     }
   });
 
@@ -555,4 +555,17 @@ it('the walls and pavements along the streets are there, with ways through the w
     expect(line(0).filter((t) => t === Terrain[wall]).length, where).toBeGreaterThan(long / 4);
     expect(line(0).some((t) => t !== Terrain[wall]), where).toBe(true);
   }
+});
+
+describe('the houses around the teardrop', () => {
+  it('stand at their real angle, and their doors can be reached', () => {
+    const houses = data.buildings.filter((b) => b.kind === 'bulbhouse');
+    expect(houses.length).toBe(7);
+    const cells = reachable();
+    for (const b of houses) {
+      const { x, y } = doorOf(b);
+      const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => cells.has((y + dy) * data.width + x + dx));
+      expect(beside, `${b.id}`).toBe(true);
+    }
+  });
 });

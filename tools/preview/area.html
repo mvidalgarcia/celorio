@@ -8,6 +8,7 @@ import { drawCell, TILE } from '/src/art/tiles.ts';
 import { WorldMap } from '/src/core/map.ts';
 import data from '/src/map.json';
 const [x0, y0, w, h, zoom = 1, tide = 0] = location.hash.slice(1).split(',').map(Number);
+import { standing } from '/src/art/bulbgarden.ts';
 const world = new WorldMap(data);
 world.rise(tide);
 const canvas = document.getElementById('c');
@@ -16,6 +17,13 @@ canvas.width = w * TILE;
 canvas.height = h * TILE;
 const g = canvas.getContext('2d');
 for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) drawCell(g, world, x0 + x, y0 + y, x * TILE, y * TILE, 0);
+// The houses and trees around the teardrop
+for (const s of standing(data)) {
+  const tall = document.createElement('canvas');
+  [tall.width, tall.height] = [s.width, s.height];
+  s.draw(tall.getContext('2d'));
+  g.drawImage(tall, s.x - x0 * TILE, s.y - y0 * TILE);
+}
 // The crown of the stone pine, which in the game is a thing apart
 for (const b of data.buildings.filter((o) => o.kind === 'stonepine')) {
   const pine = document.createElement('canvas');

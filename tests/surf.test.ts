@@ -8,7 +8,7 @@ const SEA = 60;
 const world = new WorldMap({
   width: 80, height: SEA + 4, metersPerTile: 1, origin: { lat: 0, lon: 0 }, spawn: { x: 0, y: SEA },
   terrain: [...Array<string>(SEA).fill('~'.repeat(80)), ...Array<string>(4).fill('.'.repeat(80))],
-  buildings: [], islands: [], outdoors: 1e4, interiors: [], courts: [], crossings: [], drives: [], strolls: [], sunbathers: [], bathers: [], gulls: [], herds: [], places: [],
+  buildings: [], islands: [], gardens: { ways: [], bushes: [], trees: [] }, outdoors: 1e4, interiors: [], courts: [], crossings: [], drives: [], strolls: [], sunbathers: [], bathers: [], gulls: [], herds: [], places: [],
   vehicles: [{ kind: 'surf', x: 41, y: SEA }],
 });
 let actor: Actor;
