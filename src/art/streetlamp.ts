@@ -39,6 +39,30 @@ export function drawLamp(c: Ctx) {
   r(C.iron, 13, 14, 6, 1);
 }
 
+/** Pixels of the lamp with three arms; `foot` is the middle of its base. */
+export const TRIPLE = { width: 44, height: 84, foot: 22 };
+
+/** The tall one of galvanised steel in the teardrop of El Bosque: two arms that open like a tulip and a third to the back. */
+export function drawTripleLamp(c: Ctx) {
+  const r = brush(c, 0, 0);
+  const [steel, light, dark, head] = ['#8c9498', '#c4ccd0', '#606870', '#f0f4f4'];
+  r(C.shadow, 19, 82, 13, 2);
+  r(dark, 19, 78, 7, 5);
+  r(steel, 21, 32, 3, 48);
+  r(light, 21, 32, 1, 48);
+  // The arm to the back, seen from behind its head
+  r(dark, 22, 8, 1, 26);
+  r(dark, 20, 2, 6, 7);
+  r(steel, 21, 2, 3, 5);
+  for (const side of [-1, 1]) {
+    for (let y = 10; y < 36; y++) r(side < 0 ? light : steel, 22 + side * (3 + Math.round(((36 - y) / 26) ** 3 * 9)), y, 2, 1);
+    const x = 22 + side * 16;
+    r(dark, x - 4, 6, 9, 5);
+    r(head, x - 3, 5, 7, 6);
+    r(light, x - 3, 9, 7, 2);
+  }
+}
+
 /** Its leaf, open against the wall, with the sign that leaves dogs out. 1 tile; one walks past it. */
 export function drawWicket(c: Ctx, _b: Building, ox: number, oy: number) {
   const r = brush(c, ox, oy);

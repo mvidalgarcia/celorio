@@ -1,15 +1,18 @@
 import type Phaser from 'phaser';
 import { drawCables, drawPole, drawStop, POLE, SAG, STOP } from '../art/furniture.ts';
 import { drawTwinLamp, TWIN } from '../art/islet.ts';
-import { drawLamp, LAMP } from '../art/streetlamp.ts';
+import { drawLamp, drawTripleLamp, LAMP, TRIPLE } from '../art/streetlamp.ts';
 import { TILE } from '../art/tiles.ts';
-import type { BuildingKind, WorldMap } from '../core/map.ts';
+import type { BuildingKind, Island, WorldMap } from '../core/map.ts';
 
 type Tall = { width: number; height: number; foot: number };
 /** Cables hang over everyone, but below the light of the night. */
 const OVERHEAD = 1e5;
 /** Tiles between two poles that share a cable, at most. */
 const SPAN = 42;
+
+/** Where the lamp of a teardrop island stands, in tiles. */
+export const tripleLampAt = ({ x, y, toward }: Island) => ({ x: x - toward.x * 1.3, y: y - toward.y * 1.3 + 0.3 });
 
 /** Street lamps, poles and signs: taller than a character, who passes behind them. */
 export function addLamps(scene: Phaser.Scene, world: WorldMap) {
@@ -32,6 +35,13 @@ export function addLamps(scene: Phaser.Scene, world: WorldMap) {
   paint('twinlamp', TWIN.width, TWIN.height, drawTwinLamp);
   for (const b of buildings)
     if (b.kind === 'islet') scene.add.image((b.x + 1.5) * TILE - TWIN.foot, (b.y + 2.5) * TILE - TWIN.height, 'twinlamp').setOrigin(0).setDepth(1 + b.y + 2);
+
+  // The one with three arms behind the tree of the teardrop, on the side away from the entrance
+  paint('triplelamp', TRIPLE.width, TRIPLE.height, drawTripleLamp);
+  for (const island of world.data.islands) {
+    const { x, y } = tripleLampAt(island);
+    scene.add.image(x * TILE - TRIPLE.foot, y * TILE - TRIPLE.height, 'triplelamp').setOrigin(0).setDepth(y);
+  }
 
   // Each pole shares its cables with the next one to the east and to the south, if they are in line
   const poles = buildings.filter((b) => b.kind === 'pole');

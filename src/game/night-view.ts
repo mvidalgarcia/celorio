@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { LAMP } from '../art/streetlamp.ts';
+import { LAMP, TRIPLE } from '../art/streetlamp.ts';
 import { TILE } from '../art/tiles.ts';
 import { doorOf, type BuildingKind, type WorldMap } from '../core/map.ts';
 import type { Traffic } from '../core/traffic.ts';
 import { hash } from '../core/route.ts';
+import { tripleLampAt } from './lamps-view.ts';
 import type { Sky } from './sky.ts';
 
 /** Over everything in the village, and below the debug drawings. */
@@ -67,6 +68,10 @@ export class NightView {
       const image = scene.add.image(x, y, key).setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
       this.lights.push({ image, x, y, strength });
     };
+    for (const island of world.data.islands) {
+      const { x, y } = tripleLampAt(island);
+      for (const dx of [-16, 16]) light('light-lamp', x * TILE + dx, y * TILE - TRIPLE.height + 10, 0.5);
+    }
     for (const b of world.data.buildings) {
       if (b.kind === 'islet') for (const dx of [6, 42]) light('light-lamp', b.x * TILE + dx, (b.y + 2.5) * TILE - 40, 0.5);
       if (b.kind === 'lamp') light('light-lamp', b.x * TILE + TILE / 2 - LAMP.foot + 16, (b.y + 1) * TILE - LAMP.height + 24, 0.5);
