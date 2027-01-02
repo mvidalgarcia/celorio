@@ -49,10 +49,10 @@ describe('What the neighbours say', () => {
   it('depends on the place, the hour and the dog, and fits in a bubble', () => {
     expect(phrases(['church'], 10, false).some((t) => t.includes('bóveda'))).toBe(true);
     expect(phrases([], 10, false).some((t) => t.includes('bóveda') || t.includes('perr'))).toBe(false);
-    expect(phrases([], 10, false)).toContain('¡Bonos díes!');
+    expect(phrases([], 10, false)).toContain('¡Buenos días!');
     expect(phrases([], 10, false, true).some((t) => t.includes('orbayu'))).toBe(true);
-    expect(phrases([], 10, false, true)).not.toContain('¡Qué guapo ta’l día!');
-    expect(phrases([], 23, true)).not.toContain('¡Bonos díes!');
+    expect(phrases([], 10, false, true)).not.toContain('¡Qué buen día hace!');
+    expect(phrases([], 23, true)).not.toContain('¡Buenos días!');
     for (const t of phrases(['beach', 'church', 'port', 'bar', 'tower'], 15, true)) expect(t.length, t).toBeLessThan(60);
   });
 });

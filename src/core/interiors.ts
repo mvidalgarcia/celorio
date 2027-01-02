@@ -68,19 +68,19 @@ export const PLANS: Record<InteriorKind, string[]> = {
 /** Those who say something when somebody comes near: where they are in the plan, and their phrases. */
 export const TALKERS: Record<InteriorKind, { x: number; y: number; says: string[] }[]> = {
   church: [
-    { x: 8, y: 6, says: ['La paz sea contigo, fíu.', 'Pasa, pasa, que ta abierta pa toos.', 'Mira pa la bóveda, que tien muncha historia.', 'Apaga’l móvil, anda.'] },
+    { x: 8, y: 6, says: ['La paz sea contigo, hijo.', 'Pasa, pasa, que está abierta para todos.', 'Mira la bóveda, que tiene mucha historia.', 'Apaga el móvil, anda.'] },
   ],
   chiki: [
-    { x: 5, y: 3, says: ['¿Qué te pongo, ho?', '¿Un culín de sidra?', 'Hoy hay fabada, ¡pa chuparse los deos!', 'Siéntate onde quieras, ne.', 'Marchando unos calamarinos.'] },
-    { x: 9, y: 3, says: ['¡Marchando!', 'Esi vasu, hasta’l fondu, que se pierde’l gas.', '¿Café solu o con lleche?', 'Hay cabrales, pero avisu: pica.'] },
-    { x: 4, y: 5, says: ['Otra ronda, que pago yo… mañana.', 'Aquí llevo dende les once.', '¿Viste’l partíu? Meyor nun hablar.'] },
-    { x: 8, y: 5, says: ['La tortilla ta de muerte.', 'Yo vengo pol aire acondicionáu.', 'Ponme lo de siempre.'] },
+    { x: 5, y: 3, says: ['¿Qué te pongo, ho?', '¿Un culín de sidra?', 'Hoy hay fabada, ¡para chuparse los dedos!', 'Siéntate donde quieras.', 'Marchando unos calamarinos.'] },
+    { x: 9, y: 3, says: ['¡Marchando!', 'El culín, de un trago, que se le va el gas.', '¿Café solo o con leche?', 'Hay cabrales, pero aviso: pica.'] },
+    { x: 4, y: 5, says: ['Otra ronda, que pago yo… mañana.', 'Aquí llevo desde las once.', '¿Viste el partido? Mejor no hablar.'] },
+    { x: 8, y: 5, says: ['La tortilla está de muerte.', 'Yo vengo por el aire acondicionado.', 'Ponme lo de siempre.'] },
   ],
   market: [
-    { x: 11, y: 12, says: ['¡Buenes! ¿Bolsa vas querer?', '¿Tienes la tarxeta?', 'El pan acaba de llegar, ta calentín.', 'Son tres con cincuenta, guapu.', 'Si nun lo ves, pregúntame, ho.'] },
-    { x: 5, y: 5, says: ['¿Ónde pondríen les galletes?', 'Subió too, ¡meca!', 'Vine a por lleche y mira cómo voy.'] },
-    { x: 12, y: 8, says: ['¿Estes fabes son de les buenes?', 'Siempre cambien too de sitiu.', 'Cuando haya ofertes de sidra, avísame.'] },
-    { x: 4, y: 11, says: ['Estes mazanes son d’aquí, ¿eh?', 'Los tomates, colorinos, colorinos.', 'Nun aprietes la fruta, ho.'] },
+    { x: 11, y: 12, says: ['¡Buenas! ¿Vas a querer bolsa?', '¿Tienes la tarjeta?', 'El pan acaba de llegar, está calentín.', 'Son tres con cincuenta.', 'Si no lo ves, pregúntame.'] },
+    { x: 5, y: 5, says: ['¿Dónde habrán puesto las galletas?', '¡Madre mía, cómo subió todo!', 'Vine a por leche y mira cómo voy.'] },
+    { x: 12, y: 8, says: ['¿Estas fabes son de las buenas?', 'Siempre cambian todo de sitio.', 'Cuando haya oferta de sidra, avísame.'] },
+    { x: 4, y: 11, says: ['Estas manzanas son de aquí, ¿eh?', 'Los tomates, bien colorados.', 'No aprietes la fruta, ho.'] },
   ],
 };
 

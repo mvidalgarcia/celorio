@@ -18,36 +18,36 @@ const VERGE = 0.75;
 /** Tiles between someone and their dog. */
 const LEASH = 1.4;
 
-/** What they say anywhere. */
+/** What they say anywhere: the Spanish of Asturias, with a word of Asturian only now and then. */
 const ANYWHERE = [
-  '¡Buenas!', '¡Buenes, ho!', '¡Meca, cuánto tiempo!', '¿Qué hay, ho?', '¿Qué tal? ¿De paseo?', '¿Y luego? ¿Tú de quién yes?',
-  '¡Ye lo que hay!', 'Aquí tamos, tirandín.', 'Home, ¿tú por aquí?', '¡Hala, hasta lueguín!', '¡Vamos tirando!', '¡Cagonmimanto, qué cuesta!',
-  'Cuidado con los coches, que van como van.', 'Voy al súper, que me cierran.', 'Esta tarde, una sidrina.', 'Ye prestoso esto, ¿eh?',
+  '¡Buenas!', '¡Hombre, cuánto tiempo!', '¿Qué hay, ho?', '¿Qué tal? ¿De paseo?', '¿Y tú de quién eres?',
+  '¡Es lo que hay!', 'Aquí estamos, tirandín.', '¡Hombre, tú por aquí!', '¡Venga, hasta luego!', '¡Vamos tirando!', '¡Madre mía, qué cuesta!',
+  'Cuidado con los coches, que van como van.', 'Voy al súper, que me cierran.', 'Esta tarde, una sidrina.', 'Qué prestoso es esto, ¿eh?',
   'Coge una chaquetina, que refresca.',
-  'Como en Celorio, en ningún sitio.', 'Qué tranquilo se está aquí.', 'Préstame muncho verte.', 'Home, claro, ho.',
-  'Toy fartucu. ¡Vaya fabada!', 'Comí un cachopu como una sábana.', 'Nun te me esmorezas, que ya queda poco.', 'Tengo una fame que nun veo.',
-  '¡Puxa Asturies!', '¡Ay, fíu, qué vieyu toy!', 'Esi coche ta mal aparcáu.', 'Nun corras tanto, ne.',
-  'Voy pa casa, que se me quema’l pote.', 'A ver si echamos una partida a la llave.', 'En agosto esto ye un fervinchu.',
+  'Como en Celorio, en ningún sitio.', 'Qué tranquilo se está aquí.', 'Me alegro mucho de verte.', 'Hombre, claro.',
+  'Estoy fartuco. ¡Vaya fabada!', 'Comí un cachopo como una sábana.', 'Ánimo, que ya queda poco.', 'Tengo un hambre que no veo.',
+  '¡Puxa Asturies!', '¡Ay, qué viejo estoy!', 'Ese coche está mal aparcado.', 'No corras tanto, guaje.',
+  'Voy para casa, que se me quema el pote.', 'A ver si echamos una partida a la llave.', 'En agosto esto se pone hasta arriba.',
 ];
 /** What they say when it does not rain, and when it does. */
-const DRY = ['Dicen que mañana orbaya.', 'Ta nublao, pero abre, ya verás.', 'Hoy se ven los Picos. Mañana llueve.', '¡Qué guapo ta’l día!'];
+const DRY = ['Dicen que mañana orbaya.', 'Está nublado, pero abre, ya verás.', 'Hoy se ven los Picos. Mañana llueve.', '¡Qué buen día hace!'];
 const RAINING = [
-  'Va por ahí un orbayu finu que cala.', '¡Meca, qué manera de llover!', '¿Y el paragües, ho?', 'Esto nun ye llover, ye orbayar.', '¡Vas quedar pingando, ne!',
-  'Por eso ta tan verde, home.', 'Con esta agua, a la sidrería.', 'Escampa, ho, que tengo la ropa tendida.',
+  'Está cayendo un orbayu fino que cala.', '¡Madre mía, qué manera de llover!', '¿Y el paraguas?', 'Esto no es llover, es orbayar.', '¡Te vas a poner pingando!',
+  'Por eso está todo tan verde.', 'Con esta agua, a la sidrería.', 'A ver si escampa, que tengo la ropa tendida.',
 ];
 /** By the sea, with the tide coming in and going out. */
-const RISING = ['La marea ta subiendo, recueye la toalla.', '¡Ojo, que sube la mar!', 'Con pleamar queda poca playa.'];
-const FALLING = ['La marea ta bajando.', 'Con marea baja saco yo unes llámpares…', 'Cuando baja la mar, ¡vaya playona!'];
-const MORNING = ['¡Bonos díes!', '¿Ya desayunaste, ho?', 'Voy por el pan, que luego nun queda.', 'Madrugaste, ¿eh?'];
-const AFTERNOON = ['¡Bones tardes!', 'Vengo de echar la siestina.', '¿Merendaste ya?', 'Ya pasó la hora del vermú, pero sidra siempre hay.'];
-const NIGHT = ['¡Bones nueches!', '¿A estes hores por ahí?', 'Voy pa la cama, que mañana hay que madrugar.', 'Mira qué guapa ta la lluna.'];
-const WITH_DOG = ['Tranquilu, que’l perru nun fai nada.', 'El perrín quier xugar.', 'Ye más bon que’l pan, acaríñalu.', 'Sácame él a mí de paseo.'];
+const RISING = ['La marea está subiendo, recoge la toalla.', '¡Ojo, que sube la mar!', 'Con pleamar queda poca playa.'];
+const FALLING = ['La marea está bajando.', 'Con marea baja voy yo a por llámpares.', 'Cuando baja la mar, ¡vaya playona!'];
+const MORNING = ['¡Buenos días!', '¿Ya desayunaste?', 'Voy por el pan, que luego no queda.', 'Madrugaste, ¿eh?'];
+const AFTERNOON = ['¡Buenas tardes!', 'Vengo de echar la siestina.', '¿Merendaste ya?', 'Ya pasó la hora del vermú, pero sidra siempre hay.'];
+const NIGHT = ['¡Buenas noches!', '¿A estas horas por ahí?', 'Voy para la cama, que mañana hay que madrugar.', 'Mira qué guapa está la luna.'];
+const WITH_DOG = ['Tranquilo, que el perro no hace nada.', 'El perrín quiere jugar.', 'Es más bueno que el pan, acarícialo.', 'Me saca él a mí de paseo.'];
 /** What they say near some places. */
 const NEAR: Record<string, string[]> = {
-  beach: ['Hoy hay buena ola, ¿eh?', '¿Bajas a la playa?', 'El agua está fresquina.', '¿Ta fría? ¡Qué va, ho, métete!', 'Echa crema, que tas como un cámbaru.'],
-  church: ['Por San Juan se planta aquí la hoguera.', 'Entra a la iglesia, que ta abierta.', 'Aquí había monjes, va pa mil años.', 'Mira pa la bóveda cuando entres.'],
-  port: ['Vengo de ver los barcos del puerto.', 'Hoy la mar ta picada.', 'Antes salíen de aquí munches llanches.', '¿Picaron, ho? Yo, nin un.'],
-  bar: ['¿Echamos un culín?', 'Pon ahí una de sidra, ¡y escánciala bien!', 'Unos calamarinos y p’alante.', 'Esta ronda ye mía, home.'],
+  beach: ['Hoy hay buena ola, ¿eh?', '¿Bajas a la playa?', 'El agua está fresquina.', '¿Fría? ¡Qué va, ho, métete!', 'Échate crema, que estás como un cangrejo.'],
+  church: ['Por San Juan se planta aquí la hoguera.', 'Entra a la iglesia, que está abierta.', 'Aquí había monjes hace mil años.', 'Mira la bóveda cuando entres.'],
+  port: ['Vengo de ver los barcos del puerto.', 'Hoy la mar está picada.', 'Antes salían de aquí muchas lanchas.', '¿Picaron? Yo, ni uno.'],
+  bar: ['¿Echamos un culín?', 'Pon ahí una de sidra, ¡y escánciala bien!', 'Unos calamarinos y para adelante.', 'Esta ronda es mía.'],
   tower: ['El torreón lleva ahí toda la vida.'],
 };
 /** Which places of the map are of each of those kinds. */

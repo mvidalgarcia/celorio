@@ -8,9 +8,9 @@ import type { WorldMap } from '../core/map.ts';
 import { say, stayOnScreen } from './bubble.ts';
 import { sheet } from './neighbours-view.ts';
 
-const CHEERS = ['¡GOOOOL!', '¡Goool de Celorio!', '¡Golaaazo!', '¡Toma, ho!'];
-const SHOUTS = ['¡Pásala!', '¡Aquí, aquí!', '¡Chuta, ho!', '¡A min, a min!', '¡Equí solu!', '¡Falta!', '¡Que nun fue, ne!'];
-const PLAYS = ['¡Mírame, mama!', '¡Tobogán va!', '¡Agora tócame a min!', '¡Más alto!', '¡Nun m’alcances!'];
+const CHEERS = ['¡GOOOOL!', '¡Goool de Celorio!', '¡Golaaazo!', '¡Toma ya!'];
+const SHOUTS = ['¡Pásala!', '¡Aquí, aquí!', '¡Chuta, ho!', '¡A mí, a mí!', '¡Estoy solo!', '¡Falta!', '¡Que no fue!'];
+const PLAYS = ['¡Mira, mamá!', '¡Tobogán va!', '¡Ahora me toca a mí!', '¡Más alto!', '¡No me pillas!'];
 
 /** Seconds, pixels from the corner of the climbing frame, and which way they look. */
 type Stop = [seconds: number, x: number, y: number, facing: Direction, still?: boolean];
