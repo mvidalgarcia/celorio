@@ -31,6 +31,8 @@ export const config = {
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
+  /** How many groups there are on the sand, and how many people in the water. */
+  beach: { sunbathers: 46, bathers: 16 },
   /** Streets some cars go through on their way from one end of the map to another. */
   traffic: [
     { lat: 43.43112, lon: -4.80835 }, // La Rotonda

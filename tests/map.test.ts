@@ -374,6 +374,13 @@ describe('Celorio map', () => {
     expect(Math.min(...park.map((p) => Math.hypot(p.x - corner.x - 4, p.y - corner.y)))).toBeLessThan(14);
   });
 
+  it('people sunbathe on dry sand and bathe in the sea', () => {
+    expect(data.sunbathers.length).toBeGreaterThan(25);
+    expect(data.bathers.length).toBeGreaterThan(6);
+    for (const { x, y } of data.sunbathers) for (let i = 0; i < 9; i++) expect(world.terrain(x + (i % 3), y + Math.floor(i / 3))).toBe('.');
+    for (const { x, y } of data.bathers) expect(world.allows(x, y, 'boat')).toBe(true);
+  });
+
   it('the curved block of La Rotonda stands between its pavement and its lawn', () => {
     const b = data.buildings.find((o) => o.kind === 'rotonda')!;
     expect(b.id).toBe(563480084);

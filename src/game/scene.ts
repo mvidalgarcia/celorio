@@ -9,6 +9,7 @@ import { Swell } from '../core/swell.ts';
 import { Traffic } from '../core/traffic.ts';
 import { ActionButton } from './action-button.ts';
 import { ActorView, FleetView } from './actor-view.ts';
+import { BeachView } from './beach-view.ts';
 import { Chat } from './chat.ts';
 import { DebugMap } from './debug-map.ts';
 import { DebugPanel } from './debug-panel.ts';
@@ -37,6 +38,7 @@ const NEIGHBOURS = 45;
 export class WorldScene extends Phaser.Scene {
   private readonly controls: Input;
   private ground!: Ground;
+  private beach!: BeachView;
   private fumes!: FumesView;
   private gulls!: GullsView;
   private hoguera!: HogueraView;
@@ -68,6 +70,7 @@ export class WorldScene extends Phaser.Scene {
     const { spawn } = data;
     this.ground = new Ground(this, world);
     this.waves = new WavesView(this, world, this.swell);
+    this.beach = new BeachView(this, world);
     this.fumes = new FumesView(this, world);
     this.gulls = new GullsView(this, world);
     this.hoguera = new HogueraView(this, world);
@@ -130,6 +133,7 @@ export class WorldScene extends Phaser.Scene {
     this.waves.update(view, time);
     this.neighboursView.update(view, this.cameras.main.zoom);
     this.trafficView.update(view, this.cameras.main.zoom);
+    this.beach.update(time);
     this.fumes.update(view, time);
     this.gulls.update(view, time);
     this.hoguera.update(time);

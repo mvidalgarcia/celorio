@@ -9,7 +9,7 @@ import { Room } from '../src/core/room.ts';
 const world = new WorldMap({
   width: 40, height: 6, metersPerTile: 1, origin: { lat: 0, lon: 0 }, spawn: { x: 0, y: 3 },
   terrain: ['~', '~', '.', 'A', 'A', 'A'].map((t) => t.repeat(40)),
-  buildings: [], islands: [], courts: [], crossings: [], drives: [], strolls: [], gulls: [], places: [],
+  buildings: [], islands: [], courts: [], crossings: [], drives: [], strolls: [], sunbathers: [], bathers: [], gulls: [], places: [],
   vehicles: [{ kind: 'bike', x: 1, y: 3 }, { kind: 'boat', x: 5, y: 1 }],
 });
 const foot = (x: number, y = 3): State =>

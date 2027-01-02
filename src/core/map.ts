@@ -119,6 +119,10 @@ export type MapData = {
   drives: Drive[];
   /** Walks of the neighbours: ends and corners. */
   strolls: [x: number, y: number][][];
+  /** Top-left tile of each group on the sand, of 3×3 tiles. */
+  sunbathers: { x: number; y: number }[];
+  /** People in the sea, near the shore. */
+  bathers: { x: number; y: number }[];
   /** Where bikes, boats and surfboards are waiting. */
   vehicles: { kind: VehicleKind; x: number; y: number }[];
   /** A tile of each rock where seagulls live. */

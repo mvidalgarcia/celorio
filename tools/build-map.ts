@@ -1063,10 +1063,39 @@ const strolls = config.strolls.map(([from, to]) => {
   return corners(walked(a, b));
 });
 
+// ---------- People on the beach ----------
+
+const trodden = new Set(strolls.flatMap((s) => s.slice(1).flatMap(([x1, y1], i) => {
+  const [x0, y0] = s[i];
+  const size = Math.abs(x1 - x0) + Math.abs(y1 - y0);
+  return Array.from({ length: size + 1 }, (_, d) => `${x0 + Math.sign(x1 - x0) * d},${y0 + Math.sign(y1 - y0) * d}`);
+})));
+/** Picks tiles in a stable random order, far enough from each other. */
+function scatter(cells: Pt[], most: number, gap: number, clear: (x: number, y: number) => boolean) {
+  const chosen: { x: number; y: number }[] = [];
+  for (const [x, y] of [...cells].sort((a, b) => hash(...a) - hash(...b))) {
+    if (chosen.length >= most) break;
+    if (chosen.every((o) => Math.hypot(o.x - x, o.y - y) >= gap) && clear(x, y)) chosen.push({ x, y });
+  }
+  return chosen;
+}
+const around = (size: number, from: number, test: (x: number, y: number) => boolean) => {
+  for (let dy = from; dy < size; dy++) for (let dx = from; dx < size; dx++) if (!test(dx, dy)) return false;
+  return true;
+};
+const sunbathers = scatter(areas[0], config.beach.sunbathers, 5, (x, y) =>
+  around(4, -1, (dx, dy) => grid[y + dy]?.[x + dx] === Terrain.Sand && !occupied.has(`${x + dx},${y + dy}`) && !trodden.has(`${x + dx},${y + dy}`)) &&
+  !vehicles.some((v) => Math.hypot(v.x - x - 1, v.y - y - 1) < 4));
+// Where the water is still shallow: from one to four tiles from the shore
+const shallow = new Map(shore.filter(([x, y]) => SIDES.some(([dx, dy]) => isSand(grid[y + dy]?.[x + dx] ?? ''))).map((p) => [p.join(), p]));
+const bathing = [...shallow.values()].map(([x, y]): Pt => [x, y - 2]).filter(([x, y]) => inside(x, y - 1));
+const bathers = scatter(bathing, config.beach.bathers, 4, (x, y) =>
+  around(2, -1, (dx, dy) => grid[y + dy]?.[x + dx] === Terrain.Sea && !occupied.has(`${x + dx},${y + dy}`)) && !vehicles.some((v) => Math.hypot(v.x - x, v.y - y) < 4));
+
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
+  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"sunbathers":${list(sunbathers)},\n"bathers":${list(bathers)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);
