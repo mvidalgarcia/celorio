@@ -86,11 +86,11 @@ export class WorldScene extends Phaser.Scene {
     this.hoguera = new HogueraView(this, world);
     addLamps(this, world);
     this.tallTrees = new TallTreesView(this, world);
-    this.night = new NightView(this, world);
     this.player = new Actor(world, spawn.x, spawn.y);
     this.playerView = new ActorView(this, this.player);
     this.traffic = new Traffic(world, CARS);
     this.trafficView = new TrafficView(this, this.traffic);
+    this.night = new NightView(this, world, this.traffic);
     this.neighbours = new Neighbours(world, NEIGHBOURS);
     this.neighboursView = new NeighboursView(this, this.neighbours);
     this.player.obstacle = (x, y) => this.traffic.covers(x, y);

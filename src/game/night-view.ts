@@ -3,6 +3,7 @@ import { LAMP } from '../art/streetlamp.ts';
 import { TILE } from '../art/tiles.ts';
 import { darkness, glow, sunAltitude } from '../core/daylight.ts';
 import { doorOf, type BuildingKind, type WorldMap } from '../core/map.ts';
+import type { Traffic } from '../core/traffic.ts';
 import { hash } from '../core/route.ts';
 
 /** Over everything in the village, and below the debug drawings. */
@@ -28,14 +29,33 @@ function disc(scene: Phaser.Scene, key: string, radius: number, [red, green, blu
   texture.refresh();
 }
 
+const BEAM = { length: 72, width: 48 };
+/** What the headlights light up, towards the east. */
+function beam(scene: Phaser.Scene) {
+  const texture = scene.textures.createCanvas('light-beam', BEAM.length, BEAM.width)!;
+  for (let x = 0; x < BEAM.length; x++) {
+    const [fade, half] = [1 - x / BEAM.length, 7 + (x / BEAM.length) * 17];
+    for (let y = 0; y < BEAM.width; y++) {
+      const edge = 1 - Math.abs(y + 0.5 - BEAM.width / 2) / half;
+      if (edge <= 0) continue;
+      texture.context.fillStyle = `rgba(255,236,176,${Math.round(fade * Math.min(1, edge * 2) * 12) / 12})`;
+      texture.context.fillRect(x, y, 1, 1);
+    }
+  }
+  texture.refresh();
+}
+
 /** The light of each hour of the day, with the street lamps and the houses lit at night. */
 export class NightView {
   private readonly veil: Phaser.GameObjects.Rectangle;
   private readonly lights: Light[] = [];
   private readonly player: Phaser.GameObjects.Image;
+  private readonly beams: Phaser.GameObjects.Image[];
+  private readonly traffic: Traffic;
   private readonly outdoors: number;
 
-  constructor(scene: Phaser.Scene, world: WorldMap) {
+  constructor(scene: Phaser.Scene, world: WorldMap, traffic: Traffic) {
+    this.traffic = traffic;
     this.outdoors = world.data.outdoors * TILE;
     this.veil = scene.add.rectangle(0, 0, 1, 1, 0xffffff).setOrigin(0).setDepth(DEPTH).setBlendMode(Phaser.BlendModes.MULTIPLY);
     disc(scene, 'light-lamp', 56, [255, 196, 104]);
@@ -51,6 +71,8 @@ export class NightView {
       const door = doorOf(b);
       light('light-home', (door.x + 0.5) * TILE, (door.y + 0.5 - (b.kind === 'twotone' ? 3 : 0)) * TILE, 0.55);
     }
+    beam(scene);
+    this.beams = traffic.cars.map(() => scene.add.image(0, 0, 'light-beam').setOrigin(0, 0.5).setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
     this.player = scene.add.image(0, 0, 'light-lamp').setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
   }
 
@@ -69,6 +91,13 @@ export class NightView {
       image.setVisible(seen);
       if (seen) image.setAlpha(strength * dark);
     }
+    this.traffic.cars.forEach((car, i) => {
+      const [x, y] = [car.x * TILE, car.y * TILE];
+      const seen = lit && car.out && x > view.x - 120 && x < view.x + view.width + 120 && y > view.y - 120 && y < view.y + view.height + 120;
+      this.beams[i].setVisible(seen);
+      // From the front of the car on
+      if (seen) this.beams[i].setPosition(x + car.dx * 20, y + car.dy * 20).setRotation(Math.atan2(car.dy, car.dx)).setAlpha(0.5 * dark);
+    });
     // Just enough to find oneself
     this.player.setVisible(lit).setPosition(player.x, player.y).setAlpha(0.16 * dark);
   }

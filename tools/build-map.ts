@@ -812,17 +812,17 @@ eachCell({ x0: 1, y0: 1, x1: width - 1, y1: height - 1 }, (x, y) => {
 });
 for (const [x, y] of paved) grid[y][x] = Terrain.Pavement;
 // Street lamps just behind them
-const LAMPS_APART = 16;
 const lamps: Pt[] = config.added.filter((a) => a.kind === 'lamp').map((a) => project(a.lat, a.lon).map(Math.floor) as Pt);
-for (const [x, y] of paved)
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const [lx, ly] = [x + dx, y + dy];
-    if (!natural.has(grid[ly][lx]) || occupied.has(`${lx},${ly}`) || lamps.some(([ox, oy]) => Math.hypot(ox - lx, oy - ly) < LAMPS_APART)) continue;
-    lamps.push([lx, ly]);
-    occupied.set(`${lx},${ly}`, -1);
-    grid[ly][lx] = Terrain.Grass;
-    buildings.push({ id: 0, kind: 'lamp', roof: 'slate', x: lx, y: ly, rows: ['#'] });
-  }
+function lampAt(x: number, y: number, apart: number) {
+  const free = natural.has(grid[y]?.[x]) && !occupied.has(`${x},${y}`) && !occupied.has(`${x},${y - 1}`);
+  if (!free || lamps.some(([ox, oy]) => Math.hypot(ox - x, oy - y) < apart)) return;
+  lamps.push([x, y]);
+  occupied.set(`${x},${y}`, -1);
+  grid[y][x] = Terrain.Grass;
+  buildings.push({ id: 0, kind: 'lamp', roof: 'slate', x, y, rows: ['#'] });
+}
+const BESIDE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+for (const [x, y] of paved) for (const [dx, dy] of BESIDE) lampAt(x + dx, y + dy, 16);
 
 // ---------- Garden walls ----------
 
@@ -852,6 +852,17 @@ for (const b of gardens) {
   // For the car, if it fits before the next one
   if ([1, 2, 3, 4].every((d) => grid[y][door.x + d] === Terrain.GardenWall)) for (const d of [2, 3]) grid[y][door.x + d] = Terrain.Gate;
 }
+
+// A pillar on its own is no wall
+for (const [x, y] of walled)
+  if (grid[y][x] === Terrain.GardenWall && !BESIDE.some(([dx, dy]) => [Terrain.GardenWall, Terrain.Gate].some((t) => grid[y + dy][x + dx] === t))) grid[y][x] = Terrain.Grass;
+
+// The other streets with houses have lamps too, farther apart
+eachCell({ x0: 2, y0: 2, x1: width - 2, y1: height - 2 }, (x, y) => {
+  const beside = BESIDE.some(([dx, dy]) => grid[y + dy][x + dx] === Terrain.Asphalt || (grid[y + dy][x + dx] === Terrain.GardenWall && grid[y + dy * 2][x + dx * 2] === Terrain.Asphalt));
+  const inhabited = beside && buildings.some((b) => ['house', 'chalet', 'terraced', 'rotonda'].includes(b.kind) && Math.hypot(b.x + b.rows[0].length / 2 - x, b.y + b.rows.length / 2 - y) < 16);
+  if (inhabited) lampAt(x, y, 22);
+});
 
 // ---------- Promenade over the beach ----------
 
