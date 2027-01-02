@@ -125,6 +125,8 @@ export const config = {
     // Peñamesada supermarket. It really faces the street to the east, but façades are only seen from the south.
     { id: 563485035, lat: 43.429206, lon: -4.808962, wide: 11, high: 12, pavement: true, kind: 'market' },
     { id: 1088896441, lat: 43.427695, lon: -4.809463, wide: 19, high: 9, pavement: false }, // row of houses beside the Chiki Bar
+    // Moved three tiles south, so that the stone pine beside it stands on grass
+    { id: 563460987, ...spot(165, 446), wide: 13, high: 7, pavement: false, kind: 'terraced' },
     { id: 563457281, lat: 43.428707, lon: -4.805548, wide: 11, high: 9, pavement: false, kind: 'ruin' }, // house without a roof, at the bend of Corrazones street
     { id: 563482554, lat: 43.432702, lon: -4.810150, wide: 13, high: 9, pavement: false, kind: 'tabanu' }, // El Tábanu, over Palombina beach
     // The two houses over the east end of the beach, with their garden walls. They really face it, to the west.

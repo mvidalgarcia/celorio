@@ -103,6 +103,29 @@ export function drawHedgeWall(c: Ctx, x: number, y: number, ox: number, oy: numb
   }
 }
 
+/** The same wall running north to south: one long strip of hedge with the coping of the wall on the street side. */
+export function drawHedgeWallDown(c: Ctx, x: number, y: number, ox: number, oy: number, tile: number, up: boolean, down: boolean, east: boolean) {
+  // Drawn for a street on the east, and mirrored for one on the west
+  const r = (color: string, dx: number, dy: number, w: number, h: number) => {
+    c.fillStyle = color;
+    c.fillRect(ox + (east ? dx : tile - dx - w), oy + dy, w, h);
+  };
+  const from = up ? 0 : 2;
+  const long = tile - from;
+  r(C.shadow, 14, from, 2, long);
+  r('#a4a4a0', 10, from, 4, long);
+  r('#c8c8c4', 10, from, 3, long);
+  r('#808080', 13, from, 1, long);
+  r('#2c6438', 1, from, 10, long);
+  for (let i = 0; i < 12; i++) r(i % 3 ? '#3c8444' : '#60a854', 1 + Math.floor(hash(x * 5 + i, y) * 8), from + Math.floor(hash(x, y * 5 + i) * (long - 1)), 2, 2);
+  if (up && down && y % 8) return;
+  const at = !up ? 0 : !down ? 8 : 4;
+  r(C.shadow, 14, at + 2, 2, 8);
+  r('#b4b4b4', 8, at, 7, 8);
+  r('#dcdcdc', 8, at, 7, 3);
+  r('#808084', 8, at + 7, 7, 1);
+}
+
 /** Stone wall of Llagu de Mesto: brown stones under a concrete cap, and pillars with a white globe. */
 export function drawStoneWall(c: Ctx, x: number, y: number, ox: number, oy: number, tile: number, left: boolean, right: boolean) {
   const r = (color: string, dx: number, dy: number, w: number, h: number) => {

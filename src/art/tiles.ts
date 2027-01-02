@@ -17,7 +17,7 @@ import { drawMarketInside } from './marketinside.ts';
 import { CONVENT_FRONT, drawConvent } from './convent.ts';
 import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
-import { drawGardenWall, drawGate, drawHedgeWall, drawStoneWall } from './gardenwall.ts';
+import { drawGardenWall, drawGate, drawHedgeWall, drawHedgeWallDown, drawStoneWall } from './gardenwall.ts';
 import { drawHogueraBase } from './hoguera.ts';
 import { drawKeep } from './keep.ts';
 import { drawKiosk } from './kiosk.ts';
@@ -209,6 +209,7 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       }
       break;
     case Terrain.Hedge: {
+      if (slant(w, x, y)) break;
       const x0 = is(-1, 0, t) ? 0 : 2;
       const x1 = is(1, 0, t) ? TILE : 14;
       const y0 = is(0, -1, t) ? 0 : 3;
@@ -382,6 +383,32 @@ function sideWall(c: Ctx, x: number, y: number, px: number, py: number, goesOn: 
       const [dx, dy] = [Math.floor(hash(x, y * 8 + i, 6) * 9), Math.floor(hash(x, y * 8 + i, 7) * 12)];
       rect(c, '#2c7040', px + dx, py + dy, 5, 4);
       rect(c, i % 2 ? '#4c9c50' : '#68b058', px + dx + 1, py + dy, 3, 2);
+    }
+}
+
+/**
+ * A wall or hedge beside a road that crosses the grid takes two tiles a row, one further along in each row. Gives the
+ * first tile of the pair, or null if this is not such a stretch.
+ */
+function slant(w: WorldMap, x: number, y: number): { first: number; way: 1 | -1 } | null {
+  const t = w.terrain(x, y);
+  const pair = (u: number, v: number) => w.terrain(u, v) === t && w.terrain(u + 1, v) === t;
+  const first = pair(x - 1, y) ? x - 1 : x;
+  if (!pair(first, y) || ![-2, -1, 2, 3].some((dx) => w.terrain(first + dx, y) === Terrain.Asphalt)) return null;
+  for (const way of [1, -1] as const) if (pair(first + way, y + 1) || pair(first - way, y - 1)) return { first, way };
+  return null;
+}
+
+/** Draws it as a straight diagonal band, which stays inside its own tiles. */
+function slanted(c: Ctx, { first, way }: { first: number; way: 1 | -1 }, t: Terrain, x: number, y: number, px: number, py: number) {
+  for (let j = 0; j < TILE; j++)
+    for (let i = 0; i < TILE; i++) {
+      const across = (x - first) * TILE + i - (way > 0 ? j : TILE - 1 - j);
+      if (across < 1 || across > 14) continue;
+      let color: string;
+      if (t === Terrain.Wall) color = across < 3 || across > 12 ? '#786c68' : across < 7 ? '#d4ccc0' : (j + across) % 6 ? '#a09488' : '#887c74';
+      else color = across < 3 || across > 12 ? '#1c5038' : hash(x * TILE + i >> 1, y * TILE + j >> 1) > 0.75 ? '#60a854' : '#2c7848';
+      rect(c, color, px + i, py + j, 1, 1);
     }
 }
 
@@ -621,14 +648,19 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   const round = curbAt(w, x, y);
   if (round) curb(c, w, round, x, y, px, py);
   else edges(c, w, t, x, y, px, py, frame);
-  if (t === Terrain.Wall) wall(c, w, x, y, px, py);
+  const diagonal = t === Terrain.Wall || t === Terrain.Hedge ? slant(w, x, y) : null;
+  if (diagonal) slanted(c, diagonal, t, x, y, px, py);
+  else if (t === Terrain.Wall) wall(c, w, x, y, px, py);
   if (t === Terrain.StoneWall) {
     const beside = (dx: number, dy: number) => w.terrain(x + dx, y + dy) === t;
     drawStoneWall(c, x, y, px, py, TILE, beside(-1, 0), beside(1, 0));
   }
   if (t === Terrain.HedgeWall) {
     const beside = (dx: number) => w.terrain(x + dx, y) === t;
-    drawHedgeWall(c, x, y, px, py, TILE, beside(-1), beside(1));
+    const [up, down] = [-1, 1].map((dy) => w.terrain(x, y + dy) === t);
+    if ((up || down) && !beside(-1) && !beside(1))
+      drawHedgeWallDown(c, x, y, px, py, TILE, up, down, [1, 2].some((dx) => w.terrain(x + dx, y) === Terrain.Asphalt));
+    else drawHedgeWall(c, x, y, px, py, TILE, beside(-1), beside(1));
   }
   if (t === Terrain.GardenWall) {
     const beside = (dx: number, dy: number, other: Terrain = t) => w.terrain(x + dx, y + dy) === other;
