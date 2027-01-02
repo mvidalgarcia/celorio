@@ -614,6 +614,50 @@ for (const b of chalets) {
   if (b.kind === 'chalet' && !b.half && other && !other.half) [b.half, other.half] = ['left', 'right'];
 }
 
+// Rows of terraced houses: they become rectangular, and those that really run from north to south are turned, in two rows.
+const LANE = 2;
+for (const id of config.terraced) {
+  const b = buildings.find((o) => o.id === id);
+  if (!b) throw new Error(`The terraced houses ${id} are not on the map`);
+  const block = occupied.get(`${b.x + b.rows[0].indexOf('#')},${b.y}`)!;
+  const own = new Set(b.rows.flatMap((row, dy) => [...row].flatMap((c, dx) => (c === '#' ? [`${b.x + dx},${b.y + dy}`] : []))));
+  const free = (x: number, y: number) => own.has(`${x},${y}`) || (inside(x, y) && !occupied.has(`${x},${y}`) && !isStreet(grid[y][x]) && grid[y][x] !== Terrain.Pool);
+  /** Largest rectangle of free tiles within those bounds. */
+  const fit = (x0: number, y0: number, x1: number, y1: number) => {
+    let best = { x: x0, y: y0, wide: 0, high: 0 };
+    for (let top = y0; top < y1; top++) {
+      const clear = Array.from({ length: x1 - x0 }, () => true);
+      for (let y = top; y < y1; y++) {
+        clear.forEach((ok, i) => (clear[i] = ok && free(x0 + i, y)));
+        for (let i = 0, from = 0; i <= clear.length; i++) {
+          if (i < clear.length && clear[i]) continue;
+          const [wide, high] = [i - from, y - top + 1];
+          if (wide * high > best.wide * best.high) best = { x: x0 + from, y: top, wide, high };
+          from = i + 1;
+        }
+      }
+    }
+    return best;
+  };
+  const [x0, x1, y1] = [b.x, b.x + b.rows[0].length, b.y + b.rows.length];
+  const y0 = Math.min(b.y, y1 - 6);
+  const half = Math.floor((y1 - y0 - LANE) / 2);
+  const rows = y1 - y0 >= 15 ? [fit(x0, y0, x1, y0 + half), fit(x0, y1 - half, x1, y1)] : [fit(x0, y0, x1, y1)];
+  if (rows.some((o) => o.wide < 4 || o.high < 4)) {
+    console.warn(`The terraced houses ${id} do not fit`);
+    continue;
+  }
+  for (const cell of own) occupied.delete(cell);
+  const drawn = rows.map(({ x, y, wide, high }): Building => {
+    eachCell({ x0: x, y0: y, x1: x + wide, y1: y + high }, (cx, cy) => {
+      occupied.set(`${cx},${cy}`, block);
+      grid[cy][cx] = Terrain.Grass;
+    });
+    return { ...b, kind: 'terraced', x, y, rows: Array<string>(high).fill('#'.repeat(wide)) };
+  });
+  buildings.splice(buildings.indexOf(b), 1, ...drawn);
+}
+
 // If there is a square in front of a church, it reaches the door along its full width.
 for (const b of buildings.filter((o) => o.kind === 'church')) {
   const columns = [...b.rows.at(-1)!].flatMap((cell, dx) => (cell === '#' ? [b.x + dx] : []));
@@ -713,7 +757,7 @@ function pathToStreet(start: Spot, others: Set<string>, wanted: (end: Spot) => b
 // Only for houses around a cul-de-sac, as seen in the aerial photo.
 for (const island of islands) {
   const near = buildings
-    .filter((b) => b.kind === 'house' || b.kind === 'chalet')
+    .filter((b) => ['house', 'chalet', 'terraced'].includes(b.kind))
     .map((b) => ({ x: doorOf(b).x, y: doorOf(b).y + 1 }))
     .filter((d) => inside(d.x, d.y) && natural.has(grid[d.y][d.x]) && !occupied.has(`${d.x},${d.y}`))
     .map((door) => ({ door, away: Math.hypot(door.x - island.x, door.y - island.y) }))

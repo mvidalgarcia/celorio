@@ -381,6 +381,15 @@ describe('Celorio map', () => {
     for (const { x, y } of data.bathers) expect(world.allows(x, y, 'boat')).toBe(true);
   });
 
+  it('the terraced houses are rectangular and do not touch any street', () => {
+    const rows = data.buildings.filter((b) => b.kind === 'terraced');
+    expect(rows.length).toBeGreaterThan(25);
+    for (const b of rows) {
+      expect(b.rows.length).toBeGreaterThanOrEqual(4);
+      for (const row of b.rows) expect(row).toBe('#'.repeat(b.rows[0].length));
+    }
+  });
+
   it('the curved block of La Rotonda stands between its pavement and its lawn', () => {
     const b = data.buildings.find((o) => o.kind === 'rotonda')!;
     expect(b.id).toBe(563480084);

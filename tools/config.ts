@@ -150,6 +150,12 @@ export const config = {
   ] as { east: number; points: [number, number][] }[],
   /** Buildings with their own drawing that stand where OpenStreetMap says, by its ids. */
   drawn: { 563480084: 'rotonda' } as Record<number, BuildingKind>,
+  /** Rows of terraced houses. */
+  terraced: [
+    563480085, 563480086, 563480087, 563480088, 563480089, 563480090, // Los Castros
+    563480080, 563480081, 563480082, 563480083, 563483787, 563483788, 563485038, 563485039, 563485040, 563485041, // Llagu de Mesto
+    563460987, 563460986, 563457280, 563457282, 563457283, 1088896441, 563593611, 563480077, 563480076,
+  ],
   /** Buildings with paving instead of grass to their north and west, up to the street, by OpenStreetMap id. */
   aprons: [563480084], // the curved one of La Rotonda
   /**

@@ -6,6 +6,7 @@ import { drawChalet } from './chalet.ts';
 import { roadMarkings } from './road.ts';
 import { drawDiningRoom, drawSlats } from './diningroom.ts';
 import { drawParkedCar } from './cars.ts';
+import { drawTerraced } from './terraced.ts';
 import { drawRotonda } from './rotonda.ts';
 import { drawChurch } from './church.ts';
 import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
@@ -500,7 +501,7 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
