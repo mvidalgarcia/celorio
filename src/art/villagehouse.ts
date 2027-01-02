@@ -21,7 +21,7 @@ type Style = {
   wall: string;
   shade: string;
   trim: string;
-  kind: 'balcony' | 'stone' | 'gallery' | 'shutters' | 'plain';
+  kind: 'balcony' | 'stone' | 'gallery' | 'shutters' | 'plain' | 'manor' | 'flats' | 'stoneflats';
   /** Only in real fronts: ground floor of another colour, band between floors, stone at the foot, window frames, blinds and a metal balcony. */
   lower?: string;
   band?: string;
@@ -29,6 +29,16 @@ type Style = {
   frame?: string;
   blind?: [string, string];
   rail?: string;
+  /** Colour of the window's own woodwork, when it is not that of its surround. */
+  sash?: string;
+  /** Brickwork: upstairs and on the corners. */
+  brick?: boolean;
+  /** Iron bars on the ground floor windows. */
+  grille?: string;
+  /** Balconies of glass under a steel rail. */
+  glassRail?: boolean;
+  /** Porch with a wooden railing beside the door. */
+  porch?: boolean;
 };
 const STYLES: Style[] = [
   { wall: '#f8f4ea', shade: '#d4d0c4', trim: '#487848', kind: 'balcony' },
@@ -46,6 +56,25 @@ const LOOKS: Record<number, Style> = {
     plinth: ['#c89078', '#b07c68', '#dcae94'], frame: '#6c4430', blind: ['#7c5440', '#5c3c2c'] },
   // White under slate, with a balcony of dark railings
   1313606765: { wall: '#f8f8f4', shade: '#d4d4d0', trim: '#40444c', kind: 'plain', rail: '#30343c' },
+  // Red render on rubble stone, pale window surrounds and brown blinds
+  563460983: { wall: '#b4503c', shade: '#90382c', trim: '#6c4430', kind: 'plain', plinth: ['#b8ac98', '#988c7c', '#d0c4b0'],
+    frame: '#d0ccc0', sash: '#8c5430', blind: ['#a46c44', '#7c4c30'] },
+  // Brick upstairs and on the corners, white below, with barred windows
+  563457259: { wall: '#b07c64', shade: '#8c5c48', trim: '#6c4430', kind: 'plain', lower: '#f4f2ec', brick: true,
+    sash: '#8c5430', blind: ['#8c5840', '#6c3c2c'], grille: '#30343c' },
+  // The old white manor: stone corners, brown woodwork, a wooden balcony and a glazed gallery
+  563460982: { wall: '#f8f6f0', shade: '#d8d4c8', trim: '#8c5430', kind: 'manor', frame: '#8c5430' },
+  // Block of flats in ochre render, its balconies faced with pale stone
+  563457245: { wall: '#ecc884', shade: '#c8a060', trim: '#484c54', kind: 'flats' },
+  // Block of flats faced with grey stone, under a flat roof, with green blinds and glass balconies
+  563460985: { wall: '#c4c4bc', shade: '#9c9c98', trim: '#68887c', kind: 'stoneflats' },
+  // Green, with white surrounds, brown windows and a porch
+  563457243: { wall: '#5c9868', shade: '#447850', trim: '#8c5430', kind: 'plain', sash: '#8c4c30', porch: true },
+  // White chalet with wooden windows and glass balconies
+  563460981: { wall: '#f8f8f4', shade: '#d4d4d0', trim: '#a8703c', kind: 'plain', frame: '#b07444', glassRail: true },
+  // White over a foot of grey stone slabs, with black bars on the windows
+  563457199: { wall: '#f8f8f4', shade: '#d4d4d0', trim: '#30343c', kind: 'plain', plinth: ['#8c9098', '#7c8088', '#9ca0a8'],
+    grille: '#2c2c38' },
 };
 const TILES = [
   { roof: '#d8704c', light: '#f09068', dark: '#a84c34' },
@@ -85,7 +114,10 @@ export function drawHouseCell(c: Ctx, b: Building, cell: HouseCell, px: number, 
     c.fillStyle = color;
     c.fillRect(ox + x, oy + y, w, h);
   };
-  if (front) drawFront(r, b, cell, tile);
+  const kind = LOOKS[b.id]?.kind;
+  if (front && (kind === 'flats' || kind === 'stoneflats')) drawFlats(r, LOOKS[b.id], cell, tile);
+  else if (front) drawFront(r, b, cell, tile);
+  else if (kind === 'stoneflats') drawFlatRoof(r, b, cell, tile);
   else drawRoof(r, b, cell, tile);
   c.restore();
 }
@@ -163,6 +195,74 @@ function drawRoof(r: Rect, b: Building, { wide, at, row, roof, left, right }: Ho
   }
 }
 
+/** Gravel behind a parapet, with white chimneys here and there. */
+function drawFlatRoof(r: Rect, b: Building, { at, row, roof, left, right }: HouseCell, tile: number) {
+  const x0 = at * tile;
+  r('#a4a4a0', x0, 0, tile, tile);
+  for (let k = 0; k < 6; k++) {
+    const h = hash(b.id + at * 7 + k, row * 13);
+    r(k % 2 ? '#8c8c8c' : '#b8b8b4', x0 + Math.floor(h * 977) % 15, Math.floor(h * 3571) % 15, 1, 1);
+  }
+  if (row === 0) r('#d8d8d0', x0, 0, tile, 3);
+  if (row === roof - 1) r('#d8d8d0', x0, 12, tile, 4);
+  if (!left) r('#d8d8d0', x0, 0, 3, tile);
+  if (!right) r('#d8d8d0', x0 + tile - 3, 0, 3, tile);
+  if (row === 1 && at % 7 === 3) {
+    r(C.shadow, x0 + 11, 6, 4, 9);
+    r(C.frame, x0 + 4, 3, 8, 11);
+    r(C.aerial, x0 + 3, 2, 10, 2);
+  }
+}
+
+/** A block of flats: one floor on each row of its façade, and the same bays all along it. */
+function drawFlats(r: Rect, s: Style, { wide, front, door }: HouseCell, tile: number) {
+  const stony = s.kind === 'stoneflats';
+  const [w, h] = [wide * tile, front * tile];
+  r(s.wall, 0, 0, w, h);
+  if (stony)
+    for (let y = 3, row = 0; y < h; y += 4, row++) {
+      r(s.shade, 0, y, w, 1);
+      for (let x = row % 2 ? 3 : 7; x < w; x += 8) r(s.shade, x, y - 3, 1, 3);
+    }
+  for (let f = 0; f < front; f++)
+    for (let t = 0; t < wide; t++) {
+      const [x, y] = [t * tile, f * tile];
+      const low = f === front - 1;
+      if (low && t === door) {
+        r(C.frame, x + 2, y + 2, 12, 14);
+        r(s.trim, x + 3, y + 3, 10, 13);
+        r(C.glass, x + 4, y + 4, 8, 12);
+        r(s.trim, x + 7, y + 4, 2, 12);
+      } else if (t % 3 === 1) {
+        // Balcony
+        r(stony ? '#d8cc84' : s.shade, x, y + 2, tile, 12);
+        r(s.trim, x + 5, y + 4, 6, 10);
+        r(C.glassLight, x + 6, y + 5, 2, 5);
+        if (stony) {
+          r('rgba(168,208,232,.55)', x, y + 10, tile, 4);
+          r(C.unitDark, x, y + 9, tile, 1);
+        } else {
+          r('#e0d8c4', x, y + 9, tile, 6);
+          r('#c4bca8', x, y + 12, tile, 1);
+          r(C.aerial, x, y + 8, tile, 1);
+        }
+      } else {
+        r(s.trim, x + 2, y + 2, 12, stony ? 13 : 10);
+        r(C.glass, x + 3, y + 3, 10, stony ? 11 : 8);
+        r(C.glassLight, x + 3, y + 3, 4, 4);
+        r(s.trim, x + 8, y + 3, 1, stony ? 11 : 8);
+        if (stony && (t + f) % 2) {
+          r('#7ca090', x + 3, y + 3, 10, 11);
+          for (let k = 5; k < 14; k += 2) r(s.trim, x + 3, y + k, 10, 1);
+        }
+        if (!stony) r('#e0d8c4', x + 2, y + 12, 12, 2);
+      }
+      if (f) r(C.shadow, x, y, tile, 1);
+    }
+  r(C.shadow, 0, 0, w, 2);
+  r(C.shadow, w - 1, 0, 1, h);
+}
+
 function masonry(r: Rect, x0: number, y0: number, w: number, h: number, seed: number) {
   r(C.seam, x0, y0, w, h);
   for (let y = 0, row = 0; y < h; y += 4, row++)
@@ -185,6 +285,17 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
     if (s.lower) r(s.lower, 0, ground, w, tile - 4);
     if (s.plinth) for (let y = h - 6; y < h; y += 3) for (let x = y % 2 ? -2 : 0; x < w; x += 5) r(s.plinth[Math.floor(hash(b.id + x, y) * 3)], x, y, 4, 2);
     if (s.band && front > 1) r(s.band, 0, ground - 1, w, 3);
+    if (s.brick) {
+      const courses = (x0: number, y0: number, wd: number, hg: number) => {
+        r(s.wall, x0, y0, wd, hg);
+        for (let y = 0, row = 0; y < hg; y += 3, row++) {
+          r(s.shade, x0, y0 + y + 2, wd, 1);
+          for (let x = row % 2 ? 2 : 5; x < wd; x += 6) r(s.shade, x0 + x, y0 + y, 1, 2);
+        }
+      };
+      courses(0, 0, w, ground);
+      for (const x of [0, w - 5]) courses(x, ground, 5, tile);
+    }
     // Corners of dressed stone
     if (s.kind !== 'shutters' && s.kind !== 'plain' && wide > 2)
       for (let y = 0; y < h; y += 4)
@@ -199,7 +310,7 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
     r(s.kind === 'stone' ? C.quoin : s.frame ?? C.frame, x - 1, y - 1, wd + 2, hg + 2);
     r(C.glass, x, y, wd, hg);
     r(C.glassLight, x, y, Math.ceil(wd / 2) - 1, Math.ceil(hg / 2));
-    r(s.kind === 'stone' ? C.woodDark : s.frame ?? C.frame, x + Math.floor(wd / 2), y, 1, hg);
+    r(s.kind === 'stone' ? C.woodDark : s.sash ?? s.frame ?? C.frame, x + Math.floor(wd / 2), y, 1, hg);
     // Roller blind: up, halfway or all the way down. And the sill
     const h = hash(b.id * 5 + x, y + 33);
     if (h < 0.45 && s.kind !== 'shutters') {
@@ -227,6 +338,10 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
     const x = t * tile;
     if (t === door) {
       r(C.quoin, x + 1, ground, 14, 16);
+      if (s.porch) {
+        r(C.shadow, x - 14, ground - 1, 44, 3);
+        r(s.shade, x + 18, ground, 3, 16);
+      }
       r(s.kind === 'shutters' ? s.trim : C.wood, x + 3, ground + 2, 10, 14);
       r(C.shadow, x + 8, ground + 2, 1, 14);
       r(C.glassLight, x + 5, ground + 4, 2, 4);
@@ -251,12 +366,40 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
     } else if (t !== garage + 1 && (door < 0 ? t % 2 === (garage > 0 ? 0 : 1) || wide === 1 : Math.abs(t - door) % 2 === 1 || wide < 4)) {
       pane(x + 4, ground + 4, 8, 7);
       if (s.kind === 'shutters') shutters(x + 4, ground + 4, 8, 7);
+      if (s.grille) {
+        for (let u = 3; u <= 13; u += 3) r(s.grille, x + u, ground + 3, 1, 10);
+        r(s.grille, x + 3, ground + 7, 11, 1);
+      }
+    }
+  }
+  if (s.porch && door >= 0) {
+    const x = door * tile;
+    for (const [from, long] of [[x - 14, 15], [x + 15, 15]]) {
+      r(C.woodLight, from, ground + 9, long, 1);
+      for (let u = 0; u < long; u += 3) r(C.wood, from + u, ground + 10, 1, 5);
+      r(C.woodDark, from, ground + 15, long, 1);
     }
   }
 
   // Upstairs
   if (front > 1) {
-    if (s.kind === 'balcony' && wide >= 4) {
+    if (s.kind === 'manor' && wide > 5) {
+      // Tall windows with their wooden guards, and the gallery towards one end
+      for (let t = 1; t < wide - 1; t += 2) {
+        if (t >= wide - 5 && t < wide - 2) continue;
+        pane(t * tile + 4, 3, 8, 11);
+        r(C.woodDark, t * tile + 3, 10, 10, 1);
+        for (let u = 3; u < 13; u += 2) r(C.wood, t * tile + u, 11, 1, 4);
+      }
+      const x0 = (wide - 5) * tile;
+      r(C.woodDark, x0, 1, 48, 15);
+      for (let x = 2; x < 44; x += 5) {
+        r(C.glass, x0 + x, 3, 4, 7);
+        r(C.glassLight, x0 + x, 3, 2, 3);
+      }
+      for (let x = 1; x < 47; x += 3) r(C.woodLight, x0 + x, 11, 1, 4);
+      r(C.woodLight, x0, 10, 48, 1);
+    } else if ((s.kind === 'balcony' || s.kind === 'manor') && wide >= 4) {
       const [x0, x1] = [8, w - 8];
       for (let x = x0 + 5; x < x1 - 8; x += 16) {
         r(C.woodDark, x, 3, 8, 12);
@@ -269,7 +412,7 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
       r(C.woodDark, x0, 14, x1 - x0, 2);
       for (let x = x0; x < x1; x += 24) r(C.woodDark, x, 2, 2, 13);
       r(C.woodDark, x1 - 2, 2, 2, 13);
-      flowers(x0 + 4, 8, 7);
+      if (s.kind !== 'manor') flowers(x0 + 4, 8, 7);
       if (wide > 5) flowers(x1 - 13, 8, 7);
     } else if (s.kind === 'gallery' && wide >= 4) {
       const long = Math.min(w - 20, 72);
@@ -297,6 +440,14 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
     r(C.shadow, x0, ground + 1, long, 2);
     r(s.rail, x0, 9, long, 1);
     for (let x = 0; x < long; x += 3) r(s.rail, x0 + x, 10, 1, 5);
+    r(C.frameDark, x0 - 1, 15, long + 2, 2);
+  }
+  if (s.glassRail && front > 1) {
+    const [x0, long] = [tile, w - tile * 2];
+    r(C.shadow, x0, ground + 1, long, 2);
+    r('rgba(200,228,240,.65)', x0, 9, long, 6);
+    r(C.aerialLight, x0, 8, long, 1);
+    for (let x = 0; x < long; x += 8) r(C.aerialLight, x0 + x, 9, 1, 6);
     r(C.frameDark, x0 - 1, 15, long + 2, 2);
   }
   // Stains of damp under the eaves and above the ground
