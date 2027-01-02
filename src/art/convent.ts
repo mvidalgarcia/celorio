@@ -57,6 +57,12 @@ export function drawConvent(c: Ctx, b: Building, ox: number, oy: number, tile: n
     r(C.ochreDark, width - 2, 2, 2, 46);
     return;
   }
+  if (index > 0 && row > bottom - CONVENT_FRONT - 2 && to - from >= 4) {
+    const width = (to - from + 1) * tile;
+    const many = Math.floor(width / 72);
+    for (let i = 0; i < many; i++)
+      dormer(at(from * tile, (bottom - CONVENT_FRONT - 1) * tile), Math.round(((i + 0.5) * width) / many) - 8);
+  }
   if (col >= TOWER.x && col <= TOWER.x + TOWER.wide && row >= TOWER.y && row < TOWER.y + TOWER.high)
     tower(at(TOWER.x * tile, TOWER.y * tile), TOWER.wide * tile, TOWER.high * tile);
 }
@@ -73,6 +79,20 @@ function window(r: Rect, x: number, y: number, high: number, rail = false) {
   if (!rail) return;
   r(C.rail, x + 3, y + high - 8, 10, 1);
   for (let i = 0; i < 5; i++) r(C.rail, x + 3 + i * 2, y + high - 7, 1, 5);
+}
+
+/** Small dark dormer on the south slope, 16 pixels wide, with its own little gable. */
+function dormer(r: Rect, x: number) {
+  r(C.shadow, x + 15, 14, 4, 10);
+  for (let i = 0; i < 7; i++) {
+    r(C.roofLight, x + 7 - i, 5 + i, 2 + i * 2, 1);
+    r(C.roofDark, x + 7 - i, 6 + i, 2 + i * 2, 1);
+  }
+  r(C.ochreDark, x + 2, 12, 12, 12);
+  r(C.line, x + 4, 13, 8, 10);
+  r(C.glass, x + 5, 14, 6, 8);
+  r(C.glassLight, x + 5, 14, 2, 4);
+  r(C.roofDark, x + 2, 24, 12, 1);
 }
 
 function wall(r: Rect, x: number, width: number) {
