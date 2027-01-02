@@ -18,6 +18,8 @@ export type Look = {
   shirt: string; stripe?: string; trousers: string;
   /** Without one, long hair. */
   beret?: { color: string; light: string };
+  /** Short hair. */
+  short?: boolean;
 };
 
 const PALE = { skin: '#f8c8a0', skinDark: '#d89878' };
@@ -34,6 +36,24 @@ export const LOOKS: Look[] = [
     shirt: '#404860', stripe: '#38b0d8', trousers: '#404860',
   },
 ];
+
+const DARK = { skin: '#a87048', skinDark: '#805030' };
+const TANNED = { skin: '#e8b080', skinDark: '#c08858' };
+
+/** Neighbours out for a walk. They are not for the players to choose. */
+export const CROWD: Look[] = ([
+  { ...PALE, hair: '#b8b8b8', hairLight: '#d8d8d8', shirt: '#587050', trousers: '#584838', beret: { color: '#383840', light: '#585860' } },
+  { ...TANNED, hair: '#302020', hairLight: '#504038', shirt: '#e07080', trousers: '#384060' },
+  { ...PALE, hair: '#d8d8d8', hairLight: '#f0f0f0', shirt: '#8868a8', trousers: '#505060' },
+  { ...TANNED, hair: '#483020', hairLight: '#684830', shirt: '#3878b0', trousers: '#c8b888', short: true },
+  { ...DARK, hair: '#201818', hairLight: '#403030', shirt: '#f0c040', trousers: '#385080', short: true },
+  { ...PALE, hair: '#e0b050', hairLight: '#f0d080', shirt: '#f0f0e8', stripe: '#3868a8', trousers: '#c84848' },
+  { ...PALE, hair: '#804828', hairLight: '#a86840', shirt: '#404858', trousers: '#303038', short: true },
+  { ...TANNED, hair: '#c0c0c0', hairLight: '#e0e0e0', shirt: '#c05040', stripe: '#802828', trousers: '#605040', short: true },
+  { ...DARK, hair: '#281818', hairLight: '#483028', shirt: '#48a890', trousers: '#f0e8d8' },
+  { ...PALE, hair: '#906040', hairLight: '#b08058', shirt: '#e88838', trousers: '#485878', beret: { color: '#d8d0b8', light: '#f0ecd8' } },
+  { ...TANNED, hair: '#a83828', hairLight: '#d06048', shirt: '#70a848', trousers: '#585068' },
+] satisfies Omit<Look, 'name' | 'badge'>[]).map((look) => ({ name: '', badge: '', ...look }));
 
 export function drawCharacter(
   c: CanvasRenderingContext2D, ox: number, oy: number, dir: Direction, frame: number, look: Look = LOOKS[0],
@@ -104,13 +124,14 @@ export function drawCharacter(
     r(look.beret.light, side ? 3 : 4, 1 + y, 5, 1);
     return;
   }
-  // Long hair
+  // Hair
   r(LINE, 4, y, 8, 1);
   r(LINE, 3, 1 + y, 10, 1);
   r(LINE, 2, 2 + y, 12, 2);
   r(look.hair, 4, 1 + y, 8, 1);
   r(look.hair, 3, 2 + y, 10, 3);
   r(look.hairLight, 5, 2 + y, 4, 1);
+  if (look.short) return;
   if (dir === 'down')
     for (const [line, x] of [[2, 3], [12, 12]]) {
       r(LINE, line, 9 + y, 2, 4);

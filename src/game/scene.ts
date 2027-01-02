@@ -4,6 +4,7 @@ import { Actor } from '../core/actor.ts';
 import { WorldMap, type MapData } from '../core/map.ts';
 import mapData from '../map.json';
 import { Fleet } from '../core/fleet.ts';
+import { Neighbours } from '../core/neighbours.ts';
 import { Swell } from '../core/swell.ts';
 import { Traffic } from '../core/traffic.ts';
 import { ActionButton } from './action-button.ts';
@@ -17,6 +18,7 @@ import { Ground } from './ground.ts';
 import { GullsView } from './gulls-view.ts';
 import { HogueraView } from './hoguera-view.ts';
 import type { Input } from './input.ts';
+import { NeighboursView } from './neighbours-view.ts';
 import { Net } from './net.ts';
 import { Others } from './others.ts';
 import { StartScreen } from './start-screen.ts';
@@ -30,6 +32,7 @@ const data = mapData as unknown as MapData;
 /** Tiles to aim for on the short side of the screen (slightly fewer on phones). */
 const VIEW_TILES = 16;
 const CARS = 16;
+const NEIGHBOURS = 45;
 
 export class WorldScene extends Phaser.Scene {
   private readonly controls: Input;
@@ -43,6 +46,8 @@ export class WorldScene extends Phaser.Scene {
   private waves!: WavesView;
   private traffic!: Traffic;
   private trafficView!: TrafficView;
+  private neighbours!: Neighbours;
+  private neighboursView!: NeighboursView;
   private player!: Actor;
   private playerView!: ActorView;
   private fleetView!: FleetView;
@@ -71,6 +76,8 @@ export class WorldScene extends Phaser.Scene {
     this.playerView = new ActorView(this, this.player);
     this.traffic = new Traffic(world, CARS);
     this.trafficView = new TrafficView(this, this.traffic);
+    this.neighbours = new Neighbours(world, NEIGHBOURS);
+    this.neighboursView = new NeighboursView(this, this.neighbours);
     this.player.obstacle = (x, y) => this.traffic.covers(x, y);
     const fleet = new Fleet(world);
     this.fleetView = new FleetView(this, fleet);
@@ -105,7 +112,11 @@ export class WorldScene extends Phaser.Scene {
     const seconds = Math.min(delta, 100) / 1000;
     this.swell.setTime(Date.now() + this.net.clock);
     this.swell.carry(this.player, direction);
-    this.traffic.update(Date.now() + this.net.clock, seconds, [this.player, ...this.others.actors].map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })));
+    const now = Date.now() + this.net.clock;
+    const players = [this.player, ...this.others.actors];
+    const crossing = this.neighbours.people.filter((p) => p.crossing);
+    this.traffic.update(now, seconds, [...players, ...crossing].map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })));
+    this.neighbours.update(now, seconds, players, (x, y) => this.traffic.covers(x, y), (id, text) => this.neighboursView.say(id, text));
     this.net.track(direction);
     this.player.update(seconds, direction);
     this.others.update(seconds);
@@ -117,6 +128,7 @@ export class WorldScene extends Phaser.Scene {
     const view = this.view();
     this.ground.update(view, time);
     this.waves.update(view, time);
+    this.neighboursView.update(view, this.cameras.main.zoom);
     this.trafficView.update(view, this.cameras.main.zoom);
     this.fumes.update(view, time);
     this.gulls.update(view, time);

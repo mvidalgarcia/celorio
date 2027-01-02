@@ -16,6 +16,7 @@ around without zigzagging.
 - Walk the streets and beaches around Palombina and the convent, an area of about 480 × 835 m.
 - Come across real places: the church and its hoguera, La Rotonda kiosk, El Tábanu, the Palombina beach bar, the Peñamesada supermarket, the sports court, the Chiki Bar, a house in ruins, the old tower on the beach…
 - Go down the road to the port, with its slipway and its boats.
+- Meet the neighbours out for a walk, some with their dog: they stop and say hello.
 - Mind the traffic: cars cross the village, stop if you stand in front of them, and lose their patience.
 - Ride a bike or row a boat. When you are next to one, a button appears to take it or leave it.
 - Take a surfboard from the beach, paddle out and turn towards the shore when a wave comes: it carries you. Steer sideways to run along it, or up to let it go.
