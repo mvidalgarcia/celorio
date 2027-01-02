@@ -7,7 +7,7 @@ Top-down pixel-art game (Phaser 4, TypeScript, Vite) of a real village in Asturi
 Every step rereads the whole conversation, so the number of steps is what costs most.
 
 - Group edits, build, tests and picture in as few calls as possible. Never print whole files or `src/map.json`: `grep -n`, `sed -n`, or a few lines of Python.
-- One picture per piece to check it, as small as it can be read (under 900 px wide). No pictures or progress messages to the user: only the final summary.
+- One picture per piece to check it, as small as it can be read (under 900 px wide). No progress messages to the user, but the final summary always shows what changed in 1 to 3 pictures (Markdown image with its absolute path, zoom 2, one line of text each): without them the user cannot follow the changes.
 - Street View only if the look of a building is not known; at most 4 views per batch.
 - One commit and one push per batch.
 
