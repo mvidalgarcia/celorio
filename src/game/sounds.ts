@@ -75,8 +75,9 @@ export class Sounds {
       ease(wind, inside ? 0 : blowing * 0.8);
     }
     if (struck) {
-      // Inside the church they sound right overhead
-      const far = inside ? 20 : Math.hypot(this.church.x - at.x, this.church.y - at.y);
+      // Inside a building, as from its door
+      const from = this.world.interiorAt(at.x, at.y)?.outside ?? at;
+      const far = Math.hypot(this.church.x - from.x, this.church.y - from.y);
       const volume = Math.max(0.03, 1 - far / BELLS_REACH) ** 2;
       bell(context, out, volume * 0.5);
     }

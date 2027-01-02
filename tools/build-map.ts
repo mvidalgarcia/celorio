@@ -1,7 +1,7 @@
 /** Turns data/osm.json into the game's tile grid (src/map.json). */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { hash } from '../src/core/route.ts';
-import { type Interior, isFloor, PLANS } from '../src/core/interiors.ts';
+import { type Interior, type InteriorKind, isFloor, PLANS } from '../src/core/interiors.ts';
 import { doorOf, insideIsland, isSand, isLawn, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Drive, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
@@ -1200,21 +1200,25 @@ const bathers = scatter(bathing, config.beach.bathers, 4, (x, y) =>
 
 /** Rows and columns of darkness around each one, so that nothing else is seen from it. */
 const MARGIN = 14;
-const church = buildings.find((b) => b.kind === 'church')!;
 const interiors: Interior[] = [];
-{
-  const plan = PLANS.church;
+const dark = (n: number) => Terrain.Dark.repeat(n);
+const darkness = Array<string>(MARGIN).fill(dark(width));
+const addInterior = (kind: InteriorKind, name: string, enter: string, outside: { x: number; y: number }) => {
+  const plan = PLANS[kind];
   const wide = plan[0].length;
-  const [x, y] = [Math.floor((width - wide) / 2), height + MARGIN];
-  const door = doorOf(church);
+  if (!interiors.length) grid.push(...darkness.map((row) => [...row]));
+  const [x, y] = [Math.floor((width - wide) / 2), grid.length];
   interiors.push({
-    kind: 'church', name: 'Iglesia de San Salvador', enter: 'Entrar en la iglesia', x, y, wide, high: plan.length,
-    inside: { x: x + plan.at(-1)!.indexOf('x'), y: y + plan.length - 1 }, outside: { x: door.x, y: door.y + 1 },
+    kind, name, enter, x, y, wide, high: plan.length,
+    inside: { x: x + plan.at(-1)!.indexOf('x'), y: y + plan.length - 1 }, outside,
   });
-  const dark = (n: number) => Terrain.Dark.repeat(n);
-  const below = [...Array<string>(MARGIN).fill(dark(width)), ...plan.map((row) => dark(x) + [...row].map((c) => (isFloor(c) ? Terrain.Floor : Terrain.Dark)).join('') + dark(width - x - wide)), ...Array<string>(MARGIN).fill(dark(width))];
-  grid.push(...below.map((row) => [...row]));
-}
+  const rows = plan.map((row) => dark(x) + [...row].map((c) => (isFloor(c) ? Terrain.Floor : Terrain.Dark)).join('') + dark(width - x - wide));
+  grid.push(...[...rows, ...darkness].map((row) => [...row]) as typeof grid);
+};
+const churchDoor = doorOf(buildings.find((b) => b.kind === 'church')!);
+addInterior('church', 'Iglesia de San Salvador', 'Entrar en la iglesia', { x: churchDoor.x, y: churchDoor.y + 1 });
+const chiki = buildings.find((b) => b.kind === 'chiki')!;
+addInterior('chiki', 'Chiki Bar', 'Entrar en el Chiki Bar', { x: chiki.x + 5, y: chiki.y + chiki.rows.length });
 
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(

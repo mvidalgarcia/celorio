@@ -1,9 +1,9 @@
 /**
  * Plans of the places one can go into, seen from the south like everything else. They are on the map too, below the
  * village and surrounded by darkness, so players in a room see each other there as well.
- * '.' and 's' (a step) are floor, 'x' the way out; anything else is solid: walls, benches, altars...
+ * '.' and 's' (a step) are floor, 'x' the way out; anything else is solid: walls, benches, tables...
  */
-export type InteriorKind = 'church';
+export type InteriorKind = 'church' | 'chiki';
 export type Interior = {
   kind: InteriorKind;
   name: string;
@@ -34,6 +34,18 @@ export const PLANS: Record<InteriorKind, string[]> = {
     ...Array.from({ length: 7 }, () => BENCHES).flat(),
     '#cc...........f.#', // confessional and holy water font
     '########x########',
+  ],
+  chiki: [
+    ...Array<string>(3).fill('######################'),
+    '#kkkkkkkkkk.#........#', // behind the counter
+    '#cccccccccc.#ttt..ttt#',
+    '#.o.o.o.o...#........#', // stools
+    '#....................#',
+    '#....................#',
+    '#ttt...ttt..#ttt..ttt#',
+    '#...........#........#',
+    '#ttt.......p#ttt..ttt#',
+    '#####x################',
   ],
 };
 

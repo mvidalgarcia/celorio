@@ -11,6 +11,7 @@ import { drawTerraced } from './terraced.ts';
 import { drawRotonda } from './rotonda.ts';
 import { drawChurch } from './church.ts';
 import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
+import { drawBarInside } from './barinside.ts';
 import { CONVENT_FRONT, drawConvent } from './convent.ts';
 import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
@@ -601,19 +602,22 @@ function plainBuilding(c: Ctx, w: WorldMap, index: number, x: number, y: number,
 
 // ---------- Whole cell ----------
 
-let church: HTMLCanvasElement | undefined;
+const INSIDES = { church: drawChurchInside, chiki: drawBarInside };
+const insides = new Map<string, HTMLCanvasElement>();
 /** The inside of a building is drawn whole only once, and then each of its cells is copied. */
 function indoors(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {
   rect(c, DARK, px, py, TILE, TILE);
   const room = w.interiorAt(x, y);
   if (!room) return;
-  if (!church) {
-    church = document.createElement('canvas');
-    church.width = room.wide * TILE;
-    church.height = room.high * TILE;
-    drawChurchInside(church.getContext('2d')!);
+  let whole = insides.get(room.kind);
+  if (!whole) {
+    whole = document.createElement('canvas');
+    whole.width = room.wide * TILE;
+    whole.height = room.high * TILE;
+    INSIDES[room.kind](whole.getContext('2d')!);
+    insides.set(room.kind, whole);
   }
-  c.drawImage(church, (x - room.x) * TILE, (y - room.y) * TILE, TILE, TILE, px, py, TILE, TILE);
+  c.drawImage(whole, (x - room.x) * TILE, (y - room.y) * TILE, TILE, TILE, px, py, TILE, TILE);
 }
 
 export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number, frame: number) {
