@@ -31,6 +31,8 @@ export const Terrain = {
   GardenWall: 'w',
   /** Wall of brown stone with a concrete cap and pillars with white globes, over grass. */
   StoneWall: 'B',
+  /** Low concrete wall with a tall hedge on top. */
+  HedgeWall: 'H',
   /** Closed iron gate in one of those walls. */
   Gate: 'v',
   Asphalt: 'A',

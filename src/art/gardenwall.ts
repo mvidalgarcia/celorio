@@ -80,6 +80,29 @@ export function drawGate(c: Ctx, ox: number, oy: number, tile: number, first: bo
   r(C.iron, first ? tile - 1 : 0, 2, 1, 13); // where the two leaves meet
 }
 
+/** East stretch of Llagu de Mesto: a low wall of grey concrete, a tall thick hedge on top, and grey stone pillars at the gates. */
+export function drawHedgeWall(c: Ctx, x: number, y: number, ox: number, oy: number, tile: number, left: boolean, right: boolean) {
+  const r = (color: string, dx: number, dy: number, w: number, h: number) => {
+    c.fillStyle = color;
+    c.fillRect(ox + dx, oy + dy, w, h);
+  };
+  r(C.shadow, 0, 15, tile, 1);
+  r('#a4a4a0', 0, 9, tile, 6);
+  r('#c8c8c4', 0, 9, tile, 1);
+  r('#808080', 0, 14, tile, 1);
+  r('#2c6438', 0, -3, tile, 12);
+  for (let i = 0; i < 16; i++) r(i % 3 ? '#3c8444' : '#60a854', Math.floor(hash(x * 5 + i, y) * 14), -4 + Math.floor(hash(x, y * 5 + i) * 11), 2, 2);
+  for (const [open, at] of [[!left, 0], [!right, 10]] as const) {
+    if (!open) continue;
+    r('#b4b4b4', at, -1, 6, 16);
+    r('#8c8c90', at + 4, -1, 2, 16);
+    r('#dcdcdc', at, -3, 6, 2);
+    r('#808084', at, 5, 6, 1);
+    // The iron gate, open, folded against the pillar
+    r('#50505c', at ? 14 : 0, 3, 2, 12);
+  }
+}
+
 /** Stone wall of Llagu de Mesto: brown stones under a concrete cap, and pillars with a white globe. */
 export function drawStoneWall(c: Ctx, x: number, y: number, ox: number, oy: number, tile: number, left: boolean, right: boolean) {
   const r = (color: string, dx: number, dy: number, w: number, h: number) => {

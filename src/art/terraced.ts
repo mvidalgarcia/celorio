@@ -35,6 +35,8 @@ type Look = {
   bays?: boolean;
   /** Painted eaves under the tiles. */
   eaves?: string;
+  /** A wall of the street that hides the ground floor, open at each door. */
+  wall?: boolean;
 };
 const WHITE = { wall: '#f8f4ea', shade: '#d4d0c4' };
 const RED = { wall: '#c05438', shade: '#984030' };
@@ -52,7 +54,7 @@ const LOOKS: Record<number, Look> = {
   // Beside the Villamar
   563483787: { upper: [WHITE], lower: ORANGE, blind: '#2c5844', chimney: ORANGE },
   // Los Castros: only what shows above the wall of the street, so the ground floor goes like upstairs
-  563480086: { upper: [MAROON], lower: MAROON, blind: '#e0dcd0', chimney: WHITE, eaves: WHITE.wall },
+  563480086: { upper: [MAROON], lower: MAROON, blind: '#e0dcd0', chimney: WHITE, eaves: WHITE.wall, wall: true },
   // The blue block of flats
   563460986: { upper: [BLUE], lower: BLUE, blind: '#f0f0ec', chimney: BLUE, bays: true },
 };
@@ -207,6 +209,14 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
     } else {
       const wide = Math.min(11, Math.floor((w - 18) / 2));
       for (const x of [Math.round(w / 4 - wide / 2) + 1, Math.round((w * 3) / 4 - wide / 2) - 1]) pane(x, top + 6, wide, 10, pick(5, 9 + x) === 0);
+    }
+    if (look?.wall) {
+      for (const [x, wide] of [[0, door - 2], [door + 12, w - door - 12]]) {
+        r('#b8b0a4', x, height - 17, wide, 17);
+        r('#e4e0d4', x, height - 19, wide, 3);
+        r(C.stoneDark, x, height - 2, wide, 2);
+        for (let k = 3; k < wide - 2; k += 7) r('#a09488', x + k, height - 11 + (k % 3) * 2, 4, 2);
+      }
     }
   }
 }

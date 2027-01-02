@@ -984,6 +984,19 @@ for (const { side, ...at } of config.stoneWalls) {
   });
 }
 
+// Walls along other streets. They only stand on open ground, so paths, steps and doors stay as ways in.
+for (const { x, y, long, down, street, wall } of config.kerbs)
+  for (let i = 0; i < long; i++) {
+    const at = (out: number): Pt => (down ? [x + out * street, y + i] : [x + i, y + out * street]);
+    const free = ([u, v]: Pt) => natural.has(grid[v]?.[u]) && !occupied.has(`${u},${v}`);
+    if (free(at(1))) grid[at(1)[1]][at(1)[0]] = Terrain.Pavement;
+    if (!wall || !free(at(0))) continue;
+    // Open in front of whatever stands right behind, and now and then along the way
+    const front = wall !== 'HedgeWall' && [1, 2, 3, 4].some((far) => (occupied.get(`${at(-far)}`) ?? 0) > 0);
+    const [u, v] = at(0);
+    grid[v][u] = front ? Terrain.Pavement : i % 11 === 7 ? Terrain.Paved : Terrain[wall];
+  }
+
 // What people have in their gardens: more or less the same everywhere, in a different place in each one
 const YARD = [['laundry', 3, 1], ['flowerbed', 2, 1], ['barbecue', 1, 1], ['kitchen', 3, 2], ['logs', 2, 1], ['trampoline', 2, 2]] as const;
 /** The walls of the convent and the cemetery: nobody hangs out washing there. */

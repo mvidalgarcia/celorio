@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doorOf, insideIsland, isSand, isStreet, WorldMap, type MapData } from '../src/core/map.ts';
+import { doorOf, insideIsland, isSand, isStreet, Terrain, WorldMap, type MapData } from '../src/core/map.ts';
 import json from '../src/map.json';
 
 const data = json as unknown as MapData;
@@ -518,4 +518,11 @@ describe('Celorio map', () => {
     for (let y = 288; y <= 294; y++) expect([world.terrain(159, y), cells.has(y * data.width + 159)], `${y}`).toEqual(['P', true]);
     for (let d = 0; d <= 9; d++) expect(world.terrain(160 + d, 294 + d), `${d}`).toBe('P');
   });
+});
+
+it('the walls along the streets have a pavement in front and ways through', () => {
+  const row = (y: number) => [...Array(84).keys()].map((i) => world.terrain(206 + i, y));
+  expect(row(529)).toContain(Terrain.Pavement);
+  expect(row(528).filter((t) => t === Terrain.GardenWall).length).toBeGreaterThan(40);
+  expect(row(528)).toContain(Terrain.Paved);
 });

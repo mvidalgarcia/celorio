@@ -17,7 +17,7 @@ import { drawMarketInside } from './marketinside.ts';
 import { CONVENT_FRONT, drawConvent } from './convent.ts';
 import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
-import { drawGardenWall, drawGate, drawStoneWall } from './gardenwall.ts';
+import { drawGardenWall, drawGate, drawHedgeWall, drawStoneWall } from './gardenwall.ts';
 import { drawHogueraBase } from './hoguera.ts';
 import { drawKeep } from './keep.ts';
 import { drawKiosk } from './kiosk.ts';
@@ -59,7 +59,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, B: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, s: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, 0: 8, _: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, B: 4, H: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, s: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, 0: 8, _: 8,
 };
 
 function base(t: Terrain): string {
@@ -624,6 +624,10 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   if (t === Terrain.StoneWall) {
     const beside = (dx: number, dy: number) => w.terrain(x + dx, y + dy) === t;
     drawStoneWall(c, x, y, px, py, TILE, beside(-1, 0), beside(1, 0));
+  }
+  if (t === Terrain.HedgeWall) {
+    const beside = (dx: number) => w.terrain(x + dx, y) === t;
+    drawHedgeWall(c, x, y, px, py, TILE, beside(-1), beside(1));
   }
   if (t === Terrain.GardenWall) {
     const beside = (dx: number, dy: number, other: Terrain = t) => w.terrain(x + dx, y + dy) === other;
