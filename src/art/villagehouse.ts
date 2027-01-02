@@ -72,6 +72,8 @@ const LOOKS: Record<number, Style> = {
   563460982: { wall: '#f8f6f0', shade: '#d8d4c8', trim: '#8c5430', kind: 'manor', frame: '#8c5430' },
   // Camín Ería de Vega: three floors of cream render under a red strip, glass balconies, a laundry on the street
   563485039: { ...ERIA, shop: true }, 563485040: ERIA, 563485041: ERIA,
+  // East end of Camín Ería de Vega: white, faced with small white tiles
+  563460987: { wall: '#f4f4ee', shade: '#d4d4cc', trim: '#8c5430', kind: 'plain' },
   // Block of flats in ochre render, its balconies faced with pale stone
   563457245: { wall: '#ecc884', shade: '#c8a060', trim: '#484c54', kind: 'flats' },
   // Block of flats faced with grey stone, under a flat roof, with green blinds and glass balconies

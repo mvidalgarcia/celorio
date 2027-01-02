@@ -23,6 +23,9 @@ const GARDENER: [BuildingKind, number, number, number, number][] = [
   // Beside the ramp, along the wall
   ['bush', 149, 424, 2, 4], ['redbush', 149, 421, 2, 2], ['whitebush', 149, 419, 2, 2],
   // Across the street
+  // West of it along the south side: a brick wall, the ruin of another in the field and cars parked (Street View)
+  ['brickwall', 104, 435, 10, 1], ['ruinwall', 116, 436, 6, 2],
+  ['gravelcar', 115, 434, 3, 1], ['gravelcar', 119, 434, 3, 1], ['gravelcar', 124, 434, 3, 1],
   ['eaveshouse', 128, 436, 8, 7], ['greenfence', 128, 434, 8, 1], ['stonepine', 153, 435, 1, 1],
 ];
 
@@ -142,7 +145,7 @@ export const config = {
     // The block of flats on Camín Ería de Vega, two tiles narrower to leave room for the way in to its car park
     { id: 563485039, ...spot(121, 426), wide: 12, high: 7, pavement: false },
     // Moved three tiles south, so that the stone pine beside it stands on grass
-    { id: 563460987, ...spot(165, 446), wide: 13, high: 7, pavement: false, kind: 'terraced' },
+    { id: 563460987, ...spot(165, 446), wide: 13, high: 7, pavement: false },
     { id: 563457281, lat: 43.428707, lon: -4.805548, wide: 11, high: 9, pavement: false, kind: 'ruin' }, // house without a roof, at the bend of Corrazones street
     { id: 563482554, lat: 43.432702, lon: -4.810150, wide: 13, high: 9, pavement: false, kind: 'tabanu' }, // El Tábanu, over Palombina beach
     // The two houses over the east end of the beach, with their garden walls. They really face it, to the west.
@@ -247,7 +250,7 @@ export const config = {
   terraced: [
     563480085, 563480086, 563480087, 563480088, 563480089, 563480090, // Los Castros
     563480080, 563480081, 563480082, 563480083, 563483787, 563483788, // Llagu de Mesto
-    563460987, 563460986, 563457280, 563457282, 563457283, 1088896441, 563593611, 563480077, 563480076,
+    563460986, 563457280, 563457282, 563457283, 1088896441, 563593611, 563480077, 563480076,
   ],
   /** Buildings with paving instead of grass to their north and west, up to the street, by OpenStreetMap id. */
   aprons: [563480084], // the curved one of La Rotonda
@@ -519,6 +522,13 @@ export const config = {
       ...spot(115, 398),
       instead: [],
       parts: [[Terrain.Parking, 0, 0, 8, 21], [Terrain.Parking, 6, 21, 2, 12]],
+    },
+    {
+      // Tall trimmed hedge over the stone wall of the white house at the east end, and ivy by the brick wall at the west
+      ...spot(100, 434),
+      // The shed OpenStreetMap has in the field is the ruin
+      instead: [563485037],
+      parts: [[Terrain.Hedge, 0, 1, 4, 1], [Terrain.Wall, 55, 0, 10, 1], [Terrain.Hedge, 55, 1, 10, 1]],
     },
     {
       // The ramp down to the beach, right at the end of the diagonal, and the garden fence of the yellow house

@@ -442,6 +442,34 @@ export function drawGreenFence(c: Ctx, b: Building, ox: number, oy: number) {
   r(C.shadow, 0, 15, W, 1);
 }
 
+/** Old wall of red brick with a wire mesh on top. */
+export function drawBrickWall(c: Ctx, b: Building, ox: number, oy: number) {
+  const r = painter(c, ox, oy);
+  const W = b.rows[0].length * 16;
+  r(C.shadow, 0, 14, W, 2);
+  r('#c8b4a0', 0, 7, W, 7);
+  for (let y = 7, row = 0; y < 14; y += 3, row++)
+    for (let x = row % 2 ? -3 : 0; x < W; x += 7) r(hash(x, y) > 0.5 ? '#a85c48' : '#b87058', Math.max(0, x), y, Math.min(6, W - Math.max(0, x)), 2);
+  r('#8c4838', 0, 6, W, 1);
+  for (let x = 0; x < W; x += 3) r('#787c80', x, 0, 1, 6);
+  for (const y of [0, 3]) r('#90949c', 0, y, W, 1);
+}
+
+/** What is left standing of an old rendered wall, overgrown with ivy at one end. */
+export function drawRuinWall(c: Ctx, b: Building, ox: number, oy: number) {
+  const r = painter(c, ox, oy);
+  const [W, H] = [b.rows[0].length * 16, b.rows.length * 16];
+  r(C.shadow, 2, H - 3, W, 3);
+  r('#a8a090', 0, H - 20, W, 18);
+  for (let i = 0; i < W / 2; i++) r(i % 4 ? '#8c8476' : '#a46c58', Math.floor(hash(i, b.x) * (W - 5)), H - 17 + Math.floor(hash(b.y, i) * 13), 4, 2);
+  r('#c4bcac', 0, H - 22, W, 3);
+  for (let i = 0; i < 80; i++) {
+    const x = Math.floor(hash(i, 5) * 22);
+    const y = H - 30 + Math.floor(hash(6, i) * (x < 12 ? 26 : 12));
+    r(i % 3 ? '#2c6438' : '#54984c', x, y, 4, 3);
+  }
+}
+
 /** Pixels of the stone pine; its trunk stands on the middle of the bottom edge of its tile. */
 export const STONE_PINE = { width: 184, height: 212, foot: 92 };
 
