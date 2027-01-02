@@ -22,6 +22,46 @@ const C = {
 };
 const FRONT = 42;
 
+type Paint = { wall: string; shade: string };
+type Look = {
+  /** Upstairs, one after another along the row. */
+  upper: Paint[];
+  lower: Paint;
+  blind: string;
+  /** Leaves of the shutters, open at the sides of the windows. */
+  leaves?: string;
+  chimney: 'stone' | Paint;
+  /** Bays faced with stone, from the ground to the eaves. */
+  bays?: boolean;
+};
+const WHITE = { wall: '#f8f4ea', shade: '#d4d0c4' };
+const RED = { wall: '#c05438', shade: '#984030' };
+const ORANGE = { wall: '#e08c4c', shade: '#b86c38' };
+const OCHRE = { wall: '#ecc888', shade: '#c8a468' };
+const BLUE = { wall: '#88acd0', shade: '#6888b0' };
+const LLAGU: Look = { upper: [WHITE, RED], lower: RED, blind: '#6c2c30', leaves: '#6c2c30', chimney: 'stone' };
+const LLAGU_EAST: Look = { upper: [OCHRE, WHITE], lower: OCHRE, blind: '#e0dcd0', chimney: 'stone' };
+/** The rows whose real front is known, by their id in OpenStreetMap. The rest get colours of the village. */
+const LOOKS: Record<number, Look> = {
+  // Urbanización Llagu de Mesto
+  563480080: LLAGU, 563480081: LLAGU, 563480082: LLAGU, 563480083: LLAGU, 563483788: LLAGU,
+  563480087: LLAGU_EAST, 563480088: LLAGU_EAST, 563480089: LLAGU_EAST, 563480090: LLAGU_EAST,
+  // Beside the Villamar
+  563483787: { upper: [WHITE], lower: ORANGE, blind: '#2c5844', chimney: ORANGE },
+  // The blue block of flats
+  563460986: { upper: [BLUE], lower: BLUE, blind: '#f0f0ec', chimney: BLUE, bays: true },
+};
+
+/** Stones of several browns, in courses of 4 pixels. */
+function masonry(r: (color: string, x: number, y: number, wide: number, high: number) => void, seed: number, x: number, y: number, wide: number, high: number) {
+  r('#705c4c', x, y, wide, high);
+  for (let v = 0; v < high; v += 4)
+    for (let u = v % 8 ? -3 : 0; u < wide; u += 6) {
+      const from = Math.max(0, u);
+      r(['#a08468', '#8c7058', '#b49878'][Math.floor(hash(seed + u, v) * 3)], x + from, y + v, Math.min(wide, u + 5) - from, Math.min(3, high - v));
+    }
+}
+
 /** How many houses fit in a row that wide, in tiles: always an odd number, so there is a door in the middle. */
 const housesIn = (wide: number) => Math.max(1, 2 * Math.round((wide / 3.4 - 1) / 2) + 1);
 
@@ -29,6 +69,7 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
   const [width, height] = [b.rows[0].length * tile, b.rows.length * tile];
   const count = housesIn(b.rows[0].length);
   const middle = (doorOf(b).x - b.x + 0.5) * tile - width / 2;
+  const look: Look | undefined = LOOKS[b.id];
   const roof = ROOFS[b.id % ROOFS.length];
   const base = Math.floor(hash(b.id, 3) * WALLS.length);
   const edge = (i: number) => Math.round((width * i) / count);
@@ -40,7 +81,7 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
       c.fillRect(ox + x0 + x, oy + y, wide, high);
     };
     const pick = (n: number, k: number) => Math.floor(hash(b.id + i, k) * n);
-    const { wall, shade } = WALLS[(base + i * 2) % WALLS.length];
+    const { wall, shade } = look ? look.upper[i % look.upper.length] : WALLS[(base + i * 2) % WALLS.length];
     const step = i % 2 ? 4 : 0;
     const top = height - FRONT;
 
@@ -67,8 +108,11 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
     const chimney = 8 + pick(Math.max(1, w - 28), 1);
     if (top > 30) {
       r(C.shadow, chimney + 9, ridge + step + 1, 4, 10);
-      r(C.chimney, chimney, ridge + step - 8, 9, 15);
-      r(shade, chimney + 6, ridge + step - 8, 3, 15);
+      if (look?.chimney === 'stone') masonry(r, b.id + i, chimney, ridge + step - 8, 9, 15);
+      else {
+        r(look?.chimney.wall ?? C.chimney, chimney, ridge + step - 8, 9, 15);
+        r(look?.chimney.shade ?? shade, chimney + 6, ridge + step - 8, 3, 15);
+      }
       r(roof.dark, chimney - 1, ridge + step - 10, 11, 3);
     }
     if (top > 50 && pick(2, 2)) {
@@ -101,6 +145,12 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
     r(roof.dark, 0, top, w, 2);
     r(C.shadow, 0, top + 2, w, 3);
     r(shade, w - 2, top + 2, 2, FRONT - 2);
+    if (look) {
+      r(look.lower.wall, 0, top + 20, w, FRONT - 20);
+      r(look.lower.shade, w - 2, top + 20, 2, FRONT - 20);
+      r(look.lower.shade, 0, top + 20, w, 1);
+      if (look.bays) for (const x of [2, w - 9]) masonry(r, b.id + i, x, top + 5, 7, FRONT - 9);
+    }
     r(C.stone, 0, height - 4, w, 4);
     r(C.stoneDark, 0, height - 1, w, 1);
     const pane = (x: number, y: number, wide: number, high: number, closed = false) => {
@@ -108,7 +158,8 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
       r(C.glass, x, y, wide, high);
       r(C.glassLight, x, y, Math.ceil(wide / 3), 3);
       r(C.frame, x + Math.floor(wide / 2), y, 1, high);
-      if (closed) for (let k = 0; k < high - 4; k += 2) r(C.shutter, x, y + k, wide, 1);
+      if (closed) for (let k = 0; k < high - 4; k += 2) r(look?.blind ?? C.shutter, x, y + k, wide, 1);
+      if (look?.leaves && high > 9) for (const u of [x - 4, x + wide + 1]) r(look.leaves, u, y - 1, 3, high + 2);
     };
     // Pipe of the gutter, between each two houses, and damp above the ground
     r('#8c6c58', 0, top + 2, 2, FRONT - 6);

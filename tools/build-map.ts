@@ -974,12 +974,16 @@ for (const [x, y] of walled) if (grid[y][x] === Terrain.GardenWall && hash(x >> 
 
 // What people have in their gardens: more or less the same everywhere, in a different place in each one
 const YARD = [['laundry', 3, 1], ['flowerbed', 2, 1], ['barbecue', 1, 1], ['kitchen', 3, 2], ['logs', 2, 1], ['trampoline', 2, 2]] as const;
+/** The walls of the convent and the cemetery: nobody hangs out washing there. */
+const byConvent = (b: Building) => b.x > 170 && b.x < 260 && b.y > 250 && b.y < 315;
 for (const b of [...buildings]) {
-  if (!['house', 'terraced', 'chalet'].includes(b.kind)) continue;
+  if (!['house', 'terraced', 'chalet'].includes(b.kind) || byConvent(b)) continue;
   const [wide, high] = [b.rows[0].length, b.rows.length];
   const many = b.kind === 'terraced' ? 3 : 2;
   for (let n = 0; n < many; n++) {
-    const [kind, w, h] = YARD[Math.floor(hash(b.id + n * 7, 61) * YARD.length)];
+    // Not every family has a trampoline
+    const lot = YARD[Math.floor(hash(b.id + n * 7, 61) * YARD.length)];
+    const [kind, w, h] = lot[0] === 'trampoline' && hash(b.id + n * 7, 63) < 0.75 ? YARD[1] : lot;
     const spots: Pt[] = [];
     eachCell({ x0: b.x - 5, y0: b.y + high - 2, x1: b.x + wide + 5, y1: b.y + high + 5 }, (x, y) => {
       for (let dy = -1; dy <= h; dy++)
