@@ -10,14 +10,14 @@ import type { Fleet, Travel } from '../core/fleet.ts';
 import { addUmbrella, holdUmbrella } from './umbrella.ts';
 
 /** What is drawn: with a surfboard it depends on what is being done with it. */
-type Pose = Exclude<Travel, 'surf'> | SurfPose | 'swim';
+type Pose = Exclude<Travel, 'surf'> | SurfPose | 'swim' | 'motor';
 
 const SIZE: Record<Pose, { width: number; height: number }> = {
   foot: CHARACTER, ...VEHICLE_SIZE, carry: SURF_SIZE, paddle: SURF_SIZE, ride: SURF_SIZE, swim: SWIM_SIZE,
 };
 const POSES = Object.keys(SIZE) as Pose[];
 /** Pixels the drawing extends below its tile. */
-const BELOW: Record<Pose, number> = { foot: -1, bike: 0, boat: 9, carry: 4, paddle: 4, ride: 4, swim: 3 };
+const BELOW: Record<Pose, number> = { foot: -1, bike: 0, boat: 9, motor: 9, carry: 4, paddle: 4, ride: 4, swim: 3 };
 
 /** Textures of a character with that look; created the first time they are needed. */
 function createLook(scene: Phaser.Scene, look: number) {
@@ -29,7 +29,7 @@ function createLook(scene: Phaser.Scene, look: number) {
     DIRECTIONS.forEach((dir, row) => {
       for (let f = 0; f < FRAMES; f++) {
         if (travel === 'foot') drawCharacter(texture.context, f * width, row * height, dir, f, colors);
-        else if (travel === 'bike' || travel === 'boat') drawVehicle(texture.context, travel, f * width, row * height, dir, f, colors);
+        else if (travel === 'bike' || travel === 'boat' || travel === 'motor') drawVehicle(texture.context, travel, f * width, row * height, dir, f, colors);
         else if (travel === 'swim') drawSwimmer(texture.context, f * width, row * height, dir, f, colors);
         else drawSurfer(texture.context, travel, f * width, row * height, dir, f, colors);
         texture.add(`${dir}-${f}`, 0, f * width, row * height, width, height);
@@ -43,7 +43,7 @@ function createParked(scene: Phaser.Scene) {
   const board = scene.textures.createCanvas('surf-parked', SURF_SIZE.width, SURF_SIZE.height)!;
   drawParkedBoard(board.context, 0, 0);
   board.refresh();
-  for (const kind of ['bike', 'boat'] as const) {
+  for (const kind of ['bike', 'boat', 'motor'] as const) {
     const { width, height } = VEHICLE_SIZE[kind];
     const texture = scene.textures.createCanvas(`${kind}-parked`, width, height)!;
     drawVehicle(texture.context, kind, 0, 0, 'left', kind === 'bike' ? -1 : 0, null);
@@ -59,6 +59,7 @@ function put(sprite: Phaser.GameObjects.Image, travel: Pose, x: number, y: numbe
 
 function poseOf(actor: Actor): Pose {
   if (actor.swimming) return 'swim';
+  if (actor.travel === 'boat' && actor.motor) return 'motor';
   if (actor.travel !== 'surf') return actor.travel;
   return actor.wave ? 'ride' : actor.afloat ? 'paddle' : 'carry';
 }
@@ -152,6 +153,6 @@ export class FleetView {
     const { parked } = this.fleet;
     while (this.sprites.length < parked.length) this.sprites.push(this.scene.add.image(0, 0, 'bike-parked').setOrigin(0));
     while (this.sprites.length > parked.length) this.sprites.pop()!.destroy();
-    parked.forEach((v, i) => put(this.sprites[i].setTexture(`${v.kind}-parked`), v.kind === 'surf' ? 'carry' : v.kind, v.x, v.y));
+    parked.forEach((v, i) => put(this.sprites[i].setTexture(`${v.motor ? 'motor' : v.kind}-parked`), v.kind === 'surf' ? 'carry' : v.kind, v.x, v.y));
   }
 }

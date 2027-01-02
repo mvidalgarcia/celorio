@@ -21,6 +21,9 @@ const BIKE_OFF_ROAD = 9;
 /** A quick tap only turns the character, as in the classics. */
 const TURN_SECONDS = 0.09;
 
+/** How much faster than rowing an outboard motor goes. */
+const MOTOR = 1.8;
+
 /**
  * A character that moves tile by tile. It knows nothing about keyboards or graphics:
  * it can be driven by the local player or stand in for a remote one.
@@ -46,6 +49,8 @@ export class Actor {
   pace = 1;
   /** Place in a boat somebody else rows; 0 for everybody else. */
   seat = 0;
+  /** The boat it is in has an outboard motor. */
+  motor = false;
   /** Steps taken; used to alternate feet. */
   steps = 0;
   /** Jumps made: changes every time it moves without walking. */
@@ -130,6 +135,7 @@ export class Actor {
     if (this.afloat) return PADDLING * this.boost;
     if (this.swimming) return SWIMMING * this.boost;
     const slow = this.travel === 'bike' && [isSand, isLawn].some((soft) => soft(this.world.terrain(this.x, this.y)));
+    if (this.travel === 'boat' && this.motor) return TILES_PER_SECOND.boat * MOTOR * this.boost;
     return (slow ? BIKE_OFF_ROAD : TILES_PER_SECOND[this.travel]) * this.boost;
   }
 

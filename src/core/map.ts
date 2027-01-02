@@ -140,7 +140,7 @@ export type MapData = {
   /** People in the sea, near the shore. */
   bathers: { x: number; y: number }[];
   /** Where bikes, boats and surfboards are waiting. */
-  vehicles: { kind: VehicleKind; x: number; y: number }[];
+  vehicles: { kind: VehicleKind; x: number; y: number; motor?: boolean }[];
   /** Where there are cows and sheep grazing. */
   herds: Herd[];
   /** A tile of each rock where seagulls live. */

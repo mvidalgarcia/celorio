@@ -1185,7 +1185,7 @@ const herds = config.herds.map(({ lat, lon, kind, count }) => {
   const [x, y] = project(lat, lon).map(Math.floor);
   return { x, y, kind, count };
 });
-const vehicles = config.vehicles.map((v) => ({ kind: v.kind, ...closest(v.kind === 'boat' ? shore : areas[0], v) }));
+const vehicles = config.vehicles.map((v) => ({ kind: v.kind, ...(v.motor && { motor: true }), ...closest(v.kind === 'boat' ? shore : areas[0], v) }));
 
 const head = {
   attribution: '© OpenStreetMap contributors (ODbL 1.0)',

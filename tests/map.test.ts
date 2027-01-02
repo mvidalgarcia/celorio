@@ -498,7 +498,7 @@ describe('Celorio map', () => {
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
         if (world.allows(x + dx, y + dy, 'boat')) sea.add((y + dy) * data.width + x + dx);
     }
-    expect(boats.length).toBe(7);
+    expect(boats.length).toBe(8);
     const boards = data.vehicles.filter((v) => v.kind === 'surf');
     expect(boards.length).toBe(6);
     for (const b of boards) expect(isSand(world.terrain(b.x, b.y)), `${b.x},${b.y}`).toBe(true);

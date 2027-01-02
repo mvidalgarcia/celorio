@@ -3,7 +3,7 @@ import type { Interior } from './interiors.ts';
 import type { VehicleKind, WorldMap } from './map.ts';
 
 /** `by`: who is using it; null when parked at (x, y). */
-export type Vehicle = { id: number; kind: VehicleKind; x: number; y: number; by: string | null };
+export type Vehicle = { id: number; kind: VehicleKind; x: number; y: number; by: string | null; motor?: boolean };
 export type Travel = 'foot' | VehicleKind;
 
 /** Reach, in tiles, for boarding something parked or hopping from the boat to land. */
@@ -65,6 +65,7 @@ export class Fleet {
     for (const m of all.sort((a, b) => (a.id < b.id ? -1 : 1))) {
       m.actor.seat = 0;
       const boat = m.ride === null ? undefined : this.vehicles.find((v) => v.id === m.ride);
+      m.actor.motor = !!boat?.motor;
       if (!boat?.by || boat.by === m.id) continue;
       const rower = all.find((o) => o.id === boat.by);
       if (!rower) continue;
@@ -113,7 +114,7 @@ export class Fleet {
       .sort((a, b) => a.away - b.away)[0]?.v;
     if (!near) return null;
     return {
-      label: TAKE[near.kind],
+      label: near.motor ? 'Subir a la lancha' : TAKE[near.kind],
       run: () => {
         if (near.by) this.seat = near.id;
         else this.take(near.id);

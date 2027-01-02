@@ -2,11 +2,12 @@
 import type { Direction } from '../core/actor.ts';
 import { CHARACTER, drawCharacter, type Look } from './character.ts';
 
-type Kind = 'bike' | 'boat';
+type Kind = 'bike' | 'boat' | 'motor';
 
 export const VEHICLE_SIZE: Record<Kind, { width: number; height: number }> = {
   bike: { width: 26, height: 28 },
   boat: { width: 40, height: 36 },
+  motor: { width: 40, height: 36 },
 };
 
 type Ctx = CanvasRenderingContext2D;
@@ -33,7 +34,7 @@ export function drawVehicle(
     c.restore();
   };
   if (kind === 'bike') bike(r, dir, frame, rider, person);
-  else boat(r, dir, frame, !!rider, person);
+  else boat(r, dir, frame, !!rider, person, kind === 'motor');
 }
 
 type Person = (x: number, y: number, rows: number) => void;
@@ -98,9 +99,9 @@ function bike(r: Rect, dir: Direction, frame: number, rider: Look | null, person
   } else r('#e02040', 12, 16, 2, 2);
 }
 
-const BOAT = { line: '#283048', hull: '#f8f8f0', shade: '#c8d0d8', stripe: '#2868b8', wood: '#b87840', dark: '#885020', oar: '#e0b070', foam: '#d8f0ff' };
+const BOAT = { line: '#283048', hull: '#f8f8f0', shade: '#c8d0d8', stripe: '#2868b8', wood: '#b87840', dark: '#885020', oar: '#e0b070', foam: '#d8f0ff', motor: '#302c38', red: '#d04038', glass: '#a8d8f0' };
 
-function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Person) {
+function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Person, motor: boolean) {
   // Oars: forward, middle and back
   const sweep = [0, -4, 4][Math.max(0, frame)];
   if (dir === 'left' || dir === 'right') {
@@ -111,6 +112,11 @@ function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Pe
     r(BOAT.dark, 7, 19, 27, 3);
     r(BOAT.wood, 25, 19, 4, 3);
     r(BOAT.wood, 11, 19, 3, 3);
+    if (motor) {
+      // Windscreen ahead of whoever steers
+      r(BOAT.line, 9, 13, 2, 6);
+      r(BOAT.glass, 10, 14, 2, 5);
+    }
     person(12, 4, 17);
     // Side
     for (const [y, x0, x1] of [[21, 1, 38], [22, 1, 38], [23, 2, 38], [24, 2, 38], [25, 3, 37], [26, 4, 37], [27, 6, 36], [28, 8, 34]]) {
@@ -118,6 +124,15 @@ function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Pe
       if (y < 28) r(y < 23 ? BOAT.hull : y < 25 ? BOAT.stripe : BOAT.shade, x0 + 1, y, x1 - x0 - 2, 1);
     }
     r(BOAT.foam, 5, 29, 30, 1);
+    if (motor) {
+      // Outboard on the stern
+      r(BOAT.line, 34, 14, 6, 10);
+      r(BOAT.motor, 35, 15, 4, 4);
+      r(BOAT.red, 35, 19, 4, 1);
+      r(BOAT.line, 36, 24, 2, 7);
+      if (rider && frame > 0) for (const [x, y, w] of [[33, 30, 7], [35, 32 + frame, 5], [37, 28 - frame, 3]]) r(BOAT.foam, x, y, w, 2);
+      return;
+    }
     const tip = 18 + sweep;
     for (let i = 0; i <= 8; i++) r(BOAT.oar, Math.round(19 + ((tip - 19) * i) / 8), 21 + i, 2, 1);
     r(BOAT.oar, tip - 1, 29, 4, 4);
@@ -135,6 +150,15 @@ function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Pe
     if (i > 3 && i < half.length - 3) r(BOAT.dark, 23 - h, y, h * 2 - 6, 1);
   });
   for (const i of [6, 17]) r(BOAT.wood, 12, Math.min(row(i), row(i + 2)), 16, 3);
+  /** At the stern: south when heading north, north when heading south. */
+  const engine = () => {
+    const y = up ? 26 : 5;
+    r(BOAT.line, 16, y, 8, 9);
+    r(BOAT.motor, 17, y + 1, 6, 5);
+    r(BOAT.red, 17, y + 4, 6, 1);
+    if (rider && frame > 0) for (const x of [11, 25]) r(BOAT.foam, x, up ? 33 + (frame % 2) : 4 + (frame % 2), 5, 2);
+  };
+  if (motor && !up) engine();
   person(12, 6, 17);
   // Side and stern as seen from the south
   half.forEach((h, i) => {
@@ -144,6 +168,13 @@ function boat(r: Rect, dir: Direction, frame: number, rider: boolean, person: Pe
       r(y < 29 ? BOAT.hull : BOAT.stripe, 21 - h, y, h * 2 - 2, 1);
     }
   });
+  if (motor) {
+    if (up) {
+      engine();
+      r(BOAT.foam, 14, 35, 12, 1);
+    }
+    return;
+  }
   const y = 21 + sweep;
   for (const s of [-1, 1]) {
     for (let i = 0; i <= 8; i++) r(BOAT.oar, s < 0 ? 10 - i : 28 + i, Math.round(20 + ((y - 20) * i) / 8), 2, 2);

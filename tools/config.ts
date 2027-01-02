@@ -771,5 +771,6 @@ export const config = {
     { kind: 'boat', ...spot(115, 60) }, // port
     { kind: 'boat', ...spot(117, 47) }, // port, tied below the quay
     { kind: 'boat', ...spot(127, 46) }, // port, by the pier
-  ] as { kind: VehicleKind; lat: number; lon: number }[],
+    { kind: 'boat', ...spot(121, 45), motor: true }, // port, the one with an outboard motor
+  ] as { kind: VehicleKind; lat: number; lon: number; motor?: boolean }[],
 };

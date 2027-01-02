@@ -4,7 +4,7 @@ import { type Kick, MAX_KICK } from './football.ts';
 import type { Travel, Vehicle } from './fleet.ts';
 
 /** Bump it when messages change: anyone with an old version open is told to reload. */
-export const VERSION = 8;
+export const VERSION = 9;
 export const MAX_PLAYERS = 16;
 export const NAME_LENGTH = 16;
 export const SAY_LENGTH = 100;
