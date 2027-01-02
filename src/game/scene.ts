@@ -22,6 +22,7 @@ import type { Input } from './input.ts';
 import { NeighboursView } from './neighbours-view.ts';
 import { addLamps } from './lamps-view.ts';
 import { Sky } from './sky.ts';
+import { Sounds } from './sounds.ts';
 import { WeatherView } from './weather-view.ts';
 import { NightView } from './night-view.ts';
 import { GateView } from './gate-view.ts';
@@ -55,6 +56,7 @@ export class WorldScene extends Phaser.Scene {
   private sky!: Sky;
   private night!: NightView;
   private weather!: WeatherView;
+  private sounds!: Sounds;
   private readonly swell = new Swell();
   private readonly surfHint = new SurfHint();
   private waves!: WavesView;
@@ -97,6 +99,7 @@ export class WorldScene extends Phaser.Scene {
     this.sky = new Sky();
     this.night = new NightView(this, world, this.traffic);
     this.weather = new WeatherView(this, world);
+    this.sounds = new Sounds(world);
     this.neighbours = new Neighbours(world, NEIGHBOURS);
     this.neighboursView = new NeighboursView(this, this.neighbours);
     this.player.obstacle = (x, y) => this.traffic.covers(x, y);
@@ -119,6 +122,7 @@ export class WorldScene extends Phaser.Scene {
       friends.render();
     };
     new StartScreen((look) => {
+      this.sounds.start();
       this.net.look = look;
       this.playerView.wear(look);
       void friends.start();
@@ -165,6 +169,7 @@ export class WorldScene extends Phaser.Scene {
     this.tallTrees.update(this.playerView.center, delta);
     this.night.update(this.sky, view, this.playerView.center);
     this.weather.update(this.sky, now, time, seconds, view);
+    this.sounds.update(this.sky, now, time, this.player);
     this.debugPanel.update(view);
     this.others.placeNames(view, this.cameras.main.zoom);
     this.chat.update(view, this.cameras.main.zoom, this.playerView.center, !this.debugMap.isOpen, this.playerView.covered);

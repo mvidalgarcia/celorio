@@ -1,0 +1,172 @@
+import { strokeAt } from '../core/bells.ts';
+import { Terrain, type WorldMap } from '../core/map.ts';
+import type { Sky } from './sky.ts';
+import { isTyping } from './typing.ts';
+
+/** Tiles from which the sea, the gulls and the bells can be heard. */
+const SEA_REACH = 48;
+const GULLS_REACH = 45;
+const BELLS_REACH = 190;
+/** How often the distance to the sea is measured again. */
+const LISTEN_MS = 400;
+const VOLUME = 0.5;
+
+type Loop = { gain: GainNode; filter: BiquadFilterNode };
+type Speakers = { context: AudioContext; out: GainNode; sea: Loop; rain: Loop; wind: Loop };
+
+/** What can be heard: the sea, the rain, the wind, the gulls and the bells. All of it is made here, without recordings. */
+export class Sounds {
+  private readonly button = document.getElementById('sound') as HTMLButtonElement;
+  private readonly world: WorldMap;
+  private readonly church: { x: number; y: number };
+  private speakers: Speakers | null = null;
+  private muted = localStorage.getItem('sound') === 'off';
+  private listenAt = 0;
+  private cryAt = 0;
+  private stroke: number | null = null;
+
+  constructor(world: WorldMap) {
+    this.world = world;
+    this.church = world.data.buildings.find((b) => b.kind === 'church')!;
+    const toggle = () => {
+      this.muted = !this.muted;
+      localStorage.setItem('sound', this.muted ? 'off' : 'on');
+      this.start();
+    };
+    this.button.addEventListener('click', toggle);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyN' && !isTyping(e) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) toggle();
+    });
+    document.addEventListener('visibilitychange', () => this.settle());
+    // A phone call stops the sound for good on some phones, until the screen is touched again
+    window.addEventListener('pointerup', () => this.speakers && this.speakers.context.state !== 'running' && this.settle());
+    this.settle();
+  }
+
+  /** Browsers only allow sound after a click or a key, so this has to be called from one. */
+  start() {
+    if (!this.muted) this.speakers ??= build();
+    this.settle();
+  }
+
+  private settle() {
+    this.button.setAttribute('aria-pressed', String(!this.muted));
+    const context = this.speakers?.context;
+    if (!context) return;
+    void (this.muted || document.hidden ? context.suspend() : context.resume()).catch(() => {});
+  }
+
+  /** `at` is where the player is, in tiles. */
+  update(sky: Sky, now: number, time: number, at: { x: number; y: number }) {
+    const stroke = strokeAt(now);
+    const struck = stroke !== null && stroke !== this.stroke;
+    this.stroke = stroke;
+    if (!this.speakers || this.speakers.context.state !== 'running') return;
+    const { context, out, sea, rain, wind } = this.speakers;
+    const inside = at.y >= this.world.data.outdoors;
+    if (time >= this.listenAt) {
+      this.listenAt = time + LISTEN_MS;
+      const ease = (loop: Loop, volume: number) => loop.gain.gain.setTargetAtTime(volume, context.currentTime, 0.5);
+      const near = inside ? 0 : Math.max(0, 1 - this.toSea(at) / SEA_REACH);
+      const blowing = Math.min(1, sky.weather.wind / 60);
+      ease(sea, near ** 1.6 * (1.7 + blowing * 1.3));
+      ease(rain, sky.weather.snow ? 0 : sky.rain * (inside ? 0.12 : 0.3));
+      rain.filter.frequency.setTargetAtTime(inside ? 500 : 5200, context.currentTime, 0.2);
+      ease(wind, inside ? 0 : blowing * 0.8);
+    }
+    if (struck) {
+      // Inside the church they sound right overhead
+      const far = inside ? 20 : Math.hypot(this.church.x - at.x, this.church.y - at.y);
+      const volume = Math.max(0.03, 1 - far / BELLS_REACH) ** 2;
+      bell(context, out, volume * 0.5);
+    }
+    if (time >= this.cryAt) {
+      this.cryAt = time + 2500 + Math.random() * 9000;
+      if (inside || sky.dark > 0.6 || sky.pouring) return;
+      const far = Math.min(...this.world.data.gulls.map((g) => Math.hypot(g.x - at.x, g.y - at.y)));
+      if (far < GULLS_REACH) cry(context, out, 0.1 * (1 - far / GULLS_REACH));
+    }
+  }
+
+  /** Distance in tiles to the nearest sea, roughly: it looks around in rings. */
+  private toSea({ x, y }: { x: number; y: number }): number {
+    const [cx, cy] = [Math.round(x), Math.round(y)];
+    for (let r = 0; r < SEA_REACH; r += 2)
+      for (let i = -r; i <= r; i += 2)
+        for (const [dx, dy] of [[i, -r], [-r, i], [r, i], [i, r]])
+          if (this.world.terrain(cx + dx, cy + dy) === Terrain.Sea) return r;
+    return SEA_REACH;
+  }
+}
+
+function build(): Speakers {
+  const context = new AudioContext();
+  const out = context.createGain();
+  out.gain.value = VOLUME;
+  out.connect(context.destination);
+  const noise = context.createBuffer(1, context.sampleRate * 5, context.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+
+  const loop = (type: BiquadFilterType, frequency: number, swell?: { every: number; depth: number }): Loop => {
+    const source = new AudioBufferSourceNode(context, { buffer: noise, loop: true });
+    const filter = new BiquadFilterNode(context, { type, frequency });
+    const body = context.createGain();
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    source.connect(filter).connect(body).connect(gain).connect(out);
+    if (swell) {
+      // It rises and falls, without ever going quite silent
+      body.gain.value = 1 - swell.depth;
+      const slow = new OscillatorNode(context, { frequency: 1 / swell.every });
+      slow.connect(new GainNode(context, { gain: swell.depth })).connect(body.gain);
+      slow.start();
+    }
+    source.start(0, Math.random() * 5);
+    return { gain, filter };
+  };
+  return {
+    context,
+    out,
+    sea: loop('lowpass', 620, { every: 7.5, depth: 0.42 }),
+    rain: loop('lowpass', 5200),
+    wind: loop('bandpass', 320, { every: 11, depth: 0.4 }),
+  };
+}
+
+/** One stroke: the partials of a bell, each fading at its own pace. */
+function bell(context: AudioContext, out: AudioNode, volume: number) {
+  const now = context.currentTime;
+  for (const [ratio, strength, seconds] of [[0.5, 0.5, 5], [1, 0.6, 3.6], [1.19, 0.4, 2.8], [1.5, 0.25, 2], [2, 0.45, 1.8], [2.74, 0.2, 0.9], [4.1, 0.12, 0.4]]) {
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(volume * strength, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    const tone = new OscillatorNode(context, { frequency: 392 * ratio });
+    tone.connect(gain).connect(out);
+    tone.start(now);
+    tone.stop(now + seconds);
+  }
+}
+
+/** A few calls of a gull, each one falling in pitch. */
+function cry(context: AudioContext, out: AudioNode, volume: number) {
+  const pitch = 900 + Math.random() * 250;
+  const filter = new BiquadFilterNode(context, { type: 'bandpass', frequency: pitch * 2, Q: 1.2 });
+  filter.connect(out);
+  const calls = 2 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < calls; i++) {
+    const from = context.currentTime + i * 0.34;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0, from);
+    gain.gain.linearRampToValueAtTime(volume, from + 0.04);
+    gain.gain.linearRampToValueAtTime(0, from + 0.27);
+    const voice = new OscillatorNode(context, { type: 'sawtooth' });
+    voice.frequency.setValueAtTime(pitch * 0.8, from);
+    voice.frequency.linearRampToValueAtTime(pitch * 1.15, from + 0.07);
+    voice.frequency.linearRampToValueAtTime(pitch * 0.72, from + 0.28);
+    voice.connect(gain).connect(filter);
+    voice.start(from);
+    voice.stop(from + 0.3);
+  }
+}

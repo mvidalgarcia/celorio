@@ -262,6 +262,7 @@ body {
 #debug-button,
 #debug-close,
 #chat-button,
+#sound,
 #friends-button {
   position: fixed;
   left: calc(8px + env(safe-area-inset-left));
@@ -279,6 +280,32 @@ body {
 #friends-button {
   left: calc(92px + env(safe-area-inset-left));
   padding: 0 14px;
+}
+
+#sound {
+  left: auto;
+  right: calc(8px + env(safe-area-inset-right));
+  min-width: 44px;
+  padding: 0;
+}
+
+#chat-button:not([hidden]) + #sound {
+  right: calc(98px + env(safe-area-inset-right));
+}
+
+#sound svg {
+  display: block;
+  width: 26px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#sound[aria-pressed='true'] .off,
+#sound[aria-pressed='false'] .on {
+  display: none;
 }
 
 #debug-panel,

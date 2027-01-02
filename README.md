@@ -29,6 +29,7 @@ around without zigzagging.
 | Move | Arrow keys or WASD | On-screen D-pad |
 | Take or leave a bike, boat or surfboard | E, Space or Enter | Yellow button |
 | Talk to those nearby (in a room) | T | «Hablar» button |
+| Sound on or off | N | Loudspeaker button |
 | Debug panel | P | «Debug» button |
 | Whole map | M | Inside the debug panel |
 
@@ -76,6 +77,11 @@ bump `VERSION`. The waves (`src/core/swell.ts`) depend only on the server's cloc
 The light follows the real sun (`src/core/daylight.ts`), and the clouds, rain, snow, fog, storms and wind are those of
 Celorio at that moment. The server asks Open-Meteo at most once every ten minutes and passes it on at `/api/weather`, so
 players never contact it. Without a server the sky is clear; the debug panel lets you try out any weather and light.
+
+### Sound
+
+The sea, the rain, the wind, the gulls and the church bells are synthesised in the browser (`src/game/sounds.ts`), with no
+recordings. The sea gets louder towards the shore, and the bells strike the hours and half hours of the real clock.
 
 ### Debug panel
 
