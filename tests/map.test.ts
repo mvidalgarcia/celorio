@@ -43,7 +43,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'whitecar', 'gravelcar', 'recycling', 'gardenvan', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'noentry', 'bins'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'harbourhouse', 'boatrack', 'bluerack', 'davit', 'bollard', 'buoy', 'parked', 'parkedside', 'whitecar', 'gravelcar', 'recycling', 'gardenvan', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'noentry', 'bins'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -471,7 +471,7 @@ describe('Celorio map', () => {
   it('the port can be reached on foot, and its slipway and pier go down to calm water', () => {
     const cells = reachable();
     const slip = data.terrain.flatMap((row, y) => [...row].flatMap((t, x) => (t === 'p' ? [{ x, y }] : [])));
-    expect(slip.length).toBe(64);
+    expect(slip.length).toBe(36);
     for (const { x, y } of slip) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
     const bottom = slip.filter(({ x, y }) => world.terrain(x, y + 1) !== 'p');
     for (const { x, y } of bottom) {
@@ -480,8 +480,13 @@ describe('Celorio map', () => {
     }
     expect(world.hasWaves(153, 180)).toBe(true); // the surfers' beach
     // Nobody sails or walks through the boats that are only for show
-    for (const b of data.buildings.filter((o) => o.kind === 'dinghy' || o.kind === 'moored'))
+    for (const b of data.buildings.filter((o) => o.kind === 'dinghy' || o.kind === 'buoy'))
       for (const travel of ['foot', 'boat'] as const) expect(world.allows(b.x, b.y, travel)).toBe(false);
+  });
+
+  it('the quay of the port leads on foot from the road to the slipway and the pier', () => {
+    const land = reachable();
+    for (const [x, y] of [[98, 56], [112, 55], [137, 55]]) expect(land.has(y * data.width + x), `${x},${y}`).toBe(true);
   });
 
   it('there are bikes and surfboards within walking distance and boats on the shore of a single sea', () => {

@@ -44,6 +44,13 @@ const CORNER: [BuildingKind, number, number, number, number][] = [
 ];
 
 /** Real-world area that becomes the map. To grow the game, grow `bounds`. */
+/** Columns of the quay of the port: tile, first and last row. Traced from the aerial photo. */
+const PORT: [number, number, number][] = ([
+  [100, 101, 55, 60], [102, 103, 54, 59], [104, 105, 54, 59], [106, 107, 52, 58], [108, 109, 50, 57], [110, 111, 48, 56],
+  [112, 113, 45, 54], [114, 116, 45, 53], [117, 119, 44, 51], [120, 124, 43, 50], [125, 128, 42, 49], [129, 133, 41, 49],
+  [134, 134, 41, 48], [135, 139, 42, 49], [140, 140, 43, 49], [141, 141, 45, 49],
+] as const).flatMap(([from, to, top, bottom]) => Array.from({ length: to - from + 1 }, (_, i): [number, number, number] => [from + i, top, bottom]));
+
 export const config = {
   bounds: { south: 43.4275, west: -4.8104, north: 43.4350172, east: -4.80446 },
   metersPerTile: 1.5,
@@ -67,7 +74,7 @@ export const config = {
     { name: 'Chiki Bar', lat: 43.427641, lon: -4.809871 },
     { name: 'Parque infantil', lat: 43.427911, lon: -4.80937 },
     { name: 'Cancha polideportiva', lat: 43.428194, lon: -4.809333 },
-    { name: 'Puerto de Celorio', lat: 43.434241, lon: -4.808127 },
+    { name: 'Puerto de Celorio', lat: 43.434376, lon: -4.808127 },
     { name: 'Torreón del embarcadero', lat: 43.431569, lon: -4.806828 },
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Casa indiana', lat: 43.42955, lon: -4.80941 },
@@ -384,15 +391,16 @@ export const config = {
     ...[...GARDENER, ...CORNER].map(([kind, x, y, wide, high]) => ({ kind, ...spot(x, y), wide, high })),
     // Ruined tower of the old landing place, on the grass above the beach. It really faces the sea, to the north
     { kind: 'keep', lat: 43.431636, lon: -4.806828, wide: 6, high: 8 },
-    // Boats of the port, on the quay and at anchor
-    { kind: 'dinghy', lat: 43.434255, lon: -4.808405, wide: 3, high: 2 },
-    { kind: 'dinghy', lat: 43.434255, lon: -4.808313, wide: 3, high: 2 },
-    { kind: 'dinghy', lat: 43.434255, lon: -4.808146, wide: 3, high: 2 },
-    { kind: 'dinghy', lat: 43.434255, lon: -4.808053, wide: 3, high: 2 },
-    { kind: 'dinghy', lat: 43.434241, lon: -4.807756, wide: 3, high: 2 },
-    { kind: 'moored', lat: 43.434093, lon: -4.808350, wide: 3, high: 2 },
-    { kind: 'moored', lat: 43.434052, lon: -4.808146, wide: 3, high: 2 },
-    { kind: 'moored', lat: 43.433985, lon: -4.808016, wide: 3, high: 2 },
+    // The port: the white house of the sailing club, what stands on the quay and the boats pulled out on trailers
+    ...([
+      ['harbourhouse', 113, 45, 5, 4],
+      ['dinghy', 119, 44, 3, 2], ['dinghy', 123, 43, 3, 2], ['dinghy', 126, 43, 3, 2], ['dinghy', 130, 42, 3, 2], ['dinghy', 136, 43, 3, 2],
+      ['dinghy', 101, 58, 3, 2],
+      ['boatrack', 100, 53, 3, 2], ['bluerack', 110, 48, 2, 1],
+      ['davit', 138, 52, 2, 3], ['bollard', 118, 51, 1, 1], ['bollard', 140, 56, 1, 1], ['bollard', 141, 49, 1, 1],
+      ['lamp', 105, 53, 1, 1], ['lamp', 141, 45, 1, 1],
+      ['buoy', 126, 61, 1, 1],
+    ] as const).map(([kind, x, y, wide, high]) => ({ kind, ...spot(x, y), wide, high })),
   ] as { kind: BuildingKind; lat: number; lon: number; wide: number; high: number; pavement?: number }[],
   /** Paved terraces around a building, from their top-left tile. */
   terraces: [
@@ -620,21 +628,22 @@ export const config = {
       ],
     },
     {
-      // Port: the road along the cliff ends in a concrete quay, with a slipway and a short pier sheltered by the rocks
-      lat: 43.434268, lon: -4.809129,
+      // Port: the road along the cliff opens into a concrete quay that curves round the little harbour. Absolute tiles
+      ...spot(0, 0),
       instead: [],
       parts: [
-        [Terrain.Sea, 32, 3, 57, 12],
-        [Terrain.Rock, 79, 0, 6, 12],
-        [Terrain.Rock, 85, 1, 2, 5],
-        [Terrain.Rock, 4, 3, 2, 13],
-        [Terrain.Rock, 6, 5, 1, 4],
-        [Terrain.Rock, 6, 12, 1, 3],
-        [Terrain.Concrete, 32, 0, 47, 6],
-        [Terrain.Concrete, 48, 6, 31, 3],
-        [Terrain.Concrete, 60, 9, 19, 2],
-        [Terrain.Concrete, 74, 11, 5, 6],
-        [Terrain.Slip, 64, 7, 8, 8],
+        ...PORT.map(([x, , bottom]): Part => [Terrain.Sea, x, bottom + 1, 1, 72 - bottom]),
+        [Terrain.Sea, 142, 55, 15, 18],
+        // The headland: cliff behind the quay and the rocks that close its point
+        ...PORT.filter(([x]) => x >= 107).map(([x, top]): Part => [Terrain.Rock, x, top - (x >= 136 ? 4 : 2), 1, x >= 136 ? 4 : 2]),
+        [Terrain.Rock, 142, 44, 3, 11],
+        [Terrain.Rock, 145, 48, 4, 7],
+        [Terrain.Rock, 149, 51, 4, 3],
+        ...PORT.map(([x, top, bottom]): Part => [Terrain.Concrete, x, top, 1, bottom - top + 1]),
+        // The short square pier
+        [Terrain.Concrete, 135, 50, 6, 7],
+        // The slipway, in the hollow of the curve
+        [Terrain.Slip, 110, 54, 6, 6],
       ],
     },
     {
@@ -759,7 +768,7 @@ export const config = {
     { kind: 'surf', lat: 43.432378, lon: -4.807682 },
     { kind: 'surf', lat: 43.432378, lon: -4.807645 },
     { kind: 'surf', lat: 43.432378, lon: -4.807608 },
-    { kind: 'boat', lat: 43.434066, lon: -4.807923 }, // port
-    { kind: 'boat', lat: 43.434066, lon: -4.807849 }, // port
+    { kind: 'boat', ...spot(110, 60) }, // port
+    { kind: 'boat', ...spot(115, 60) }, // port
   ] as { kind: VehicleKind; lat: number; lon: number }[],
 };
