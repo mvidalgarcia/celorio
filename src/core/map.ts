@@ -24,6 +24,10 @@ export const Terrain = {
   Railing: '=',
   /** Wooden fence, over grass. */
   Fence: 'f',
+  /** Low garden wall with a lattice, over grass. */
+  GardenWall: 'w',
+  /** Closed iron gate in one of those walls. */
+  Gate: 'v',
   Asphalt: 'A',
   Paved: 'P',
   Path: 'd',

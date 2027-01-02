@@ -1,0 +1,79 @@
+/** Garden walls of El Bosque: a stone base with a white concrete lattice on top, between whitewashed pillars. */
+type Ctx = CanvasRenderingContext2D;
+
+const C = {
+  white: '#fcfcf4', shade: '#c8c4b8', hole: '#74906c', stone: '#a89c8c', stoneLight: '#c8bca8', stoneDark: '#7c7064',
+  iron: '#504038', ironLight: '#806858', shadow: 'rgba(40,40,72,.22)',
+};
+/** Which sides continue with more wall. */
+export type Joins = { up: boolean; down: boolean; left: boolean; right: boolean; gateLeft: boolean; gateRight: boolean };
+
+export function drawGardenWall(c: Ctx, x: number, y: number, ox: number, oy: number, tile: number, joins: Joins) {
+  const r = (color: string, dx: number, dy: number, w: number, h: number) => {
+    c.fillStyle = color;
+    c.fillRect(ox + dx, oy + dy, w, h);
+  };
+  // Seen along its length, only the coping shows
+  const strip = (from: number, to: number) => {
+    r(C.shadow, 11, from, 2, to - from);
+    r(C.shade, 5, from, 6, to - from);
+    r(C.white, 5, from, 5, to - from);
+    for (let i = from + 2; i < to - 1; i += 4) r(C.hole, 7, i, 1, 2);
+  };
+  if (joins.up) strip(0, 6);
+  if (joins.down) strip(6, tile);
+  if (joins.left || joins.right) {
+    const from = joins.left ? 0 : 5;
+    const to = joins.right ? tile : 11;
+    r(C.shadow, from, 15, to - from, 1);
+    r(C.white, from, 2, to - from, 7);
+    for (let i = 1; i < tile; i += 4) {
+      if (i < from || i + 3 > to) continue;
+      r(C.hole, i, 4, 2, 1);
+      r(C.hole, i + 2, 6, 2, 1);
+    }
+    r(C.shade, from, 8, to - from, 1);
+    r(C.stone, from, 9, to - from, 6);
+    for (let i = 0; i < 3; i++) {
+      const dx = (i * 6 + x * 5) % 13;
+      if (dx < from || dx + 3 > to) continue;
+      r(i % 2 ? C.stoneDark : C.stoneLight, dx, 10 + ((i + x) % 2) * 2, 3, 2);
+    }
+    r(C.stoneDark, from, 14, to - from, 1);
+  }
+  // Hinges of a gate beside it
+  for (const [gate, dx] of [[joins.gateLeft, 0], [joins.gateRight, 11]] as const) {
+    if (!gate) continue;
+    r('#c0b4a0', dx, 9, 5, 7);
+    for (const y of [3, 12]) {
+      r(C.iron, dx, y, 5, 2);
+      r(C.ironLight, dx, y, 5, 1);
+    }
+    r(C.iron, dx + 2, 3, 1, 11);
+  }
+  // Pillars at the ends and corners, and now and then along the way
+  const straight = (joins.left && joins.right && !joins.up && !joins.down) || (joins.up && joins.down && !joins.left && !joins.right);
+  if (straight && (joins.left ? x : y) % 5) return;
+  r(C.shadow, 12, 4, 2, 12);
+  r(C.white, 4, 1, 8, 14);
+  r(C.shade, 10, 3, 2, 12);
+  r(C.shade, 4, 14, 8, 1);
+  r(C.white, 3, 0, 10, 2);
+  r(C.shade, 3, 2, 10, 1);
+}
+
+/** Iron gate for the car, as wide as its tile. */
+export function drawGate(c: Ctx, ox: number, oy: number, tile: number, first: boolean) {
+  const r = (color: string, dx: number, dy: number, w: number, h: number) => {
+    c.fillStyle = color;
+    c.fillRect(ox + dx, oy + dy, w, h);
+  };
+  r('#c0b4a0', 0, 9, tile, 7);
+  r(C.shadow, 0, 14, tile, 2);
+  for (let i = 1; i < tile; i += 3) r(C.iron, i, 3, 1, 11);
+  for (const y of [3, 12]) {
+    r(C.iron, 0, y, tile, 2);
+    r(C.ironLight, 0, y, tile, 1);
+  }
+  r(C.iron, first ? tile - 1 : 0, 2, 1, 13); // where the two leaves meet
+}

@@ -8,6 +8,7 @@ import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
 import { CONVENT_FRONT, drawConvent } from './convent.ts';
 import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
+import { drawGardenWall, drawGate } from './gardenwall.ts';
 import { drawHogueraBase } from './hoguera.ts';
 import { drawKeep } from './keep.ts';
 import { drawKiosk } from './kiosk.ts';
@@ -40,7 +41,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8,
 };
 
 function base(t: Terrain): string {
@@ -584,6 +585,14 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   if (round) curb(c, w, round, x, y, px, py);
   else edges(c, w, t, x, y, px, py, frame);
   if (t === Terrain.Wall) wall(c, w, x, y, px, py);
+  if (t === Terrain.GardenWall) {
+    const beside = (dx: number, dy: number, other: Terrain = t) => w.terrain(x + dx, y + dy) === other;
+    drawGardenWall(c, x, y, px, py, TILE, {
+      up: beside(0, -1), down: beside(0, 1), left: beside(-1, 0), right: beside(1, 0),
+      gateLeft: beside(-1, 0, Terrain.Gate), gateRight: beside(1, 0, Terrain.Gate),
+    });
+  }
+  if (t === Terrain.Gate) drawGate(c, px, py, TILE, w.terrain(x + 1, y) === Terrain.Gate);
   if (t === Terrain.Fence) fence(c, w, x, y, px, py);
   if (t === Terrain.Railing) railing(c, w, x, y, px, py);
   islands(c, w, x, y, px, py);

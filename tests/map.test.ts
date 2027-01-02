@@ -346,6 +346,18 @@ describe('Celorio map', () => {
       expect(chalets.some((o) => o.half === 'right' && o.x === b.x + b.rows[0].length && o.y === b.y && o.rows.length === b.rows.length)).toBe(true);
   });
 
+  it('the garden walls of El Bosque leave a way in to the doors, and their gates are closed', () => {
+    const cells = reachable();
+    const chalets = data.buildings.filter((o) => o.kind === 'chalet');
+    const open = chalets.filter((b) => cells.has((doorOf(b).y + 1) * data.width + doorOf(b).x));
+    expect(open.length).toBeGreaterThanOrEqual(22);
+    const at = (t: string) => data.terrain.flatMap((row, y) => [...row].flatMap((c, x) => (c === t ? [{ x, y }] : [])));
+    expect(at('v').length).toBeGreaterThan(20);
+    for (const { x, y } of [...at('v'), ...at('w')]) expect(world.isWalkable(x, y)).toBe(false);
+    // Each gate has two leaves, between two pillars
+    for (const { x, y } of at('v')) expect([world.terrain(x - 1, y), world.terrain(x + 1, y)].sort()).toEqual(['v', 'w']);
+  });
+
   it('one can walk all around the ruined tower on the beach', () => {
     const cells = reachable();
     const b = data.buildings.find((o) => o.kind === 'keep')!;

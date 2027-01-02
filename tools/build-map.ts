@@ -721,6 +721,32 @@ for (const island of islands) {
   }
 }
 
+// ---------- Garden walls ----------
+
+// Along the streets of El Bosque, wherever there is a chalet near, with a way in to each door that faces the street.
+const NEAR_WALL = 9;
+const gardens = buildings.filter((b) => b.kind === 'chalet');
+const besideStreet = (x: number, y: number) => [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => grid[y + dy]?.[x + dx] === Terrain.Asphalt));
+const walled: Pt[] = [];
+for (let y = 1; y < height - 1; y++)
+  for (let x = 1; x < width - 1; x++) {
+    if (!natural.has(grid[y][x]) || occupied.has(`${x},${y}`) || !besideStreet(x, y)) continue;
+    const near = gardens.some((b) => x >= b.x - NEAR_WALL && x < b.x + b.rows[0].length + NEAR_WALL && y >= b.y - NEAR_WALL && y < b.y + b.rows.length + NEAR_WALL);
+    // Not where there is a wall already
+    const other = [-2, -1, 0, 1, 2].some((dy) => [-2, -1, 0, 1, 2].some((dx) => grid[y + dy]?.[x + dx] === Terrain.Wall));
+    if (near && !other) walled.push([x, y]);
+  }
+for (const [x, y] of walled) grid[y][x] = Terrain.GardenWall;
+for (const b of gardens) {
+  const door = doorOf(b);
+  let y = door.y + 1;
+  while (natural.has(grid[y]?.[door.x]) && !occupied.has(`${door.x},${y}`)) y++;
+  if (grid[y]?.[door.x] !== Terrain.GardenWall || !isStreet(grid[y + 1][door.x])) continue;
+  for (let py = door.y + 1; py <= y; py++) grid[py][door.x] = Terrain.Paved;
+  // For the car, if it fits before the next one
+  if ([1, 2, 3, 4].every((d) => grid[y][door.x + d] === Terrain.GardenWall)) for (const d of [2, 3]) grid[y][door.x + d] = Terrain.Gate;
+}
+
 // ---------- Promenade over the beach ----------
 
 for (const verge of config.verges)
