@@ -17,7 +17,19 @@ const C = {
   moss: '#8c9454', lichen: '#dcb878', pipe: '#8c6c58', pipeLight: '#b89880', blind: '#e8e4d8', blindDark: '#c4beae', aerial: '#50505c', aerialLight: '#9c9ca8',
   unit: '#ecece8', unitDark: '#a8a8ac', lamp: '#2c2c38', glow: '#f8ecb0', pot: '#b86038', potDark: '#8c4428', plate: '#3858a0',
 };
-type Style = { wall: string; shade: string; trim: string; kind: 'balcony' | 'stone' | 'gallery' | 'shutters' };
+type Style = {
+  wall: string;
+  shade: string;
+  trim: string;
+  kind: 'balcony' | 'stone' | 'gallery' | 'shutters' | 'plain';
+  /** Only in real fronts: ground floor of another colour, band between floors, stone at the foot, window frames, blinds and a metal balcony. */
+  lower?: string;
+  band?: string;
+  plinth?: string[];
+  frame?: string;
+  blind?: [string, string];
+  rail?: string;
+};
 const STYLES: Style[] = [
   { wall: '#f8f4ea', shade: '#d4d0c4', trim: '#487848', kind: 'balcony' },
   { wall: '#c0b4a0', shade: '#988c7c', trim: '#8c5430', kind: 'stone' },
@@ -27,6 +39,14 @@ const STYLES: Style[] = [
   { wall: '#f0c4ac', shade: '#cc9c84', trim: '#487088', kind: 'shutters' },
   { wall: '#f4ecd8', shade: '#d0c4ac', trim: '#8c5430', kind: 'balcony' },
 ];
+/** The houses whose real front is known, by their id in OpenStreetMap. The rest get one of the styles of the village. */
+const LOOKS: Record<number, Style> = {
+  // Green upstairs, cream below over a foot of pink stone, with brown windows
+  563485034: { wall: '#ccdcc4', shade: '#a8bca0', trim: '#6c4430', kind: 'plain', lower: '#f0e4c0', band: '#f8f4e0',
+    plinth: ['#c89078', '#b07c68', '#dcae94'], frame: '#6c4430', blind: ['#7c5440', '#5c3c2c'] },
+  // White under slate, with a balcony of dark railings
+  1313606765: { wall: '#f8f8f4', shade: '#d4d4d0', trim: '#40444c', kind: 'plain', rail: '#30343c' },
+};
 const TILES = [
   { roof: '#d8704c', light: '#f09068', dark: '#a84c34' },
   { roof: '#c8603c', light: '#e07c50', dark: '#943c28' },
@@ -154,7 +174,7 @@ function masonry(r: Rect, x0: number, y0: number, w: number, h: number, seed: nu
 }
 
 function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile: number) {
-  const s = STYLES[b.kind === 'shed' ? 1 : b.id % STYLES.length];
+  const s = LOOKS[b.id] ?? STYLES[b.kind === 'shed' ? 1 : b.id % STYLES.length];
   const [w, h] = [wide * tile, front * tile];
   const ground = h - tile;
   if (s.kind === 'stone') masonry(r, 0, 0, w, h, b.id);
@@ -162,8 +182,11 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
     r(s.wall, 0, 0, w, h);
     r(C.stoneDark, 0, h - 4, w, 4);
     r(C.stone, 0, h - 4, w, 1);
+    if (s.lower) r(s.lower, 0, ground, w, tile - 4);
+    if (s.plinth) for (let y = h - 6; y < h; y += 3) for (let x = y % 2 ? -2 : 0; x < w; x += 5) r(s.plinth[Math.floor(hash(b.id + x, y) * 3)], x, y, 4, 2);
+    if (s.band && front > 1) r(s.band, 0, ground - 1, w, 3);
     // Corners of dressed stone
-    if (s.kind !== 'shutters' && wide > 2)
+    if (s.kind !== 'shutters' && s.kind !== 'plain' && wide > 2)
       for (let y = 0; y < h; y += 4)
         for (const right of [false, true]) {
           const long = (y / 4) % 2 ? 4 : 6;
@@ -173,16 +196,17 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
   }
 
   const pane = (x: number, y: number, wd: number, hg: number) => {
-    r(s.kind === 'stone' ? C.quoin : C.frame, x - 1, y - 1, wd + 2, hg + 2);
+    r(s.kind === 'stone' ? C.quoin : s.frame ?? C.frame, x - 1, y - 1, wd + 2, hg + 2);
     r(C.glass, x, y, wd, hg);
     r(C.glassLight, x, y, Math.ceil(wd / 2) - 1, Math.ceil(hg / 2));
-    r(s.kind === 'stone' ? C.woodDark : C.frame, x + Math.floor(wd / 2), y, 1, hg);
+    r(s.kind === 'stone' ? C.woodDark : s.frame ?? C.frame, x + Math.floor(wd / 2), y, 1, hg);
     // Roller blind: up, halfway or all the way down. And the sill
     const h = hash(b.id * 5 + x, y + 33);
     if (h < 0.45 && s.kind !== 'shutters') {
       const down = h < 0.12 ? hg : h < 0.28 ? Math.ceil(hg / 2) : 2;
-      r(C.blind, x, y, wd, down);
-      for (let k = 1; k < down; k += 2) r(C.blindDark, x, y + k, wd, 1);
+      const [blind, slat] = s.blind ?? [C.blind, C.blindDark];
+      r(blind, x, y, wd, down);
+      for (let k = 1; k < down; k += 2) r(slat, x, y + k, wd, 1);
     }
     r(s.kind === 'stone' ? C.stoneLight : C.frameDark, x - 1, y + hg + 1, wd + 2, 1);
   };
@@ -265,8 +289,15 @@ function drawFront(r: Rect, b: Building, { wide, front, door }: HouseCell, tile:
         if (wide > 2 && (door < 0 ? t % 2 === 0 : Math.abs(t - door) % 2 === 1) === (wide % 2 === 1 && door < 0)) continue;
         pane(t * tile + 4, 4, 8, 8);
         if (s.kind === 'shutters') shutters(t * tile + 4, 4, 8, 8);
-        else if (hash(b.id + t, 8) > 0.5) flowers(t * tile + 4, 12, 8);
+        else if (s.kind !== 'plain' && hash(b.id + t, 8) > 0.5) flowers(t * tile + 4, 12, 8);
       }
+  }
+  if (s.rail && front > 1) {
+    const [x0, long] = [tile, w - tile * 2];
+    r(C.shadow, x0, ground + 1, long, 2);
+    r(s.rail, x0, 9, long, 1);
+    for (let x = 0; x < long; x += 3) r(s.rail, x0 + x, 10, 1, 5);
+    r(C.frameDark, x0 - 1, 15, long + 2, 2);
   }
   // Stains of damp under the eaves and above the ground
   if (s.kind !== 'stone')
