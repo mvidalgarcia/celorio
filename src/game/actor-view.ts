@@ -6,6 +6,7 @@ import { TILE } from '../art/tiles.ts';
 import { drawVehicle, VEHICLE_SIZE } from '../art/vehicles.ts';
 import type { Actor } from '../core/actor.ts';
 import type { Fleet, Travel } from '../core/fleet.ts';
+import { addUmbrella, holdUmbrella } from './umbrella.ts';
 
 /** What is drawn: with a surfboard it depends on what is being done with it. */
 type Pose = Exclude<Travel, 'surf'> | SurfPose | 'swim';
@@ -64,6 +65,7 @@ function poseOf(actor: Actor): Pose {
 /** Draws an Actor. One per character on screen. */
 export class ActorView {
   private readonly sprite: Phaser.GameObjects.Image;
+  private readonly umbrella: Phaser.GameObjects.Image;
   private readonly actor: Actor;
   private readonly scene: Phaser.Scene;
   private look = 0;
@@ -73,6 +75,7 @@ export class ActorView {
     this.actor = actor;
     this.wear(look);
     this.sprite = scene.add.image(0, 0, `foot-${this.look}`, 'down-0').setOrigin(0);
+    this.umbrella = addUmbrella(scene, look + 2);
     this.update();
   }
 
@@ -83,6 +86,12 @@ export class ActorView {
 
   destroy() {
     this.sprite.destroy();
+    this.umbrella.destroy();
+  }
+
+  /** Is the umbrella open? */
+  get covered() {
+    return this.umbrella.visible;
   }
 
   /** Centre of the character in world pixels. */
@@ -91,13 +100,16 @@ export class ActorView {
     return { x: Math.round(x * TILE) + TILE / 2, y: Math.round(y * TILE) + TILE / 2 };
   }
 
-  update() {
+  /** On foot, and only then, an umbrella opens when it rains. */
+  update(raining = false) {
     const { facing, moving, progress, steps, position } = this.actor;
     const travel = poseOf(this.actor);
     put(this.sprite, travel, position.x, position.y + 0.01); // in front of anything parked on its tile
     // Bike and boat change pose every few tiles: they move faster than feet.
     const frame = travel === 'foot' || travel === 'carry' ? (moving && progress < 0.6 ? 1 + (steps % 2) : 0) : moving ? 1 + ((steps >> 1) % 2) : 0;
     this.sprite.setTexture(`${travel}-${this.look}`, `${facing}-${frame}`);
+    this.umbrella.setVisible(raining && travel === 'foot');
+    if (this.covered) holdUmbrella(this.umbrella, Math.round(position.x * TILE), Math.round(position.y * TILE), position.y);
   }
 }
 

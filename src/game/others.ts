@@ -4,6 +4,7 @@ import type { Player } from '../core/protocol.ts';
 import { RemoteActor } from '../core/remote.ts';
 import { ActorView } from './actor-view.ts';
 import { say, stayOnScreen } from './bubble.ts';
+import { OVERHEAD } from './umbrella.ts';
 
 type Seen = { remote: RemoteActor; view: ActorView; label: HTMLElement };
 type View = { x: number; y: number };
@@ -53,16 +54,16 @@ export class Others {
     if (seen) say(seen.label, text);
   }
 
-  update(seconds: number) {
+  update(seconds: number, raining: boolean) {
     for (const { remote, view } of this.seen.values()) {
       remote.update(seconds);
-      view.update();
+      view.update(raining && remote.actor.y < this.world.data.outdoors);
     }
   }
 
   placeNames(camera: View, zoom: number) {
     for (const { remote, view, label } of this.seen.values()) {
-      const above = remote.actor.travel === 'bike' ? 20 : 15;
+      const above = remote.actor.travel === 'bike' ? 20 : view.covered ? 15 + OVERHEAD : 15;
       const { x, y } = view.center;
       stayOnScreen(label, Math.round((x - camera.x) * zoom), Math.round((y - above - camera.y) * zoom));
     }

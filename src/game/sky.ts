@@ -40,6 +40,11 @@ export class Sky {
     pick('debug-sun', (value) => (this.sun = SUNS[value] ?? null));
   }
 
+  /** Does it rain enough for an umbrella? Nobody opens one for a bit of drizzle, or for snow. */
+  get pouring() {
+    return this.rain > 0.3 && !this.weather.snow;
+  }
+
   /** Is it no day for the beach? */
   get unpleasant() {
     return this.rain > 0.05 || this.dark > 0.3;

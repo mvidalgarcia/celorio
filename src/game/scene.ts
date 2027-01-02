@@ -145,18 +145,18 @@ export class WorldScene extends Phaser.Scene {
     this.fleet.push(this.player, direction);
     this.net.track(direction);
     this.player.update(seconds, direction);
-    this.others.update(seconds);
+    this.others.update(seconds, this.sky.pouring);
     this.surfHint.update(this.player);
     this.interior.update(this.player);
     this.gates.update(players);
-    this.playerView.update();
+    this.playerView.update(this.sky.pouring && this.player.y < data.outdoors);
     this.fleetView.update();
     this.action.update(!this.debugMap.isOpen);
     this.follow();
     const view = this.view();
     this.ground.update(view, time);
     this.waves.update(view, time);
-    this.neighboursView.update(view, this.cameras.main.zoom, raining);
+    this.neighboursView.update(view, this.cameras.main.zoom, this.sky.pouring);
     this.trafficView.update(view, this.cameras.main.zoom);
     this.beach.update(time, this.sky.unpleasant);
     this.fumes.update(view, time);
@@ -167,7 +167,7 @@ export class WorldScene extends Phaser.Scene {
     this.weather.update(this.sky, now, time, seconds, view);
     this.debugPanel.update(view);
     this.others.placeNames(view, this.cameras.main.zoom);
-    this.chat.update(view, this.cameras.main.zoom, this.playerView.center, !this.debugMap.isOpen);
+    this.chat.update(view, this.cameras.main.zoom, this.playerView.center, !this.debugMap.isOpen, this.playerView.covered);
   }
 
   private fitZoom() {

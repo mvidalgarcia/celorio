@@ -1,5 +1,6 @@
 import type { Actor } from '../core/actor.ts';
 import { cleanSaid, HEARING, SAY_EVERY_MS, within } from '../core/protocol.ts';
+import { OVERHEAD } from './umbrella.ts';
 import { say, stayOnScreen } from './bubble.ts';
 import type { Net } from './net.ts';
 import type { Others } from './others.ts';
@@ -46,13 +47,13 @@ export class Chat {
     });
   }
 
-  /** `free`: nothing covers the game. */
-  update(camera: { x: number; y: number }, zoom: number, me: { x: number; y: number }, free: boolean) {
+  /** `free`: nothing covers the game. `covered`: the player holds an umbrella. */
+  update(camera: { x: number; y: number }, zoom: number, me: { x: number; y: number }, free: boolean, covered: boolean) {
     const online = this.net.status === 'online';
     this.button.hidden = !online || !free;
     if (this.button.hidden && !this.form.hidden) this.toggle(false);
     if (this.own.firstChild) {
-      const above = this.player.travel === 'bike' ? 20 : 15;
+      const above = this.player.travel === 'bike' ? 20 : covered ? 15 + OVERHEAD : 15;
       stayOnScreen(this.own, Math.round((me.x - camera.x) * zoom), Math.round((me.y - above - camera.y) * zoom));
     }
     if (this.form.hidden) return;
