@@ -8,7 +8,7 @@ import { CAR, drawCar } from './cars.ts';
 import { hipped } from './indiana.ts';
 
 type Ctx = CanvasRenderingContext2D;
-type Rect = (color: string, x: number, y: number, w: number, h: number) => void;
+export type Rect = (color: string, x: number, y: number, w: number, h: number) => void;
 
 const C = {
   white: '#f8f8f4', shade: '#d4d4d4', shadeDark: '#a8a8b0', line: '#50342c', dark: '#3c3438', shadow: 'rgba(40,40,72,.25)',
@@ -20,14 +20,14 @@ const C = {
   red: '#e03038', redLight: '#f87068', pink: '#f088a8', yellow: '#f8d848', orange: '#f09038',
 };
 
-const painter = (c: Ctx, ox: number, oy: number): Rect => (color, x, y, w, h) => {
+export const painter = (c: Ctx, ox: number, oy: number): Rect => (color, x, y, w, h) => {
   if (w <= 0 || h <= 0) return;
   c.fillStyle = color;
   c.fillRect(ox + x, oy + y, w, h);
 };
 
 /** Trimmed round shrub, lit from the north-west. */
-function shrub(r: Rect, cx: number, cy: number, rx: number, ry: number, [dark, mid, light]: string[], seed = 0) {
+export function shrub(r: Rect, cx: number, cy: number, rx: number, ry: number, [dark, mid, light]: string[], seed = 0) {
   r(C.shadow, cx - rx + 1, cy + ry - 1, rx * 2, 3);
   for (let y = -ry; y <= ry; y++)
     for (let x = -rx; x <= rx; x++) {
@@ -40,7 +40,7 @@ function shrub(r: Rect, cx: number, cy: number, rx: number, ry: number, [dark, m
 const GREEN = [C.leafDark, C.leaf, C.leafLight];
 
 /** Flowers in bunches over green, all over a rectangle. */
-function blooms(r: Rect, x0: number, y0: number, w: number, h: number, colors: string[], seed: number) {
+export function blooms(r: Rect, x0: number, y0: number, w: number, h: number, colors: string[], seed: number) {
   r(C.leafDark, x0, y0 + 1, w, h);
   for (let y = 0; y < h; y += 2)
     for (let x = 0; x < w; x += 2) {

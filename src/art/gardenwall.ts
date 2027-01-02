@@ -8,13 +8,14 @@ const C = {
   iron: '#504038', ironLight: '#806858', shadow: 'rgba(40,40,72,.22)',
 };
 /** Which sides continue with more wall. */
-export type Joins = { up: boolean; down: boolean; left: boolean; right: boolean; gateLeft: boolean; gateRight: boolean };
+export type Joins = { up: boolean; down: boolean; left: boolean; right: boolean; gateLeft: boolean; gateRight: boolean; /** Corner that follows the bend of the pavement. */ round?: boolean };
 
 export function drawGardenWall(c: Ctx, x: number, y: number, ox: number, oy: number, tile: number, joins: Joins) {
   const r = (color: string, dx: number, dy: number, w: number, h: number) => {
     c.fillStyle = color;
     c.fillRect(ox + dx, oy + dy, w, h);
   };
+  if (joins.round) return roundCorner(r, joins.up);
   // Seen along its length, only the coping shows
   const strip = (from: number, to: number) => {
     r(C.shadow, 11, from, 2, to - from);
@@ -62,6 +63,50 @@ export function drawGardenWall(c: Ctx, x: number, y: number, ox: number, oy: num
   r(C.shade, 4, 14, 8, 1);
   r(C.white, 3, 0, 10, 2);
   r(C.shade, 3, 2, 10, 1);
+}
+
+/** The wall that comes from the west bends north (`back`) or south without a pillar. */
+function roundCorner(r: (color: string, dx: number, dy: number, w: number, h: number) => void, back: boolean) {
+  r(C.shade, 5, back ? 0 : 9, 6, 7);
+  r(C.white, 5, back ? 0 : 9, 5, 7);
+  for (let x = 0; x < 11; x++) {
+    const bend = Math.round(11 - Math.sqrt(121 - x * x)) * (back ? -1 : 1);
+    const top = back ? Math.max(0, 2 + bend) : 2 + bend;
+    r(C.white, x, top, 1, 7);
+    if (x % 4 === 1 || x % 4 === 2) r(C.hole, x, top + 2, 1, 1);
+    if (x % 4 === 3 || x % 4 === 0) r(C.hole, x, top + 4, 1, 1);
+    r(C.shade, x, top + 6, 1, 1);
+    if (!back && x > 4) continue;
+    r(hash(x >> 1, 3) > 0.5 ? C.stone : C.stoneLight, x, top + 7, 1, 6);
+    r(C.stoneDark, x, top + 12, 1, 1);
+  }
+}
+
+/** Brown wooden gate for the car in a wall that runs north to south: only its top edge shows. */
+export function drawWoodenGate(c: Ctx, ox: number, oy: number, tile: number) {
+  const r = (color: string, dx: number, dy: number, w: number, h: number) => {
+    c.fillStyle = color;
+    c.fillRect(ox + dx, oy + dy, w, h);
+  };
+  r(C.shadow, 10, 0, 3, tile);
+  r('#5c3c28', 6, 0, 4, tile);
+  for (let i = 0; i < tile; i += 4) r('#94643c', 6, i, 3, 3);
+}
+
+/** Way in on foot through such a wall: the wooden leaf stands open inwards, and there is a stone figure on each pillar. */
+export function drawWoodenWicket(c: Ctx, ox: number, oy: number) {
+  const r = (color: string, dx: number, dy: number, w: number, h: number) => {
+    c.fillStyle = color;
+    c.fillRect(ox + dx, oy + dy, w, h);
+  };
+  r('#5c3c28', -8, 1, 14, 2);
+  r('#5c3c28', -8, 6, 14, 2);
+  for (let i = -8; i < 6; i += 3) r('#94643c', i, -1, 2, 11);
+  for (const top of [-19, 12]) {
+    r('#8c8880', 6, top, 4, 5);
+    r('#b8b4a8', 6, top, 2, 3);
+    r('#8c8880', 5, top + 3, 6, 2);
+  }
 }
 
 /** Iron gate for the car, as wide as its tile. */

@@ -17,7 +17,7 @@ import { drawMarketInside } from './marketinside.ts';
 import { CONVENT_FRONT, drawConvent } from './convent.ts';
 import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
-import { drawGardenWall, drawGate, drawHedgeWall, drawHedgeWallDown, drawStoneWall } from './gardenwall.ts';
+import { drawGardenWall, drawGate, drawHedgeWall, drawHedgeWallDown, drawStoneWall, drawWoodenGate, drawWoodenWicket } from './gardenwall.ts';
 import { drawHogueraBase } from './hoguera.ts';
 import { drawKeep } from './keep.ts';
 import { drawKiosk } from './kiosk.ts';
@@ -35,6 +35,7 @@ import { drawLampBase, drawWicket } from './streetlamp.ts';
 import { drawHotel } from './hotel.ts';
 import { drawGardenHouse, drawGardenAnnex, drawIronFence, drawWell, drawPergola, drawFlowerBed, drawFlowerPot, drawCrops, drawBush, drawRedBush, drawWhiteBush, drawJuniper, drawGardenVan, drawEavesHouse, drawGreenFence, drawStonePineBase } from './gardener.ts';
 import { drawIndiana, drawVillamar } from './indiana.ts';
+import { drawCornerHouse, drawFruitTree, drawPlumTree, drawLemonTree, drawRedTree, drawSapling, drawNetting, drawLilacBush, drawRoseBed } from './cornerhouse.ts';
 import { drawHouseCell } from './villagehouse.ts';
 import { drawTwoTone } from './twotone.ts';
 import { drawTallTreeBase } from './talltree.ts';
@@ -314,6 +315,7 @@ export function corner(w: WorldMap, x: number, y: number): { dx: number; dy: num
       if (LAYER[v] <= layer || LAYER[v] !== LAYER[w.terrain(x + dx, y)]) continue;
       if (v === Terrain.Boulder && w.terrain(x + dx, y) === Terrain.Boulder) continue; // loose rocks are not a patch of sand
       if (layer === 0 && (v === Terrain.Concrete || v === Terrain.Slip)) continue; // the quay has square corners
+      if (w.terrain(x, y) === Terrain.GardenWall && v === Terrain.Paved) continue; // the pillar beside a way in
       if (found) return null; // narrow gap: better left straight
       found = { dx, dy, fill: v };
     }
@@ -558,11 +560,12 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
   redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, moored: drawMoored, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket, pole: drawPoleBase, bins: drawBins, litter: drawLitter, stop: drawStopBase, seat: drawSeat,
   indiana: drawIndiana, villamar: drawVillamar,
+  cornerhouse: drawCornerHouse, fruittree: drawFruitTree, plumtree: drawPlumTree, lemontree: drawLemonTree, redtree: drawRedTree, sapling: drawSapling, netting: drawNetting, lilacbush: drawLilacBush, rosebed: drawRoseBed,
   gardenhouse: drawGardenHouse, gardenannex: drawGardenAnnex, ironfence: drawIronFence, well: drawWell, pergola: drawPergola, flowerbed: drawFlowerBed, flowerpot: drawFlowerPot, crops: drawCrops, bush: drawBush, redbush: drawRedBush, whitebush: drawWhiteBush, juniper: drawJuniper, gardenvan: drawGardenVan, eaveshouse: drawEavesHouse, greenfence: drawGreenFence, stonepine: drawStonePineBase,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'litter', 'stop', 'seat']);
+const SLIGHT = new Set<BuildingKind>(['fruittree', 'plumtree', 'lemontree', 'redtree', 'sapling', 'netting', 'lilacbush', 'rosebed', 'ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'moored', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'litter', 'stop', 'seat']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
@@ -641,6 +644,29 @@ function indoors(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: numb
   c.drawImage(whole, (x - room.x) * TILE, (y - room.y) * TILE, TILE, TILE, px, py, TILE, TILE);
 }
 
+/** Where a pavement turns around a corner, its kerb follows a curve and the road takes the rest of the tile. */
+function pavementBend(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number, frame: number) {
+  const road = (dx: number, dy: number) => w.terrain(x + dx, y + dy) === Terrain.Asphalt;
+  const dx = road(1, 0) ? 1 : road(-1, 0) ? -1 : 0;
+  const dy = road(0, 1) ? 1 : road(0, -1) ? -1 : 0;
+  if (!dx || !dy || road(-dx, 0) || road(0, -dy)) return;
+  c.save();
+  c.beginPath();
+  const kerb: [number, number][] = [];
+  for (let v = 0; v < TILE; v++)
+    for (let u = 0; u < TILE; u++) {
+      const away = Math.hypot(u + 0.5, v + 0.5);
+      if (away < TILE - 2) continue;
+      const at: [number, number] = [px + (dx > 0 ? u : TILE - 1 - u), py + (dy > 0 ? v : TILE - 1 - v)];
+      if (away < TILE) kerb.push(at);
+      else c.rect(...at, 1, 1);
+    }
+  c.clip();
+  ground(c, w, Terrain.Asphalt, x, y, px, py, frame);
+  c.restore();
+  for (const at of kerb) rect(c, '#84808c', ...at, 1, 1);
+}
+
 export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number, frame: number) {
   const t = w.terrain(x, y);
   if (t === Terrain.Floor || t === Terrain.Dark) return indoors(c, w, x, y, px, py);
@@ -648,6 +674,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   const round = curbAt(w, x, y);
   if (round) curb(c, w, round, x, y, px, py);
   else edges(c, w, t, x, y, px, py, frame);
+  if (t === Terrain.Pavement) pavementBend(c, w, x, y, px, py, frame);
   const diagonal = t === Terrain.Wall || t === Terrain.Hedge ? slant(w, x, y) : null;
   if (diagonal) slanted(c, diagonal, t, x, y, px, py);
   else if (t === Terrain.Wall) wall(c, w, x, y, px, py);
@@ -667,9 +694,13 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
     drawGardenWall(c, x, y, px, py, TILE, {
       up: beside(0, -1), down: beside(0, 1), left: beside(-1, 0), right: beside(1, 0),
       gateLeft: beside(-1, 0, Terrain.Gate), gateRight: beside(1, 0, Terrain.Gate),
+      round: beside(-1, 0) && beside(1, 0, Terrain.Pavement) && (beside(0, -1, Terrain.Pavement) || beside(0, 1, Terrain.Pavement)),
     });
   }
-  if (t === Terrain.Gate) drawGate(c, px, py, TILE, w.terrain(x + 1, y) === Terrain.Gate);
+  const across = (other: Terrain) => w.terrain(x, y - 1) === other || w.terrain(x, y + 1) === other;
+  if (t === Terrain.Paved && w.terrain(x, y - 1) === Terrain.GardenWall && w.terrain(x, y + 1) === Terrain.GardenWall) drawWoodenWicket(c, px, py);
+  if (t === Terrain.Gate && across(Terrain.GardenWall)) drawWoodenGate(c, px, py, TILE);
+  else if (t === Terrain.Gate) drawGate(c, px, py, TILE, w.terrain(x + 1, y) === Terrain.Gate);
   if (t === Terrain.Fence) fence(c, w, x, y, px, py);
   if (t === Terrain.Railing) railing(c, w, x, y, px, py);
   islands(c, w, x, y, px, py);

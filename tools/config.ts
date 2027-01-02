@@ -26,6 +26,20 @@ const GARDENER: [BuildingKind, number, number, number, number][] = [
   ['eaveshouse', 137, 436, 8, 7], ['greenfence', 137, 434, 8, 1], ['stonepine', 162, 435, 1, 1],
 ];
 
+/**
+ * The corner plot of El Bosque, house and garden, in tiles of the map like the one above. North of the house there is an
+ * orchard, with the tomato plants behind a net; on the street, two citrus trees and one with red leaves on the lawn.
+ */
+const CORNER: [BuildingKind, number, number, number, number][] = [
+  ['cornerhouse', 232, 415, 8, 9],
+  ['plumtree', 230, 407, 3, 2], ['fruittree', 234, 407, 2, 2], ['fruittree', 237, 407, 2, 2], ['fruittree', 240, 407, 2, 2],
+  ['fruittree', 231, 410, 2, 2], ['fruittree', 234, 410, 2, 2], ['fruittree', 237, 410, 2, 2], ['fruittree', 240, 410, 2, 2],
+  ['netting', 230, 412, 5, 2], ['sapling', 236, 413, 1, 1], ['fruittree', 238, 412, 2, 2], ['sapling', 241, 413, 1, 1],
+  // Flowers against the house and beside the way in
+  ['rosebed', 236, 414, 3, 1], ['rosebed', 241, 418, 1, 2], ['rosebed', 241, 421, 1, 2],
+  ['lemontree', 231, 426, 2, 2], ['redtree', 235, 426, 2, 2], ['lemontree', 238, 426, 2, 2], ['lilacbush', 230, 424, 1, 2],
+];
+
 /** Real-world area that becomes the map. To grow the game, grow `bounds`. */
 export const config = {
   bounds: { south: 43.4275, west: -4.8104, north: 43.4350172, east: -4.80446 },
@@ -353,7 +367,7 @@ export const config = {
     { kind: 'table', lat: 43.429598, lon: -4.808554, wide: 1, high: 1 },
     { kind: 'table', lat: 43.429584, lon: -4.808480, wide: 1, high: 1 },
     { kind: 'table', lat: 43.429746, lon: -4.808832, wide: 1, high: 1 },
-    ...GARDENER.map(([kind, x, y, wide, high]) => ({ kind, ...spot(x, y), wide, high })),
+    ...[...GARDENER, ...CORNER].map(([kind, x, y, wide, high]) => ({ kind, ...spot(x, y), wide, high })),
     // Ruined tower of the old landing place, on the grass above the beach. It really faces the sea, to the north
     { kind: 'keep', lat: 43.431636, lon: -4.806828, wide: 6, high: 8 },
     // Boats of the port, on the quay and at anchor
@@ -444,6 +458,29 @@ export const config = {
         [Terrain.Concrete, 6, 27, 10, 1],
         [Terrain.Wood, 8, 4, 2, 2],
         [Terrain.Wood, 22, 2, 2, 2],
+      ],
+    },
+    {
+      // The corner plot of El Bosque: white lattice on stone along both streets and the one to the north, with the
+      // pavement outside; a gate on foot and another for the car, both on the east
+      ...spot(228, 405),
+      instead: [563457314],
+      parts: [
+        [Terrain.Grass, 0, 1, 15, 24],
+        [Terrain.Pavement, 2, 0, 14, 1],
+        [Terrain.Pavement, 2, 25, 14, 1],
+        [Terrain.Pavement, 15, 0, 1, 26],
+        [Terrain.Wall, 1, 0, 1, 1],
+        [Terrain.GardenWall, 1, 1, 1, 9],
+        [Terrain.Wall, 1, 10, 1, 16],
+        [Terrain.GardenWall, 2, 1, 13, 1],
+        [Terrain.GardenWall, 2, 24, 13, 1],
+        [Terrain.GardenWall, 14, 1, 1, 24],
+        [Terrain.Gate, 14, 10, 1, 2],
+        [Terrain.Concrete, 12, 10, 2, 2],
+        [Terrain.Paved, 12, 15, 3, 1],
+        [Terrain.Paved, 12, 15, 1, 5],
+        [Terrain.Paved, 7, 19, 5, 1],
       ],
     },
     {

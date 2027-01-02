@@ -43,7 +43,7 @@ describe('Celorio map', () => {
   });
 
   it('no building covers a street, other than the furniture of a terrace or a square', () => {
-    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'gardenvan', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'bins'].includes(o.kind)))
+    for (const b of data.buildings.filter((o) => !['table', 'parasol', 'bench', 'awning', 'westwall', 'eastwall', 'dinghy', 'parked', 'parkedside', 'gardenvan', 'talltree', 'planter', 'portal', 'sidewall', 'lamp', 'wicket', 'noentry', 'bins'].includes(o.kind)))
       b.rows.forEach((row, dy) =>
         [...row].forEach((c, dx) => {
           if (c === '#' && b.kind !== 'rotonda') expect(isStreet(world.terrain(b.x + dx, b.y + dy))).toBe(false);
@@ -410,7 +410,11 @@ describe('Celorio map', () => {
     expect(at('v').length).toBeGreaterThan(20);
     for (const { x, y } of [...at('v'), ...at('w')]) expect(world.isWalkable(x, y)).toBe(false);
     // Each gate has two leaves, between two pillars
-    for (const { x, y } of at('v')) expect([world.terrain(x - 1, y), world.terrain(x + 1, y)].sort()).toEqual(['v', 'w']);
+    for (const { x, y } of at('v')) {
+      const down = [world.terrain(x, y - 1), world.terrain(x, y + 1)].includes('v'); // on a wall that runs north to south
+      const ends = down ? [world.terrain(x, y - 1), world.terrain(x, y + 1)] : [world.terrain(x - 1, y), world.terrain(x + 1, y)];
+      expect(ends.sort(), `${x},${y}`).toEqual(['v', 'w']);
+    }
   });
 
   it('the ruined tower stands on the grass above the beach, over the rocks, and one can walk around it', () => {
@@ -454,6 +458,14 @@ describe('Celorio map', () => {
     for (const b of [house, across]) expect(cells.has((doorOf(b).y + 1) * data.width + doorOf(b).x), b.kind).toBe(true);
     for (const x of [152, 154, 157]) for (let y = 428; y <= 431; y++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
     expect(data.buildings.some((b) => b.id === 563477894 || b.id === 563457284)).toBe(false); // drawn by hand
+  });
+
+  it('the corner plot of El Bosque is entered by its gate, and leads to the door and to the orchard', () => {
+    const cells = reachable();
+    const house = data.buildings.find((o) => o.kind === 'cornerhouse')!;
+    expect(cells.has((doorOf(house).y + 1) * data.width + doorOf(house).x)).toBe(true);
+    for (const [x, y] of [[243, 420], [242, 420], [236, 425], [233, 409], [235, 413], [239, 409]]) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    expect(data.buildings.some((b) => b.id === 563457314)).toBe(false); // drawn by hand
   });
 
   it('the port can be reached on foot, and its slipway and pier go down to calm water', () => {
