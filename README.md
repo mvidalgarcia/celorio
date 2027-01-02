@@ -8,7 +8,7 @@ around without zigzagging.
 
 **[Play it in your browser](https://celorio.mvidalgarcia.workers.dev/)** (desktop or phone; the game is in Spanish)
 
-![A character walks past the Palombina beach bar, across the church square at sunset and along the street in the rain with an umbrella, goes into the Chiki Bar, meets the cows, shops in the supermarket, rows a boat past an islet, crosses the square in the snow and rides a bike at night among street lamps](docs/celorio.gif)
+![A character walks past the Palombina beach bar, across the church square at sunset and along the street in the rain with an umbrella, goes into the Chiki Bar, meets the cows, shops in the supermarket, rows a boat past an islet, surfs a wave and rides a bike at night among street lamps](docs/celorio.gif)
 
 ## What you can do
 
