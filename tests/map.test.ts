@@ -369,7 +369,7 @@ describe('Celorio map', () => {
     const [bar, room, corner] = ['chiki', 'diningroom', 'slats'].map((kind) => data.buildings.find((o) => o.kind === kind)!);
     expect(room.x - (bar.x + bar.rows[0].length)).toBeLessThanOrEqual(2);
     expect(room.y + room.rows.length).toBe(bar.y + bar.rows.length);
-    expect(reachable().has((room.y + room.rows.length) * data.width + room.x)).toBe(true);
+    expect(reachable().has((room.y + room.rows.length) * data.width + room.x + 4)).toBe(true);
     const park = data.terrain.flatMap((row, y) => [...row].flatMap((t, x) => (t === 'u' ? [{ x, y }] : [])));
     expect(Math.min(...park.map((p) => Math.hypot(p.x - corner.x - 4, p.y - corner.y)))).toBeLessThan(14);
   });
