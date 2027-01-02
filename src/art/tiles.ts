@@ -4,6 +4,7 @@ import { drawRedHouse, drawYellowHouse } from './beachhouses.ts';
 import { drawCancelas } from './cancelas.ts';
 import { drawChalet } from './chalet.ts';
 import { roadMarkings } from './road.ts';
+import { asphalt, bay, bricks, ironwork, mottle, pavement, square, track } from './street.ts';
 import { DARK, drawChurchInside } from './churchinside.ts';
 import { drawDiningRoom, drawSlats } from './diningroom.ts';
 import { drawParkedCar } from './cars.ts';
@@ -88,6 +89,7 @@ function base(t: Terrain): string {
 
 function grass(c: Ctx, x: number, y: number, px: number, py: number) {
   rect(c, '#84d068', px, py, TILE, TILE);
+  mottle(c, x, y, px, py, TILE, '#7ac85e', '#8ed672', 7, 0.36);
   for (let i = 0; i < 3; i++) {
     const gx = px + Math.floor(hash(x, y, i) * 13);
     const gy = py + Math.floor(hash(x, y, i + 9) * 13);
@@ -230,29 +232,13 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       }
       break;
     case Terrain.Asphalt:
-      speckles(c, '#9c9ca8', x, y, px, py, 2);
+      asphalt(c, w, x, y, px, py, TILE);
       roadMarkings(c, w, x, y, px, py, TILE);
+      ironwork(c, w, x, y, px, py, TILE);
       break;
-    case Terrain.Pavement: {
-      const light = (x + y) % 2 === 0;
-      rect(c, light ? '#ece8dc' : '#dcd8cc', px, py, 8, 8);
-      rect(c, light ? '#dcd8cc' : '#ece8dc', px + 8, py + 8, 8, 8);
-      for (const d of [0, 8]) {
-        rect(c, '#c4c0b4', px + d, py, 1, TILE);
-        rect(c, '#c4c0b4', px, py + d, TILE, 1);
-      }
-      // Kerb on the side of the cars
-      const road = (dx: number, dy: number) => is(dx, dy, Terrain.Asphalt) || is(dx, dy, Terrain.Parking);
-      const kerb = (kx: number, ky: number, w: number, h: number, sx: number, sy: number, sw: number, sh: number) => {
-        rect(c, '#a8a498', px + kx, py + ky, w, h);
-        rect(c, '#74707c', px + sx, py + sy, sw, sh);
-      };
-      if (road(-1, 0)) kerb(0, 0, 3, TILE, 0, 0, 1, TILE);
-      if (road(1, 0)) kerb(13, 0, 3, TILE, 15, 0, 1, TILE);
-      if (road(0, -1)) kerb(0, 0, TILE, 3, 0, 0, TILE, 1);
-      if (road(0, 1)) kerb(0, 13, TILE, 3, 0, 15, TILE, 1);
+    case Terrain.Pavement:
+      pavement(c, x, y, px, py, TILE, (dx, dy) => is(dx, dy, Terrain.Asphalt) || is(dx, dy, Terrain.Parking));
       break;
-    }
     case Terrain.Concrete:
       drawConcrete(c, x, y, px, py, TILE, is(0, 1, Terrain.Sea));
       break;
@@ -263,18 +249,13 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       break;
     }
     case Terrain.Path:
-      speckles(c, '#c09858', x, y, px, py, 3);
+      track(c, x, y, px, py, TILE);
       break;
     case Terrain.Paved:
-      rect(c, '#c8b898', px, py + 7, TILE, 1);
-      rect(c, '#c8b898', px, py + 15, TILE, 1);
-      rect(c, '#c8b898', px + 4, py, 1, 7);
-      rect(c, '#c8b898', px + 12, py + 8, 1, 7);
+      bricks(c, x, y, px, py, TILE);
       break;
     case Terrain.Square:
-      rect(c, '#dcc8ac', px, py + 15, TILE, 1);
-      rect(c, '#dcc8ac', px + 15, py, 1, TILE);
-      if ((x + y) % 2) rect(c, '#e4d0b4', px, py, 15, 15);
+      square(c, x, y, px, py);
       break;
     case Terrain.Steps:
       for (let i = 0; i < 4; i++) {
@@ -289,9 +270,11 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       }
       break;
     case Terrain.Parking:
+      bay(c, x, y, px, py, TILE);
       if (x % 2 === 0) rect(c, '#d8d8e0', px, py, 1, TILE);
       break;
     case Terrain.SideParking:
+      bay(c, x, y, px, py, TILE);
       if (y % 2 === 0) rect(c, '#d8d8e0', px, py, TILE, 1);
       // Between two rows of cars parked nose to nose
       if (is(-1, 0, t) && is(-3, 0, t) && is(2, 0, t) && !is(-4, 0, t)) rect(c, '#d8d8e0', px, py, 1, TILE);

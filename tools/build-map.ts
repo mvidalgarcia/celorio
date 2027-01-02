@@ -599,6 +599,16 @@ for (const terrace of config.terraces)
     if (!isStreet(grid[y][x]) && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.Square;
   });
 
+for (const { lat, lon, across, deep } of config.headlands) {
+  const [hx, hy] = project(lat, lon);
+  const over = (x: number, y: number) => ((x + 0.5 - hx) / across) ** 2 + ((y + 0.5 - hy) / deep) ** 2 < 1;
+  eachCell({ x0: Math.floor(hx - across) - 2, y0: Math.floor(hy - deep) - 2, x1: Math.ceil(hx + across) + 2, y1: Math.ceil(hy + deep) + 2 }, (x, y) => {
+    if (over(x, y) && (isSand(grid[y][x]) || [Terrain.Rock, Terrain.Boulder].some((t) => grid[y][x] === t))) grid[y][x] = Terrain.Grass;
+    if (!isSand(grid[y][x])) return;
+    if ([-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => over(x + dx, y + dy)))) grid[y][x] = Terrain.Rock;
+  });
+}
+
 for (const { kind, lat, lon, wide, high, pavement = 0 } of config.added) {
   const [x0, y0] = project(lat, lon).map(Math.floor);
   eachCell({ x0, y0, x1: x0 + wide, y1: y0 + high }, (x, y) => {

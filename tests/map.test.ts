@@ -412,12 +412,16 @@ describe('Celorio map', () => {
     for (const { x, y } of at('v')) expect([world.terrain(x - 1, y), world.terrain(x + 1, y)].sort()).toEqual(['v', 'w']);
   });
 
-  it('one can walk all around the ruined tower on the beach', () => {
+  it('the ruined tower stands on the grass above the beach, over the rocks, and one can walk around it', () => {
     const cells = reachable();
     const b = data.buildings.find((o) => o.kind === 'keep')!;
     const [wide, high] = [b.rows[0].length, b.rows.length];
     for (let x = b.x; x < b.x + wide; x++) for (const y of [b.y - 1, b.y + high]) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
-    for (const x of [b.x - 3, b.x + wide + 4]) for (let y = b.y; y < b.y + high; y++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    for (const x of [b.x - 1, b.x + wide]) for (let y = b.y; y < b.y + high; y++) expect(cells.has(y * data.width + x), `${x},${y}`).toBe(true);
+    for (let y = b.y - 1; y <= b.y + high; y++) for (let x = b.x - 1; x <= b.x + wide; x++) expect('gbT', `${x},${y}`).toContain(data.terrain[y][x]);
+    // Straight down from it, the cliff and then the sand
+    const below = Array.from({ length: 8 }, (_, i) => data.terrain[b.y - 1 - i][b.x + 3]).join('');
+    expect(below).toMatch(/^g+r+[.,]+$/);
   });
 
   it('the port can be reached on foot, and its slipway and pier go down to calm water', () => {

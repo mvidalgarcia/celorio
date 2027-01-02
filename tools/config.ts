@@ -32,6 +32,11 @@ export const config = {
     { name: 'Las Cancelas', lat: 43.43112, lon: -4.8103 },
     { name: 'Supermercado Peñamesada', lat: 43.42921, lon: -4.80978 },
   ],
+  /** Grassy ground that rises above a beach over a cliff of rock: its middle, and how far it reaches, in tiles. */
+  headlands: [
+    // Under the ruined tower of the beach of Los Curas
+    { lat: 43.431515, lon: -4.806773, across: 9.5, deep: 12.5 },
+  ],
   /** Cows and sheep in the meadows: around where, and how many. */
   herds: [
     { lat: 43.428734, lon: -4.809556, kind: 'cow', count: 7 },
@@ -287,8 +292,8 @@ export const config = {
     { kind: 'table', lat: 43.428991, lon: -4.808814, wide: 1, high: 1 },
     { kind: 'table', lat: 43.428923, lon: -4.808851, wide: 1, high: 1 },
     { kind: 'table', lat: 43.428937, lon: -4.808814, wide: 1, high: 1 },
-    // Ruined tower of the old landing place. It really faces the sea, to the north, a few metres further back
-    { kind: 'keep', lat: 43.431690, lon: -4.806865, wide: 6, high: 8 },
+    // Ruined tower of the old landing place, on the grass above the beach. It really faces the sea, to the north
+    { kind: 'keep', lat: 43.431636, lon: -4.806828, wide: 6, high: 8 },
     // Boats of the port, on the quay and at anchor
     { kind: 'dinghy', lat: 43.434255, lon: -4.808405, wide: 3, high: 2 },
     { kind: 'dinghy', lat: 43.434255, lon: -4.808313, wide: 3, high: 2 },
