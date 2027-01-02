@@ -985,47 +985,21 @@ for (const { side, ...at } of config.stoneWalls) {
 }
 
 // Walls along other streets. They only stand on open ground, so paths, steps and doors stay as ways in.
-for (const { x, y, long, down, street, wall } of config.kerbs)
+for (const { x, y, long, down, street, wall, pavement } of config.kerbs) {
+  const at = (i: number, out: number): Pt => (down ? [x + out * street, y + i] : [x + i, y + out * street]);
+  const free = ([u, v]: Pt) => natural.has(grid[v]?.[u]) && !occupied.has(`${u},${v}`);
+  // Open in front of whatever stands right behind
+  const front = (i: number) => wall !== undefined && wall !== 'HedgeWall' && [1, 2, 3, 4].some((far) => (occupied.get(`${at(i, -far)}`) ?? 0) > 0);
+  const stands = Array.from({ length: long }, (_, i) => free(at(i, wall ? 0 : 1)) && !front(i));
   for (let i = 0; i < long; i++) {
-    const at = (out: number): Pt => (down ? [x + out * street, y + i] : [x + i, y + out * street]);
-    const free = ([u, v]: Pt) => natural.has(grid[v]?.[u]) && !occupied.has(`${u},${v}`);
-    if (free(at(1))) grid[at(1)[1]][at(1)[0]] = Terrain.Pavement;
-    if (!wall || !free(at(0))) continue;
-    // Open in front of whatever stands right behind, and now and then along the way
-    const front = wall !== 'HedgeWall' && [1, 2, 3, 4].some((far) => (occupied.get(`${at(-far)}`) ?? 0) > 0);
-    const [u, v] = at(0);
-    grid[v][u] = front ? Terrain.Pavement : i % 11 === 7 ? Terrain.Paved : Terrain[wall];
-  }
-
-// What people have in their gardens: more or less the same everywhere, in a different place in each one
-const YARD = [['laundry', 3, 1], ['flowerbed', 2, 1], ['barbecue', 1, 1], ['kitchen', 3, 2], ['logs', 2, 1], ['trampoline', 2, 2]] as const;
-/** The walls of the convent and the cemetery: nobody hangs out washing there. */
-const byConvent = (b: Building) => b.x > 170 && b.x < 260 && b.y > 250 && b.y < 315;
-for (const b of [...buildings]) {
-  if (!['house', 'terraced', 'chalet'].includes(b.kind) || byConvent(b)) continue;
-  const [wide, high] = [b.rows[0].length, b.rows.length];
-  const many = b.kind === 'terraced' ? 3 : 2;
-  for (let n = 0; n < many; n++) {
-    // Not every family has a trampoline
-    const lot = YARD[Math.floor(hash(b.id + n * 7, 61) * YARD.length)];
-    const [kind, w, h] = lot[0] === 'trampoline' && hash(b.id + n * 7, 63) < 0.75 ? YARD[1] : lot;
-    const spots: Pt[] = [];
-    eachCell({ x0: b.x - 5, y0: b.y + high - 2, x1: b.x + wide + 5, y1: b.y + high + 5 }, (x, y) => {
-      for (let dy = -1; dy <= h; dy++)
-        for (let dx = -1; dx <= w; dx++) {
-          const within = dx >= 0 && dy >= 0 && dx < w && dy < h;
-          if (within ? !openGround(x + dx, y + dy) : occupied.has(`${x + dx},${y + dy}`) || [Terrain.Asphalt, Terrain.Pavement].some((t) => grid[y + dy]?.[x + dx] === t)) return;
-        }
-      spots.push([x, y]);
-    });
-    if (!spots.length) continue;
-    const [x, y] = spots[Math.floor(hash(b.id + n * 7, 62) * spots.length)];
-    for (let dy = 0; dy < h; dy++)
-      for (let dx = 0; dx < w; dx++) {
-        occupied.set(`${x + dx},${y + dy}`, -1);
-        grid[y + dy][x + dx] = Terrain.Grass;
-      }
-    buildings.push({ id: -(y * width + x), kind, roof: 'slate', x, y, rows: Array<string>(h).fill('#'.repeat(w)) });
+    // A single tile on its own, between two ways, is only a stump
+    const stump = stands[i] && !stands[i - 1] && !stands[i + 1];
+    if (stump) continue;
+    if (pavement !== false && free(at(i, 1))) grid[at(i, 1)[1]][at(i, 1)[0]] = Terrain.Pavement;
+    if (!wall || !free(at(i, 0))) continue;
+    const [u, v] = at(i, 0);
+    // And a way through now and then
+    grid[v][u] = front(i) ? Terrain.Pavement : i % 11 === 7 ? Terrain.Paved : Terrain[wall];
   }
 }
 

@@ -1,4 +1,4 @@
-/** Hydrangeas in flower behind a low railing, along the ramp from the beach to the church. 2×2 tiles. */
+/** Hydrangeas in flower behind a low railing, along the ramp from the beach to the church. 2×2 tiles; those of 1×1 are loose bushes. */
 import type { Building } from '../core/map.ts';
 import { hash } from '../core/route.ts';
 
@@ -13,8 +13,9 @@ export function drawHydrangea(c: CanvasRenderingContext2D, b: Building, ox: numb
     c.fillStyle = color;
     c.fillRect(ox + x, oy + y, w, h);
   };
-  r('#84d068', 0, 0, 32, 32);
-  r(C.shadow, 1, 27, 31, 4);
+  const loose = b.rows[0].length === 1;
+  if (!loose) r('#84d068', 0, 0, 32, 32);
+  if (!loose) r(C.shadow, 1, 27, 31, 4);
   const clump = (cx: number, cy: number, radius: number) => {
     for (let y = -radius; y <= radius; y++) {
       const half = Math.round(Math.sqrt(radius * radius - y * y));
@@ -22,6 +23,18 @@ export function drawHydrangea(c: CanvasRenderingContext2D, b: Building, ox: numb
       if (half > 2) r(C.leaf, cx - half + 1, cy + y - 1, half * 2 - 3, 1);
     }
   };
+  if (loose) {
+    const radius = 4 + Math.floor(hash(b.y, 3) * 4);
+    const [color, bright] = C.flowers[Math.floor(hash(b.y, 4) * 3)];
+    r(C.shadow, 9 - radius, 13, radius * 2, 2);
+    clump(8, 14 - radius, radius);
+    for (let i = 0; i < radius - 1; i++) {
+      const [x, y] = [9 - radius + Math.floor(hash(b.y + i, 5) * (radius * 2 - 4)), 14 - radius * 2 + 1 + Math.floor(hash(b.y + i, 6) * (radius * 2 - 4))];
+      r(color, x, y, 3, 3);
+      r(bright, x, y, 2, 1);
+    }
+    return;
+  }
   for (const [x, y, radius] of [[8, 10, 8], [23, 9, 8], [15, 15, 10], [6, 20, 6], [26, 20, 6]]) clump(x, y, radius);
   for (let i = 0; i < 22; i++) r(C.light, 3 + Math.floor(hash(b.x + i, 1) * 26), 3 + Math.floor(hash(b.x + i, 2) * 21), 2, 1);
   // Round heads of flowers

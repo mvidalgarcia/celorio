@@ -235,14 +235,15 @@ export const config = {
     { kind: 'rampart', lat: 43.431002, lon: -4.807756, wide: 5, high: 3 },
     { kind: 'rampart', lat: 43.431002, lon: -4.807663, wide: 5, high: 3 },
     { kind: 'rampart', lat: 43.431002, lon: -4.80757, wide: 5, high: 3 },
+    // Loose bushes in the grass beside the flagstones of Isla de Cuba, with no railing
+    { kind: 'hydrangea', lat: 43.428221, lon: -4.807292, wide: 1, high: 1 },
+    { kind: 'hydrangea', lat: 43.428194, lon: -4.807292, wide: 1, high: 1 },
+    { kind: 'hydrangea', lat: 43.428127, lon: -4.807292, wide: 1, high: 1 },
+    { kind: 'hydrangea', lat: 43.428113, lon: -4.807292, wide: 1, high: 1 },
+    { kind: 'hydrangea', lat: 43.428032, lon: -4.807292, wide: 1, high: 1 },
+    { kind: 'hydrangea', lat: 43.427965, lon: -4.807292, wide: 1, high: 1 },
+    { kind: 'hydrangea', lat: 43.427924, lon: -4.807292, wide: 1, high: 1 },
     // Hydrangeas along the ramp up to the church
-    { kind: 'hydrangea', lat: 43.428221, lon: -4.807329, wide: 2, high: 2 }, // Isla de Cuba
-    { kind: 'hydrangea', lat: 43.428167, lon: -4.807329, wide: 2, high: 2 }, // Isla de Cuba
-    { kind: 'hydrangea', lat: 43.428113, lon: -4.807329, wide: 2, high: 2 }, // Isla de Cuba
-    { kind: 'hydrangea', lat: 43.428059, lon: -4.807329, wide: 2, high: 2 }, // Isla de Cuba
-    { kind: 'hydrangea', lat: 43.428005, lon: -4.807329, wide: 2, high: 2 }, // Isla de Cuba
-    { kind: 'hydrangea', lat: 43.427951, lon: -4.807329, wide: 2, high: 2 }, // Isla de Cuba
-    { kind: 'hydrangea', lat: 43.427897, lon: -4.807329, wide: 2, high: 2 }, // Isla de Cuba
     { kind: 'hydrangea', lat: 43.431002, lon: -4.807459, wide: 2, high: 2 },
     { kind: 'hydrangea', lat: 43.430975, lon: -4.807422, wide: 2, high: 2 },
     { kind: 'hydrangea', lat: 43.430948, lon: -4.807385, wide: 2, high: 2 },
@@ -592,10 +593,8 @@ export const config = {
   kerbs: [
     { x: 123, y: 369, long: 40, street: 1, wall: 'HedgeWall' }, // Llagu de Mesto, east stretch (real)
     { x: 167, y: 500, long: 30, down: true, street: 1 }, // Isla de Cuba: pavement and open lawn (real)
-    { x: 206, y: 528, long: 84, street: 1, wall: 'GardenWall' }, // Corrazones (made up)
-    { x: 118, y: 534, long: 28, street: -1, wall: 'Wall' }, // south of Güengüeyu (made up)
-    { x: 151, y: 535, long: 22, down: true, street: 1, wall: 'Hedge' }, // Camino de Romano (made up)
-  ] as { x: number; y: number; long: number; down?: boolean; street: 1 | -1; wall?: 'HedgeWall' | 'GardenWall' | 'Wall' | 'Hedge' }[],
+    { x: 118, y: 533, long: 28, street: -1, wall: 'Wall', pavement: false }, // south of Güengüeyu: the garden wall on the road (real)
+  ] as { x: number; y: number; long: number; down?: boolean; street: 1 | -1; wall?: 'HedgeWall' | 'Wall'; pavement?: false }[],
   /** Rocks where seagulls live: they stand on the nearest one and fly around it. */
   gulls: [{ lat: 43.43243, lon: -4.80726 }], // the islet off Palombina
   /** Bikes and surfboards are left on the nearest walkable tile; boats, on the nearest shore. Players know them by their position in this list. */

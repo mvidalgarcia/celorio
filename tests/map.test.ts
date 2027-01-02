@@ -1,3 +1,4 @@
+import { config } from '../tools/config.ts';
 import { describe, expect, it } from 'vitest';
 import { doorOf, insideIsland, isSand, isStreet, Terrain, WorldMap, type MapData } from '../src/core/map.ts';
 import json from '../src/map.json';
@@ -520,9 +521,13 @@ describe('Celorio map', () => {
   });
 });
 
-it('the walls along the streets have a pavement in front and ways through', () => {
-  const row = (y: number) => [...Array(84).keys()].map((i) => world.terrain(206 + i, y));
-  expect(row(529)).toContain(Terrain.Pavement);
-  expect(row(528).filter((t) => t === Terrain.GardenWall).length).toBeGreaterThan(40);
-  expect(row(528)).toContain(Terrain.Paved);
+it('the walls and pavements along the streets are there, with ways through the walls', () => {
+  for (const { x, y, long, down, street, wall, pavement } of config.kerbs) {
+    const line = (out: number) => [...Array(long).keys()].map((i) => (down ? world.terrain(x + out * street, y + i) : world.terrain(x + i, y + out * street)));
+    const where = `${x},${y}`;
+    if (pavement !== false) expect(line(1), where).toContain(Terrain.Pavement);
+    if (!wall) continue;
+    expect(line(0).filter((t) => t === Terrain[wall]).length, where).toBeGreaterThan(long / 4);
+    expect(line(0).some((t) => t !== Terrain[wall]), where).toBe(true);
+  }
 });
