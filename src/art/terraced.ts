@@ -33,6 +33,8 @@ type Look = {
   chimney: 'stone' | Paint;
   /** Bays faced with stone, from the ground to the eaves. */
   bays?: boolean;
+  /** Painted eaves under the tiles. */
+  eaves?: string;
 };
 const WHITE = { wall: '#f8f4ea', shade: '#d4d0c4' };
 const RED = { wall: '#c05438', shade: '#984030' };
@@ -41,6 +43,7 @@ const OCHRE = { wall: '#ecc888', shade: '#c8a468' };
 const BLUE = { wall: '#88acd0', shade: '#6888b0' };
 const LLAGU: Look = { upper: [WHITE, RED], lower: RED, blind: '#6c2c30', leaves: '#6c2c30', chimney: 'stone' };
 const LLAGU_EAST: Look = { upper: [OCHRE, WHITE], lower: OCHRE, blind: '#e0dcd0', chimney: 'stone' };
+const MAROON = { wall: '#8c2c38', shade: '#6c1c28' };
 /** The rows whose real front is known, by their id in OpenStreetMap. The rest get colours of the village. */
 const LOOKS: Record<number, Look> = {
   // Urbanización Llagu de Mesto
@@ -48,6 +51,8 @@ const LOOKS: Record<number, Look> = {
   563480087: LLAGU_EAST, 563480088: LLAGU_EAST, 563480089: LLAGU_EAST, 563480090: LLAGU_EAST,
   // Beside the Villamar
   563483787: { upper: [WHITE], lower: ORANGE, blind: '#2c5844', chimney: ORANGE },
+  // Los Castros: only what shows above the wall of the street, so the ground floor goes like upstairs
+  563480086: { upper: [MAROON], lower: MAROON, blind: '#e0dcd0', chimney: WHITE, eaves: WHITE.wall },
   // The blue block of flats
   563460986: { upper: [BLUE], lower: BLUE, blind: '#f0f0ec', chimney: BLUE, bays: true },
 };
@@ -142,7 +147,7 @@ export function drawTerraced(c: Ctx, b: Building, ox: number, oy: number, tile: 
 
     // Front
     r(wall, 0, top, w, FRONT);
-    r(roof.dark, 0, top, w, 2);
+    r(look?.eaves ?? roof.dark, 0, top, w, 2);
     r(C.shadow, 0, top + 2, w, 3);
     r(shade, w - 2, top + 2, 2, FRONT - 2);
     if (look) {
