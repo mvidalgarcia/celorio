@@ -12,6 +12,7 @@ import { drawRotonda } from './rotonda.ts';
 import { drawChurch } from './church.ts';
 import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
 import { drawBarInside } from './barinside.ts';
+import { drawMarketInside } from './marketinside.ts';
 import { CONVENT_FRONT, drawConvent } from './convent.ts';
 import { drawCourt, drawNorthGoal, drawSouthGoal } from './court.ts';
 import { drawCross } from './cross.ts';
@@ -602,7 +603,7 @@ function plainBuilding(c: Ctx, w: WorldMap, index: number, x: number, y: number,
 
 // ---------- Whole cell ----------
 
-const INSIDES = { church: drawChurchInside, chiki: drawBarInside };
+const INSIDES = { church: drawChurchInside, chiki: drawBarInside, market: drawMarketInside };
 const insides = new Map<string, HTMLCanvasElement>();
 /** The inside of a building is drawn whole only once, and then each of its cells is copied. */
 function indoors(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: number) {

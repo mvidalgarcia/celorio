@@ -1219,6 +1219,8 @@ const churchDoor = doorOf(buildings.find((b) => b.kind === 'church')!);
 addInterior('church', 'Iglesia de San Salvador', 'Entrar en la iglesia', { x: churchDoor.x, y: churchDoor.y + 1 });
 const chiki = buildings.find((b) => b.kind === 'chiki')!;
 addInterior('chiki', 'Chiki Bar', 'Entrar en el Chiki Bar', { x: chiki.x + 5, y: chiki.y + chiki.rows.length });
+const market = buildings.find((b) => b.kind === 'market')!;
+addInterior('market', 'Supermercado Peñamesada', 'Entrar en el supermercado', { x: market.x + 9, y: market.y + market.rows.length });
 
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(

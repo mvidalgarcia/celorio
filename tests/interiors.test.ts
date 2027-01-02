@@ -6,7 +6,7 @@ import json from '../src/map.json';
 
 const world = new WorldMap(json as unknown as MapData);
 /** A tile that has to be within reach from the door. */
-const GOALS = { church: [8, 9], chiki: [17, 3] };
+const GOALS = { church: [8, 9], chiki: [17, 3], market: [1, 3] };
 
 describe.each(world.data.interiors)('The inside of: $name', (room) => {
   it('can be walked from the door to the far end, and nowhere else', () => {

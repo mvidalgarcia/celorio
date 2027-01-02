@@ -3,7 +3,7 @@
  * village and surrounded by darkness, so players in a room see each other there as well.
  * '.' and 's' (a step) are floor, 'x' the way out; anything else is solid: walls, benches, tables...
  */
-export type InteriorKind = 'church' | 'chiki';
+export type InteriorKind = 'church' | 'chiki' | 'market';
 export type Interior = {
   kind: InteriorKind;
   name: string;
@@ -46,6 +46,22 @@ export const PLANS: Record<InteriorKind, string[]> = {
     '#...........#........#',
     '#ttt.......p#ttt..ttt#',
     '#####x################',
+  ],
+  market: [
+    ...Array<string>(3).fill('###################'),
+    '#.................#',
+    '#.gggggg.gggggg...#', // shelves
+    '#....s............#',
+    '#.................#',
+    '#.gggggg.gggggg...#',
+    '#...........s.....#',
+    '#.................#',
+    '#.vvvvvv.gggggg...#', // fruit
+    '#...s.............#',
+    '#..........n......#',
+    '#bb.......hhhh....#', // baskets and checkout
+    '#.................#',
+    '################x##',
   ],
 };
 
