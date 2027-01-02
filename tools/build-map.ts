@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { hash } from '../src/core/route.ts';
 import { type Interior, type InteriorKind, isFloor, PLANS } from '../src/core/interiors.ts';
 import { BEND, bendAt } from '../src/core/bends.ts';
-import { doorOf, insideIsland, isSand, isLawn, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Drive, type Island } from '../src/core/map.ts';
+import { doorOf, fenceBearing, insideIsland, isSand, isLawn, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Fence, type Drive, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
@@ -1406,6 +1406,35 @@ const market = buildings.find((b) => b.kind === 'market')!;
 addInterior('market', 'Supermercado Peñamesada', 'Entrar en el supermercado', { x: market.x + 9, y: market.y + market.rows.length });
 
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
+// ---------- Enclosure of the cul-de-sac ----------
+
+// White lattice on stone all around the teardrop of El Bosque, from the wall of one street to that of the other, with a
+// gate where each way arrives; the gates are told apart by their bearing, as seen in Street View.
+for (const island of islands) {
+  const { x: cx, y: cy } = island.bulb;
+  const fence: Fence = { radius: 8.75, from: 328, to: 212, gates: [] };
+  const ways: number[] = [];
+  eachCell({ x0: Math.floor(cx - 10), y0: Math.floor(cy - 10), x1: Math.ceil(cx + 10), y1: Math.ceil(cy + 10) }, (x, y) => {
+    const [dx, dy] = [x + 0.5 - cx, y + 0.5 - cy];
+    const b = fenceBearing(dx, dy);
+    if (Math.abs(Math.hypot(dx, dy) - fence.radius) > 0.5 || (b < fence.from && b > fence.to)) return;
+    if (grid[y][x] === Terrain.Paved) ways.push(b);
+    else if (!isStreet(grid[y][x]) && !occupied.has(`${x},${y}`)) grid[y][x] = Terrain.CurvedWall;
+  });
+  const half = (0.75 / fence.radius) * (180 / Math.PI);
+  // Clockwise from the start of the fence, joining the cells of a wide way
+  for (const b of ways.map((w) => (w - fence.from + 360) % 360).sort((a, z) => a - z)) {
+    const at = (b + fence.from) % 360;
+    const kind = at >= 300 || at < 40 ? 'wood' : at < 62 ? 'green' : at >= 95 && at < 112 ? 'navy' : 'iron';
+    const [from, to] = [(at - half + 360) % 360, (at + half) % 360];
+    const last = fence.gates[fence.gates.length - 1];
+    if (last && (from - last.to + 360) % 360 > 180) last.to = to;
+    else fence.gates.push({ from, to, kind });
+  }
+  console.log('fence gates', fence.gates.map((g) => `${Math.round(g.from)}-${Math.round(g.to)} ${g.kind}`).join(', '));
+  island.fence = fence;
+}
+
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
   `${JSON.stringify({ ...head, height: grid.length, outdoors: height }).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"interiors":${list(interiors)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"drives":${list(drives)},\n"strolls":${list(strolls)},\n"sunbathers":${list(sunbathers)},\n"bathers":${list(bathers)},\n"vehicles":${list(vehicles)},\n"herds":${list(herds)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,

@@ -281,6 +281,9 @@ export const config = {
     { kind: 'islet', ...spot(173, 402), wide: 3, high: 3 },
     // The teardrop of El Bosque: two bins beside its island, and a lamp on each side of the bulb
     { kind: 'greybins', ...spot(251, 377), wide: 2, high: 1 },
+    // The two tall cypresses behind the fence to the east (Street View)
+    { kind: 'cypress', ...spot(262, 373), wide: 1, high: 2 },
+    { kind: 'cypress', ...spot(263, 373), wide: 1, high: 2 },
     { kind: 'lamp', ...spot(248, 383), wide: 1, high: 1 },
     { kind: 'lamp', ...spot(258, 381), wide: 1, high: 1 },
     { kind: 'cross', lat: 43.42915, lon: -4.8072, wide: 3, high: 3 }, // where El Bosque and Güengüeyu streets split

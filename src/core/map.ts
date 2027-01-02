@@ -29,6 +29,8 @@ export const Terrain = {
   Fence: 'f',
   /** Low garden wall with a lattice, over grass. */
   GardenWall: 'w',
+  /** Ground under a curved enclosure, drawn from its island. */
+  CurvedWall: 'W',
   /** Wall of brown stone with a concrete cap and pillars with white globes, over grass. */
   StoneWall: 'B',
   /** Low concrete wall with a tall hedge on top. */
@@ -62,7 +64,7 @@ export const Terrain = {
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
-export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'harbourhouse' | 'boatrack' | 'bluerack' | 'davit' | 'bollard' | 'buoy' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside' | 'diningroom' | 'slats' | 'terraced' | 'portal' | 'planter' | 'hydrangea' | 'sidewall' | 'twotone' | 'lamp' | 'wicket' | 'pole' | 'bins' | 'litter' | 'stop' | 'seat' | 'indiana' | 'villamar' | 'gardenhouse' | 'gardenannex' | 'ironfence' | 'well' | 'pergola' | 'flowerbed' | 'flowerpot' | 'crops' | 'bush' | 'redbush' | 'whitebush' | 'juniper' | 'gardenvan' | 'eaveshouse' | 'greenfence' | 'brickwall' | 'ruinwall' | 'stonepine' | 'cornerhouse' | 'fruittree' | 'plumtree' | 'lemontree' | 'redtree' | 'sapling' | 'netting' | 'lilacbush' | 'rosebed' | 'recycling' | 'whitecar' | 'gravelcar' | 'islet' | 'greybins';
+export type BuildingKind = 'house' | 'shed' | 'hotel' | 'convent' | 'church' | 'pumping' | 'market' | 'kiosk' | 'cross' | 'hoguera' | 'beachbar' | 'tabanu' | 'cancelas' | 'table' | 'parasol' | 'northgoal' | 'southgoal' | 'playground' | 'springer' | 'bench' | 'chiki' | 'awning' | 'westwall' | 'eastwall' | 'ruin' | 'barrier' | 'noentry' | 'talltree' | 'redhouse' | 'yellowhouse' | 'rampart' | 'dinghy' | 'harbourhouse' | 'boatrack' | 'bluerack' | 'davit' | 'bollard' | 'buoy' | 'keep' | 'chalet' | 'rotonda' | 'parked' | 'parkedside' | 'diningroom' | 'slats' | 'terraced' | 'portal' | 'planter' | 'hydrangea' | 'sidewall' | 'twotone' | 'lamp' | 'wicket' | 'pole' | 'bins' | 'litter' | 'stop' | 'seat' | 'indiana' | 'villamar' | 'gardenhouse' | 'gardenannex' | 'ironfence' | 'well' | 'pergola' | 'flowerbed' | 'flowerpot' | 'crops' | 'bush' | 'redbush' | 'whitebush' | 'juniper' | 'gardenvan' | 'eaveshouse' | 'greenfence' | 'brickwall' | 'ruinwall' | 'stonepine' | 'cornerhouse' | 'fruittree' | 'plumtree' | 'lemontree' | 'redtree' | 'sapling' | 'netting' | 'lilacbush' | 'rosebed' | 'cypress' | 'recycling' | 'whitecar' | 'gravelcar' | 'islet' | 'greybins';
 
 export type Building = {
   /** Way or relation id in OpenStreetMap; 0 if it is not there. */
@@ -81,6 +83,11 @@ export type Building = {
 /** Sports court with its markings, over pitch terrain. Measured in tiles. */
 export type Court = { x: number; y: number; wide: number; high: number };
 
+/** Walls and gates on a circle around the bulb of a street. Bearings are compass degrees, clockwise from `from` to `to`. */
+export type Fence = { radius: number; from: number; to: number; gates: { from: number; to: number; kind: 'wood' | 'green' | 'iron' | 'navy' }[] };
+
+export const fenceBearing = (dx: number, dy: number) => ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
+
 /** Teardrop island: one round end and one pointed end. Measured in tiles. */
 export type Island = {
   /** Centre of the round end. */
@@ -93,6 +100,8 @@ export type Island = {
   toward: { x: number; y: number };
   /** Round end of the street around it: radius of the roadway and of the pavement's outer edge. */
   bulb: { x: number; y: number; road: number; outer: number };
+  /** Enclosure of the plots around that end. */
+  fence?: Fence;
 };
 
 /** Is the point inside the teardrop, shrunk by `inset` tiles all around? */

@@ -32,6 +32,7 @@ import { drawPlanter, drawPortalFloor, drawSideWall } from './portal.ts';
 import { drawRampart } from './rampart.ts';
 import { drawRuin } from './ruin.ts';
 import { drawBins, drawLitter, drawPoleBase, drawSeat, drawStopBase } from './furniture.ts';
+import { drawCypress, drawFence, drawLayeredConifer } from './teardrop.ts';
 import { drawIslet, drawRecycling } from './islet.ts';
 import { drawLampBase, drawWicket } from './streetlamp.ts';
 import { drawHotel } from './hotel.ts';
@@ -62,7 +63,7 @@ function rect(c: Ctx, color: string, x: number, y: number, w: number, h: number)
 
 /** Which base colour covers which when a corner is rounded: the higher number wins. */
 const LAYER: Record<Terrain, number> = {
-  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, B: 4, H: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, s: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, 0: 8, _: 8,
+  '~': 0, ',': 1, '.': 2, R: 2, '=': 2, r: 3, g: 4, m: 4, b: 4, T: 4, h: 4, f: 4, w: 4, B: 4, H: 4, v: 4, '#': 4, '+': 4, x: 5, u: 5, o: 5, d: 6, Q: 7, K: 8, k: 8, A: 8, P: 8, s: 8, S: 8, Z: 8, i: 8, c: 8, q: 8, p: 8, W: 4, 0: 8, _: 8,
 };
 
 function base(t: Terrain): string {
@@ -547,7 +548,7 @@ function islands(c: Ctx, w: WorldMap, x: number, y: number, px: number, py: numb
     c.beginPath();
     c.rect(px, py, TILE, TILE);
     c.clip();
-    tree(c, px + Math.round((i.x - 1 - x) * TILE), py + Math.round((i.y - 1 - y) * TILE), 32);
+    drawLayeredConifer(c, px + Math.round((i.x - x) * TILE), py + Math.round((i.y + 0.5 - y) * TILE));
     c.restore();
   }
 }
@@ -563,14 +564,14 @@ const DRAWN_WHOLE: Partial<Record<BuildingKind, typeof drawChurch>> = {
   tabanu: drawTabanu, cancelas: drawCancelas, parasol: drawParasol, northgoal: drawNorthGoal, southgoal: drawSouthGoal,
   playground: drawFrame, springer: drawSpringer, bench: drawBench,
   chiki: drawChiki, awning: drawAwning, westwall: drawWestWall, eastwall: drawEastWall, ruin: drawRuin, barrier: drawBarrier, noentry: drawNoEntry, talltree: drawTallTreeBase,
-  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, harbourhouse: drawHarbourHouse, boatrack: drawBoatRack, bluerack: drawBlueRack, davit: drawDavit, bollard: drawBollard, buoy: drawBuoy, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket, pole: drawPoleBase, bins: drawBins, greybins: drawBins, litter: drawLitter, stop: drawStopBase, whitecar: drawParkedCar, gravelcar: drawParkedCar, recycling: drawRecycling, islet: drawIslet, seat: drawSeat,
+  redhouse: drawRedHouse, yellowhouse: drawYellowHouse, rampart: drawRampart, dinghy: drawDinghy, harbourhouse: drawHarbourHouse, boatrack: drawBoatRack, bluerack: drawBlueRack, davit: drawDavit, bollard: drawBollard, buoy: drawBuoy, keep: drawKeep, chalet: drawChalet, rotonda: drawRotonda, parked: drawParkedCar, parkedside: drawParkedCar, diningroom: drawDiningRoom, slats: drawSlats, terraced: drawTerraced, portal: drawPortalFloor, sidewall: drawSideWall, planter: drawPlanter, hydrangea: drawHydrangea, twotone: drawTwoTone, hotel: drawHotel, lamp: drawLampBase, wicket: drawWicket, pole: drawPoleBase, bins: drawBins, greybins: drawBins, cypress: (c, _b, ox, oy) => drawCypress(c, ox, oy), litter: drawLitter, stop: drawStopBase, whitecar: drawParkedCar, gravelcar: drawParkedCar, recycling: drawRecycling, islet: drawIslet, seat: drawSeat,
   indiana: drawIndiana, villamar: drawVillamar,
   cornerhouse: drawCornerHouse, fruittree: drawFruitTree, plumtree: drawPlumTree, lemontree: drawLemonTree, redtree: drawRedTree, sapling: drawSapling, netting: drawNetting, lilacbush: drawLilacBush, rosebed: drawRoseBed,
   gardenhouse: drawGardenHouse, gardenannex: drawGardenAnnex, ironfence: drawIronFence, well: drawWell, pergola: drawPergola, flowerbed: drawFlowerBed, flowerpot: drawFlowerPot, crops: drawCrops, bush: drawBush, redbush: drawRedBush, whitebush: drawWhiteBush, juniper: drawJuniper, gardenvan: drawGardenVan, eaveshouse: drawEavesHouse, greenfence: drawGreenFence, brickwall: drawBrickWall, ruinwall: drawRuinWall, stonepine: drawStonePineBase,
 };
 
 /** Too small or thin to cast a shadow on the next tile, or with their own. */
-const SLIGHT = new Set<BuildingKind>(['fruittree', 'plumtree', 'lemontree', 'redtree', 'sapling', 'netting', 'lilacbush', 'rosebed', 'ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'brickwall', 'ruinwall', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'boatrack', 'bluerack', 'davit', 'bollard', 'buoy', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'greybins', 'litter', 'stop', 'seat', 'recycling', 'whitecar', 'gravelcar', 'islet', 'pumping']);
+const SLIGHT = new Set<BuildingKind>(['fruittree', 'plumtree', 'lemontree', 'redtree', 'sapling', 'netting', 'lilacbush', 'rosebed', 'ironfence', 'well', 'pergola', 'flowerbed', 'flowerpot', 'crops', 'bush', 'redbush', 'whitebush', 'juniper', 'gardenvan', 'greenfence', 'brickwall', 'ruinwall', 'stonepine', 'cross', 'hoguera', 'cancelas', 'table', 'parasol', 'northgoal', 'southgoal', 'playground', 'springer', 'bench', 'chiki', 'awning', 'westwall', 'eastwall', 'ruin', 'barrier', 'noentry', 'talltree', 'redhouse', 'yellowhouse', 'rampart', 'dinghy', 'boatrack', 'bluerack', 'davit', 'bollard', 'buoy', 'rotonda', 'parked', 'parkedside', 'slats', 'portal', 'sidewall', 'planter', 'hydrangea', 'twotone', 'lamp', 'wicket', 'pole', 'bins', 'greybins', 'cypress', 'litter', 'stop', 'seat', 'recycling', 'whitecar', 'gravelcar', 'islet', 'pumping']);
 
 function building(c: Ctx, w: WorldMap, index: number, x: number, y: number, px: number, py: number) {
   const b = w.data.buildings[index];
@@ -738,6 +739,7 @@ export function drawCell(c: Ctx, w: WorldMap, x: number, y: number, px: number, 
   if (t === Terrain.Railing) railing(c, w, x, y, px, py);
   islands(c, w, x, y, px, py);
   bends(c, w, x, y, px, py, frame);
+  for (const i of w.data.islands) drawFence(c, i, x, y, px, py);
 
   const index = w.buildingIndex(x, y);
   if (index >= 0) return building(c, w, index, x, y, px, py);
