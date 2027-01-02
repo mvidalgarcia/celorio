@@ -1,6 +1,6 @@
 /** Turns data/osm.json into the game's tile grid (src/map.json). */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Island } from '../src/core/map.ts';
+import { doorOf, insideIsland, isSand, isStreet, isWalkableTerrain, Terrain, type Building, type BuildingKind, type Court, type Crossing, type Island } from '../src/core/map.ts';
 import { config } from './config.ts';
 import { dragBy, FENCES, straighten, STREETS, type Pt } from './straighten.ts';
 
@@ -299,7 +299,8 @@ function roadTile(tags: Tags): string {
   if (tags.highway === 'pedestrian') return Terrain.Square;
   const paved = /pav|concrete|sett|cobble/.test(tags.surface ?? '');
   if (['track', 'path', 'footway'].includes(tags.highway)) return paved ? Terrain.Paved : Terrain.Path;
-  return paved ? Terrain.Paved : Terrain.Asphalt;
+  // For a road, «paved» only says that it is not a dirt track; by the church it really has stone slabs
+  return /^(paving|concrete|sett|cobble)/.test(tags.surface ?? '') || tags.name?.startsWith('Plaza') ? Terrain.Paved : Terrain.Asphalt;
 }
 
 fillWhere('amenity', 'parking', Terrain.Parking);
@@ -887,10 +888,41 @@ const head = {
   origin: { lat: bounds.north, lon: bounds.west },
   spawn: closest(areas[0], config.spawn),
 };
+
+// Zebra crossings, moved along the street to where it has its own width, away from corners and junctions
+const crossings: Crossing[] = [];
+for (const e of elements) {
+  if (e.type !== 'node' || e.tags?.highway !== 'crossing') continue;
+  const [nx, ny] = nodes.get(e.id)!.map(Math.floor);
+  const spot = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]
+    .flatMap((d) => [[nx, ny + d], [nx + d, ny]])
+    .map(([x, y]) => crossingAt(x, y))
+    .find((c) => c);
+  if (spot) crossings.push(spot);
+}
+function crossingAt(x: number, y: number): Crossing | null {
+  const road = (cx: number, cy: number) => grid[cy]?.[cx] === Terrain.Asphalt;
+  if (!road(x, y)) return null;
+  const run = (cx: number, cy: number, dx: number, dy: number) => {
+    let [from, to] = [0, 0];
+    while (road(cx + dx * (from - 1), cy + dy * (from - 1))) from--;
+    while (road(cx + dx * (to + 1), cy + dy * (to + 1))) to++;
+    return { from, size: to - from + 1 };
+  };
+  for (const upright of [true, false]) {
+    const [dx, dy] = upright ? [1, 0] : [0, 1];
+    const across = [-1, 0, 1, 2].map((d) => run(x + dy * d, y + dx * d, dx, dy));
+    const { from, size } = across[1];
+    if (size < 3 || size > 4 || across.some((a) => a.size !== size || a.from !== from)) continue;
+    return upright ? { x: x + from, y, wide: size, high: 2 } : { x, y: y + from, wide: 2, high: size };
+  }
+  return null;
+}
+
 const list = (items: unknown[]) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(',\n')}\n]`;
 writeFileSync(
   new URL('../src/map.json', import.meta.url),
-  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
+  `${JSON.stringify(head).slice(0, -1)},\n"terrain":${list(grid.map((r) => r.join('')))},\n"buildings":${list(buildings)},\n"islands":${list(islands)},\n"courts":${list(courts)},\n"crossings":${list(crossings)},\n"vehicles":${list(vehicles)},\n"gulls":${list(gulls)},\n"places":${list(places)}}\n`,
 );
 const total = areas.reduce((n, r) => n + r.length, 0);
 console.log(`${width}×${height} tiles, ${buildings.length} buildings (out of ${buildingShapes.length} in OSM)`);

@@ -96,6 +96,9 @@ export function insideIsland(i: Island, px: number, py: number, inset = 0): bool
   return ahead >= radius * sin && ahead <= tip && aside <= ((tip - ahead) * sin) / Math.sqrt(1 - sin * sin);
 }
 
+/** Zebra crossing. Traffic goes along its short side, of two tiles. */
+export type Crossing = { x: number; y: number; wide: number; high: number };
+
 export type VehicleKind = 'bike' | 'boat' | 'surf';
 
 export type MapData = {
@@ -109,6 +112,7 @@ export type MapData = {
   buildings: Building[];
   islands: Island[];
   courts: Court[];
+  crossings: Crossing[];
   /** Where bikes, boats and surfboards are waiting. */
   vehicles: { kind: VehicleKind; x: number; y: number }[];
   /** A tile of each rock where seagulls live. */

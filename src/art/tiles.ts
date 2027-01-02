@@ -3,6 +3,7 @@ import { drawBeachBar, drawTable } from './beachbar.ts';
 import { drawRedHouse, drawYellowHouse } from './beachhouses.ts';
 import { drawCancelas } from './cancelas.ts';
 import { drawChalet } from './chalet.ts';
+import { roadMarkings } from './road.ts';
 import { drawRotonda } from './rotonda.ts';
 import { drawChurch } from './church.ts';
 import { drawAwning, drawChiki, drawEastWall, drawWestWall } from './chiki.ts';
@@ -212,6 +213,7 @@ function ground(c: Ctx, w: WorldMap, t: Terrain, x: number, y: number, px: numbe
       break;
     case Terrain.Asphalt:
       speckles(c, '#9c9ca8', x, y, px, py, 2);
+      roadMarkings(c, w, x, y, px, py, TILE);
       break;
     case Terrain.Concrete:
       drawConcrete(c, x, y, px, py, TILE, is(0, 1, Terrain.Sea));

@@ -346,10 +346,19 @@ describe('Celorio map', () => {
       expect(chalets.some((o) => o.half === 'right' && o.x === b.x + b.rows[0].length && o.y === b.y && o.rows.length === b.rows.length)).toBe(true);
   });
 
+  it('zebra crossings go from one side of a street to the other', () => {
+    expect(data.crossings.length).toBeGreaterThanOrEqual(4);
+    for (const z of data.crossings) {
+      for (let y = z.y; y < z.y + z.high; y++) for (let x = z.x; x < z.x + z.wide; x++) expect(world.terrain(x, y)).toBe('A');
+      const ends = z.wide > z.high ? [[z.x - 1, z.y], [z.x + z.wide, z.y]] : [[z.x, z.y - 1], [z.x, z.y + z.high]];
+      for (const [x, y] of ends) expect(world.terrain(x, y)).not.toBe('A');
+    }
+  });
+
   it('the curved block of La Rotonda stands between its pavement and its lawn', () => {
     const b = data.buildings.find((o) => o.kind === 'rotonda')!;
     expect(b.id).toBe(563480084);
-    b.rows.forEach((row, dy) => expect(['Q', 'P'], `row ${dy}`).toContain(world.terrain(b.x + row.indexOf('#') - 1, b.y + dy)));
+    b.rows.forEach((row, dy) => expect(['Q', 'A'], `row ${dy}`).toContain(world.terrain(b.x + row.indexOf('#') - 1, b.y + dy)));
     expect(reachable().has((doorOf(b).y + 1) * data.width + doorOf(b).x)).toBe(true);
   });
 
