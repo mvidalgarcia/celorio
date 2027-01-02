@@ -1,4 +1,5 @@
 import type { Actor, Direction } from '../core/actor.ts';
+import type { Kick } from '../core/football.ts';
 import type { Fleet } from '../core/fleet.ts';
 import { CLOSE, VERSION, type ClientMessage, type Player, type ServerMessage, type State } from '../core/protocol.ts';
 
@@ -43,6 +44,9 @@ export class Net {
 
   /** Something said by another player, near or not so near. */
   onSay: (id: string, text: string) => void = () => {};
+
+  /** The ball of the court has been kicked; null if nobody has since the room began. */
+  onKick: (kick: Kick | null) => void = () => {};
 
   private socket: WebSocket | null = null;
   private room = '';
@@ -107,6 +111,10 @@ export class Net {
     this.sent = '';
     this.track(this.want); // first, where it is said from
     this.send({ t: 'say', text });
+  }
+
+  kick({ x, y, vx, vy }: Kick) {
+    if (this.status === 'online') this.send({ t: 'kick', kick: { x, y, vx, vy } });
   }
 
   resetVehicles() {
@@ -181,6 +189,7 @@ export class Net {
         for (const p of m.players) this.others.set(p.id, p);
         this.fleet.enter(m.id);
         this.fleet.sync(m.vehicles, this.player);
+        this.onKick(m.kick);
         this.sent = '';
         break;
       case 'join':
@@ -191,6 +200,9 @@ export class Net {
         break;
       case 'say':
         if (this.others.has(m.id)) this.onSay(m.id, m.text);
+        return;
+      case 'kick':
+        this.onKick(m.kick);
         return;
       case 'vehicles':
         this.fleet.sync(m.vehicles, this.player);

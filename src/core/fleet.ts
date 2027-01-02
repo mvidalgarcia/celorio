@@ -10,7 +10,7 @@ export type Travel = 'foot' | VehicleKind;
 const REACH: Record<VehicleKind, number> = { bike: 1, boat: 2, surf: 1 };
 const TAKE: Record<VehicleKind, string> = { bike: 'Coger la bici', boat: 'Subir a la barca', surf: 'Coger la tabla' };
 
-type Action = { label: string; run: () => void };
+export type Action = { label: string; run: () => void };
 
 /** The bikes, boats and surfboards on the map, and the rules for this browser's player to take and leave them. */
 export class Fleet {

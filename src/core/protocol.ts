@@ -1,9 +1,10 @@
 /** What the browser and the server say to each other. Anything from outside is always checked. */
 import type { Direction } from './actor.ts';
+import { type Kick, MAX_KICK } from './football.ts';
 import type { Travel, Vehicle } from './fleet.ts';
 
 /** Bump it when messages change: anyone with an old version open is told to reload. */
-export const VERSION = 6;
+export const VERSION = 7;
 export const MAX_PLAYERS = 16;
 export const NAME_LENGTH = 16;
 export const SAY_LENGTH = 100;
@@ -46,11 +47,13 @@ export type ClientMessage =
   /** `drop`: where the player left what they were using, if they just got off. */
   | { t: 'state'; state: State; drop?: { x: number; y: number } }
   | { t: 'reset' }
+  | { t: 'kick'; kick: Omit<Kick, 'at'> }
   | { t: 'say'; text: string };
 
 export type ServerMessage =
   /** `now`: the server's clock, so that everyone sees the same waves. */
-  | { t: 'welcome'; id: string; players: Player[]; vehicles: Vehicle[]; now: number }
+  | { t: 'welcome'; id: string; players: Player[]; vehicles: Vehicle[]; now: number; kick: Kick | null }
+  | { t: 'kick'; kick: Kick }
   | { t: 'join'; player: Player }
   | { t: 'state'; id: string; state: State }
   | { t: 'leave'; id: string }
@@ -96,6 +99,12 @@ export function parseClientMessage(text: string): ClientMessage | null {
   }
   if (!isObject(m)) return null;
   if (m.t === 'reset') return { t: 'reset' };
+  if (m.t === 'kick') {
+    const k = m.kick;
+    if (!isObject(k) || ![k.x, k.y, k.vx, k.vy].every((n) => Number.isFinite(n))) return null;
+    const { x, y, vx, vy } = k as Kick;
+    return x >= 0 && y >= 0 && x < 10_000 && y < 10_000 && Math.hypot(vx, vy) <= MAX_KICK ? { t: 'kick', kick: { x, y, vx, vy } } : null;
+  }
   if (m.t === 'say') {
     const text = typeof m.text === 'string' ? cleanSaid(m.text) : '';
     return text ? { t: 'say', text } : null;

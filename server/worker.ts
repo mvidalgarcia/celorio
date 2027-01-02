@@ -1,6 +1,7 @@
 /** Cloudflare server: serves the game and keeps one room per code. */
 import { DurableObject } from 'cloudflare:workers';
 import { WorldMap, type MapData } from '../src/core/map.ts';
+import type { Kick } from '../src/core/football.ts';
 import type { Vehicle } from '../src/core/fleet.ts';
 import {
   CLOSE, MAX_PLAYERS, parseClientMessage, ROOM_CODE, SAY_EVERY_MS, VERSION, type Player, type ServerMessage,
@@ -64,6 +65,8 @@ const MESSAGES_PER_SECOND = 40;
 
 export class RoomServer extends DurableObject<Env> {
   private room = new Room(world);
+  /** The last one the ball was given. */
+  private kick: Kick | null = null;
   private readonly saidAt = new WeakMap<WebSocket, number>();
   private readonly rate = new WeakMap<WebSocket, { second: number; count: number }>();
 
@@ -108,7 +111,7 @@ export class RoomServer extends DurableObject<Env> {
       if (!player) return socket.close(CLOSE.full, 'Room full');
       this.save(socket, { token: message.token, player });
       const others = [...this.room.players.values()].filter((p) => p !== player);
-      this.send(socket, { t: 'welcome', id: player.id, players: others, vehicles: this.room.vehicles, now: Date.now() });
+      this.send(socket, { t: 'welcome', id: player.id, players: others, vehicles: this.room.vehicles, now: Date.now(), kick: this.kick });
       this.broadcast({ t: 'join', player }, socket);
       await this.vehiclesChanged();
       return;
@@ -117,6 +120,11 @@ export class RoomServer extends DurableObject<Env> {
     if (message.t === 'reset') {
       this.room.reset();
       return this.vehiclesChanged();
+    }
+    if (message.t === 'kick') {
+      // To its author too: if two kick it at once, everyone is left with the same one
+      this.kick = { ...message.kick, at: Date.now() };
+      return this.broadcast({ t: 'kick', kick: this.kick });
     }
     if (message.t === 'say') {
       // Some slack: the network can bunch up messages that were sent apart.
@@ -151,6 +159,7 @@ export class RoomServer extends DurableObject<Env> {
     if (this.room.players.size) return changed ? this.vehiclesChanged() : undefined;
     // Empty room: nothing is kept.
     this.room = new Room(world);
+    this.kick = null;
     await this.ctx.storage.deleteAll();
   }
 

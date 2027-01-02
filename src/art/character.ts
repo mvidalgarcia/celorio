@@ -82,6 +82,21 @@ export const CROWD: Look[] = ([
   { ...TANNED, hair: '#a83828', hairLight: '#d06048', shirt: '#70a848', trousers: '#585068' },
 ] satisfies Omit<Look, 'name' | 'badge'>[]).map((look) => ({ name: '', badge: '', ...look }));
 
+/** Children at play: two teams, in the colours of Gijón and of Oviedo, and those of the playground. */
+export const KIDS: Look[] = ([
+  { ...PALE, hair: '#603820', hairLight: '#906040', shirt: '#e03c44', stripe: '#f8f8f0', trousers: '#2c50a0', short: true },
+  { ...PALE, hair: '#d8a848', hairLight: '#f0d080', shirt: '#2c58c0', trousers: '#f0f0f0', short: true },
+  { ...TANNED, hair: '#302020', hairLight: '#504038', shirt: '#e03c44', stripe: '#f8f8f0', trousers: '#2c50a0' },
+  { ...DARK, hair: '#201818', hairLight: '#403030', shirt: '#2c58c0', trousers: '#f0f0f0', short: true },
+  { ...PALE, hair: '#b85028', hairLight: '#e08048', shirt: '#e03c44', stripe: '#f8f8f0', trousers: '#2c50a0', short: true },
+  { ...TANNED, hair: '#704020', hairLight: '#a06838', shirt: '#2c58c0', trousers: '#f0f0f0' },
+  { ...PALE, hair: '#483020', hairLight: '#705038', shirt: '#48b060', trousers: '#303038', short: true },
+  { ...PALE, hair: '#906040', hairLight: '#b88858', shirt: '#f0a020', trousers: '#303038', short: true },
+  { ...PALE, hair: '#e0b050', hairLight: '#f8dc90', shirt: '#f080a8', trousers: '#6858b0' },
+  { ...TANNED, hair: '#382418', hairLight: '#604430', shirt: '#58c0c8', trousers: '#485878', short: true },
+  { ...DARK, hair: '#281818', hairLight: '#483028', shirt: '#f8d048', trousers: '#c84858' },
+] satisfies Omit<Look, 'name' | 'badge'>[]).map((look) => ({ name: '', badge: '', small: true, shorts: true, ...look }));
+
 export function drawCharacter(
   c: CanvasRenderingContext2D, ox: number, oy: number, dir: Direction, frame: number, look: Look = LOOKS[0],
 ) {

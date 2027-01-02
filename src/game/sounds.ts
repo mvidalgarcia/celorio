@@ -11,6 +11,7 @@ const BELLS_REACH = 190;
 const COWS_REACH = 26;
 const HORN_REACH = 30;
 const CAR_REACH = 15;
+const CHEER_REACH = 32;
 /** How often the distance to the sea is measured again. */
 const LISTEN_MS = 400;
 const VOLUME = 0.8;
@@ -60,6 +61,43 @@ export class Sounds {
     const context = this.speakers?.context;
     if (!context) return;
     void (this.muted || document.hidden ? context.suspend() : context.resume()).catch(() => {});
+  }
+
+  /** A ball being hit. */
+  kick(hard: boolean) {
+    if (this.speakers?.context.state !== 'running') return;
+    const { context, out } = this.speakers;
+    const now = context.currentTime;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(hard ? 0.5 : 0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    const thump = new OscillatorNode(context, { frequency: 190 });
+    thump.frequency.exponentialRampToValueAtTime(65, now + 0.1);
+    thump.connect(gain).connect(out);
+    thump.start(now);
+    thump.stop(now + 0.15);
+  }
+
+  /** The children shouting a goal, so many tiles away. */
+  cheer(away: number) {
+    if (this.speakers?.context.state !== 'running' || away > CHEER_REACH) return;
+    const { context, out } = this.speakers;
+    for (let i = 0; i < 5; i++) {
+      const from = context.currentTime + Math.random() * 0.15;
+      const long = 0.8 + Math.random() * 0.4;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0, from);
+      gain.gain.linearRampToValueAtTime(0.05 * (1 - away / CHEER_REACH), from + 0.08);
+      gain.gain.linearRampToValueAtTime(0, from + long);
+      const mouth = new BiquadFilterNode(context, { type: 'bandpass', frequency: 750 + i * 60, Q: 2.5 });
+      const pitch = 330 + i * 42;
+      const voice = new OscillatorNode(context, { type: 'sawtooth', frequency: pitch });
+      voice.frequency.linearRampToValueAtTime(pitch * 1.25, from + 0.2);
+      voice.frequency.linearRampToValueAtTime(pitch * 0.9, from + long);
+      voice.connect(mouth).connect(gain).connect(out);
+      voice.start(from);
+      voice.stop(from + long);
+    }
   }
 
   /** The horn of a car so many tiles away: one long blast, or a short one before it. Each car has its own pitch. */

@@ -10,7 +10,7 @@ import { addUmbrella, holdUmbrella, OVERHEAD } from './umbrella.ts';
 
 type Draw = (c: CanvasRenderingContext2D, x: number, y: number, dir: Direction, frame: number) => void;
 
-function sheet(scene: Phaser.Scene, key: string, { width, height }: { width: number; height: number }, draw: Draw) {
+export function sheet(scene: Phaser.Scene, key: string, { width, height }: { width: number; height: number }, draw: Draw) {
   const texture = scene.textures.createCanvas(key, width * FRAMES, height * DIRECTIONS.length)!;
   DIRECTIONS.forEach((dir, row) => {
     for (let f = 0; f < FRAMES; f++) {

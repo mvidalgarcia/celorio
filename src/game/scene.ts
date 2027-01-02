@@ -4,6 +4,7 @@ import { Actor } from '../core/actor.ts';
 import { WorldMap, type MapData } from '../core/map.ts';
 import mapData from '../map.json';
 import { Fleet } from '../core/fleet.ts';
+import { Football } from '../core/football.ts';
 import { type Beast, Herds } from '../core/herds.ts';
 import { Neighbours } from '../core/neighbours.ts';
 import { Swell } from '../core/swell.ts';
@@ -28,6 +29,7 @@ import { Sounds } from './sounds.ts';
 import { WeatherView } from './weather-view.ts';
 import { NightView } from './night-view.ts';
 import { GateView } from './gate-view.ts';
+import { KidsView } from './kids-view.ts';
 import { InteriorView } from './interior-view.ts';
 import { Net } from './net.ts';
 import { Others } from './others.ts';
@@ -35,6 +37,7 @@ import { StartScreen } from './start-screen.ts';
 import { Tide } from './tide.ts';
 import { SurfHint } from './surf-hint.ts';
 import { TallTreesView } from './tall-trees-view.ts';
+import { toast } from './toast.ts';
 import { TrafficView } from './traffic-view.ts';
 import { WavesView } from './waves-view.ts';
 
@@ -55,6 +58,8 @@ export class WorldScene extends Phaser.Scene {
   private fumes!: FumesView;
   private gulls!: GullsView;
   private herds!: Herds;
+  private football!: Football;
+  private kidsView!: KidsView;
   private cows!: Beast[];
   private herdsView!: HerdsView;
   private hoguera!: HogueraView;
@@ -120,8 +125,22 @@ export class WorldScene extends Phaser.Scene {
     const fleet = new Fleet(world);
     this.fleet = fleet;
     this.fleetView = new FleetView(this, fleet);
-    this.action = new ActionButton(fleet, this.player);
+    this.action = new ActionButton(fleet, this.player, () => this.football.action(this.player));
     this.net = new Net(this.player, fleet);
+    this.football = new Football(world);
+    this.kidsView = new KidsView(this, world, this.football);
+    this.net.onKick = (kick) => this.football.receive(kick);
+    this.football.onKick = (kick, hard) => {
+      this.net.kick(kick);
+      this.sounds.kick(hard);
+    };
+    this.football.onGoal = () => {
+      const { ball } = this.football;
+      const away = Math.hypot(ball.x - this.player.x, ball.y - this.player.y);
+      if (this.football.playing) this.kidsView.cheer();
+      else if (away < 16) toast('¡GOOOL!', 2000);
+      if (this.football.playing) this.sounds.cheer(away);
+    };
     this.others = new Others(this, world);
     this.chat = new Chat(this.net, this.player, this.others);
     this.debugMap = new DebugMap(world, this.player, fleet);
@@ -166,6 +185,9 @@ export class WorldScene extends Phaser.Scene {
     this.fleet.push(this.player, direction);
     this.net.track(direction);
     this.player.update(seconds, direction);
+    this.football.playing = !this.sky.unpleasant;
+    this.football.update(now, seconds);
+    this.football.touch(this.player);
     this.others.update(seconds, this.sky.pouring);
     this.surfHint.update(this.player);
     this.gates.update(players);
@@ -183,6 +205,7 @@ export class WorldScene extends Phaser.Scene {
     this.fumes.update(view, time);
     this.gulls.update(view, time);
     this.herdsView.update(view, time);
+    this.kidsView.update(view, this.cameras.main.zoom, now, time);
     this.hoguera.update(time);
     this.tallTrees.update(this.playerView.center, delta);
     this.night.update(this.sky, view, this.playerView.center);

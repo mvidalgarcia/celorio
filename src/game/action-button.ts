@@ -1,5 +1,5 @@
 import type { Actor } from '../core/actor.ts';
-import type { Fleet } from '../core/fleet.ts';
+import type { Action, Fleet } from '../core/fleet.ts';
 
 const KEYS = new Set(['KeyE', 'Space', 'Enter']);
 
@@ -11,7 +11,11 @@ export class ActionButton {
   private readonly actor: Actor;
   private enabled = true;
 
-  constructor(fleet: Fleet, actor: Actor) {
+  /** What else can be done there, if there is nothing to take. */
+  private readonly other: () => Action | null;
+
+  constructor(fleet: Fleet, actor: Actor, other: () => Action | null) {
+    this.other = other;
     this.fleet = fleet;
     this.actor = actor;
     this.button.addEventListener('click', () => {
@@ -29,12 +33,16 @@ export class ActionButton {
 
   update(enabled: boolean) {
     this.enabled = enabled;
-    const label = enabled ? (this.fleet.action(this.actor)?.label ?? '') : '';
+    const label = enabled ? (this.action()?.label ?? '') : '';
     if (this.label.textContent !== label) this.label.textContent = label;
     if (this.button.hidden !== !label) this.button.hidden = !label;
   }
 
+  private action() {
+    return this.fleet.action(this.actor) ?? this.other();
+  }
+
   private run() {
-    if (this.enabled) this.fleet.action(this.actor)?.run();
+    if (this.enabled) this.action()?.run();
   }
 }
